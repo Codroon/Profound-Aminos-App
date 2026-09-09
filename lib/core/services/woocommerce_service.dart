@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import '../domain/order_status.dart';
 import '../error/error_handler.dart';
 import '../network/app_http_client.dart';
 import '../network/dio_http_adapter.dart';
@@ -320,6 +321,77 @@ class WooCommerceService {
     } catch (e) {
       throw ErrorHandler.handleError(e);
     }
+  }
+
+  /// Changes an order's status in WooCommerce.
+  ///
+  /// This is the app's first write against the orders endpoint — until now the
+  /// whole orders surface was read-only, which is why the status pill was
+  /// decorative.
+  ///
+  /// Returns the updated order as WooCommerce echoes it back, so the caller can
+  /// reconcile against what the store *actually* saved rather than assuming the
+  /// optimistic value stuck. WooCommerce can refuse or coerce a transition (a
+  /// plugin may block refunds, for instance), and it reports that by returning
+  /// a different status rather than by failing the request.
+  Future<Map<String, dynamic>> updateOrderStatus(
+    int orderId,
+    OrderStatus status,
+  ) async {
+    if (!status.canBeSet) {
+      throw ArgumentError('Cannot write OrderStatus.unknown to WooCommerce');
+    }
+    await _loadCredentials();
+    try {
+      final response = await _traced(
+        'updateOrderStatus($orderId -> ${status.apiValue})',
+        () => _dio.put(
+          '$_baseUrl/wp-json/wc/v3/orders/$orderId',
+          data: {'status': status.apiValue},
+          options: Options(headers: _basicAuthHeader()),
+        ),
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) return data;
+      throw ErrorHandler.handleError(
+        Exception('Order $orderId update returned ${data.runtimeType}'),
+      );
+    } on DioException catch (e) {
+      // Route through the typed mapper so timeouts and auth failures stay
+      // distinguishable instead of collapsing into "unexpected error".
+      throw ErrorHandler.handleDioError(e);
+    } catch (e) {
+      throw ErrorHandler.handleError(e);
+    }
+  }
+
+  /// The statuses this store actually uses, read from WooCommerce's own report
+  /// endpoint. Falls back to the core set when the endpoint isn't available, so
+  /// a store with plugin-defined statuses shows the same list the web admin does
+  /// rather than a hardcoded guess.
+  Future<List<String>> fetchOrderStatusSlugs() async {
+    await _loadCredentials();
+    try {
+      final response = await _dio.get(
+        '$_baseUrl/wp-json/wc/v3/reports/orders/totals',
+        options: Options(headers: _basicAuthHeader()),
+      );
+      final data = response.data;
+      if (data is List) {
+        final slugs = <String>[];
+        for (final row in data) {
+          if (row is Map && row['slug'] != null) {
+            // WooCommerce prefixes report slugs with "wc-".
+            slugs.add(row['slug'].toString().replaceFirst('wc-', ''));
+          }
+        }
+        if (slugs.isNotEmpty) return slugs;
+      }
+    } catch (e) {
+      AppLog.cache('WooCommerce',
+          'fetchOrderStatusSlugs failed ($e) → falling back to core statuses');
+    }
+    return OrderStatus.selectable.map((s) => s.apiValue).toList();
   }
 
   Future<void> deleteProduct(int id) async {

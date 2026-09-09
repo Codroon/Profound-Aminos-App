@@ -1,3 +1,7 @@
+import 'package:woo_management_app/core/domain/order_status.dart';
+import 'package:woo_management_app/core/utils/app_format.dart';
+import 'package:woo_management_app/widgets/status_pill.dart';
+import 'package:woo_management_app/widgets/order_status_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:shimmer/shimmer.dart';
@@ -353,17 +357,88 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
   }
 }
 
-class _OrderItem extends StatelessWidget {
+class _OrderItem extends StatefulWidget {
   final dynamic order;
 
   const _OrderItem({required this.order});
+
+  @override
+  State<_OrderItem> createState() => _OrderItemState();
+}
+
+class _OrderItemState extends State<_OrderItem> {
+  /// Local override so the pill updates the instant the admin picks a status,
+  /// before WooCommerce has confirmed. Reverted if the write fails.
+  OrderStatus? _optimistic;
+  bool _saving = false;
+
+  dynamic get order => widget.order;
+
+  OrderStatus get _status =>
+      _optimistic ?? OrderStatus.fromApi(order['status']?.toString());
+
+  Future<void> _changeStatus() async {
+    final id = int.tryParse(order['id']?.toString() ?? '');
+    if (id == null || _saving) return;
+
+    final picked = await OrderStatusSheet.show(
+      context,
+      orderId: id,
+      current: _status,
+    );
+    if (picked == null || picked == _status) return;
+
+    final previous = _status;
+    setState(() {
+      _optimistic = picked;
+      _saving = true;
+    });
+
+    try {
+      final updated = await WooCommerceService().updateOrderStatus(id, picked);
+      if (!mounted) return;
+      // Trust what the store echoed back rather than what we sent — a plugin can
+      // refuse or coerce a transition and reports it this way, not as an error.
+      final confirmed = OrderStatus.fromApi(updated['status']?.toString());
+      setState(() {
+        _optimistic = confirmed;
+        _saving = false;
+      });
+      order['status'] = confirmed.canBeSet ? confirmed.apiValue : order['status'];
+      if (confirmed != picked) {
+        _toast('Store saved this as ${confirmed.label.toLowerCase()}', isError: false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _optimistic = previous;
+        _saving = false;
+      });
+      _toast('Could not update order #$id. $e', isError: true);
+    }
+  }
+
+  void _toast(String message, {required bool isError}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.error : AppColors.success,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final orderId = order['id']?.toString() ?? 'N/A';
     final customerName = _getCustomerName();
     final total = order['total']?.toString() ?? '0';
-    final status = order['status']?.toString() ?? 'unknown';
+    // String form for the legacy colour/icon helpers, derived from the current
+    // (possibly optimistic) status so the icon moves with the pill.
+    final status = _status.canBeSet
+        ? _status.apiValue
+        : (order['status']?.toString() ?? 'unknown');
     final dateCreated = order['date_created']?.toString() ?? '';
     final lineItems = order['line_items'] as List? ?? [];
 
@@ -424,28 +499,31 @@ class _OrderItem extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     AppReusableText(
-                      text: '\$$total',
+                      text: AppFormat.moneyFromString(total),
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
                     Gap(4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _getStatusColor(status).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: AppReusableText(
-                        text: status.toUpperCase(),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: _getStatusColor(status),
-                      ),
-                    ),
+                    // Tapping opens the status sheet. While the write is in
+                    // flight the pill is inert but already shows the new value.
+                    _saving
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 11,
+                                height: 11,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.6,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const Gap(6),
+                              StatusPill.order(_status, dense: true),
+                            ],
+                          )
+                        : StatusPill.order(_status, onTap: _changeStatus),
                   ],
                 ),
               ],
