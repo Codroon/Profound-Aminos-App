@@ -23,15 +23,15 @@ Future<Map<String, String?>> getCredentials() async {
     'gorgiasSub': await _storage.read(key: 'gorgiasSub'),
     'gorgiasUserName': await _storage.read(key: 'gorgiasUserName'),
     'wordPressUserName': await _storage.read(key: 'wordPressUserName'),
-    // ReachShip credentials
-    'reachShipClientId': await _storage.read(key: 'reachShipClientId'),
-    'reachShipClientSecret': await _storage.read(key: 'reachShipClientSecret'),
-    'reachShipEnv': await _storage.read(key: 'reachShipEnv'),
-    // ReachShip production credentials
-    'reachShipProClientId': await _storage.read(key: 'reachShipProClientId'),
-    'reachShipProSecret': await _storage.read(key: 'reachShipProSecret'),
+    'richpanelKey': await _storage.read(key: 'richpanelKey'),
   };
 }
+
+  /// The Richpanel API key on its own.
+  ///
+  /// Read per request by the Richpanel client rather than captured once at
+  /// construction, so rotating the key takes effect without an app restart.
+  Future<String?> getRichpanelKey() => _storage.read(key: 'richpanelKey');
   Future<Map<String, String?>> getCredential() async {
     return {
       'wooKey': await _storage.read(key: 'wooKey'),

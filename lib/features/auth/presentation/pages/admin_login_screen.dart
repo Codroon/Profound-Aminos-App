@@ -73,13 +73,9 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         ),
         'gorgiasUserName': (data['gorgiasUserName'] ?? '').toString(),
         'wordPressUserName': (data['wordPressUserName'] ?? '').toString(),
-        // ReachShip credentials - map from Firestore field names
-        'reachShipClientId': (data['reachClientIdSand'] ?? '').toString(),
-        'reachShipClientSecret': (data['reachSecretSand'] ?? '').toString(),
-        'reachShipEnv': 'sandbox',
-        // Production credentials (for future use)
-        'reachShipProClientId': (data['reachProClientId'] ?? '').toString(),
-        'reachShipProSecret': (data['reachProSecret'] ?? '').toString(),
+        // Richpanel needs only a key: unlike Gorgias it has no per-tenant
+        // subdomain and no username, so the base URLs live in code as constants.
+        'richpanelKey': (data['richpanelKey'] ?? '').toString(),
       };
 
       log(
@@ -90,16 +86,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       await _storage.saveCredentials(creds);
       log(
         '[AdminLogin] Credentials saved to secure storage',
-        name: 'AdminLogin',
-      );
-
-      // Log ReachShip credentials for verification
-      log(
-        '[AdminLogin] ReachShip ClientId: ${creds['reachShipClientId']}',
-        name: 'AdminLogin',
-      );
-      log(
-        '[AdminLogin] ReachShip Environment: ${creds['reachShipEnv']}',
         name: 'AdminLogin',
       );
 

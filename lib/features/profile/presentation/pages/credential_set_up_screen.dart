@@ -151,35 +151,11 @@ class _SetupScreenState extends State<SetupScreen> {
                           'gorgiasSub',
                         ),
                         _buildField('Gorgias Username', 'gorgiasUserName'),
-
-                        // ReachShip Fields
-                        SizedBox(height: 20),
-                        Text(
-                          'ReachShip Credentials',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(height: 10),
-                        _buildField('ReachShip Client ID', 'reachProClientId'),
                         _buildField(
-                          'ReachShip Client Secret',
-                          'reachProSecret',
+                          'Richpanel API Key',
+                          'richpanelKey',
                           obscure: true,
                         ),
-                        _buildField(
-                          'ReachShip Client ID (Sand)',
-                          'reachClientIdSand',
-                        ),
-                        _buildField(
-                          'ReachShip Secret (Sand)',
-                          'reachSecretSand',
-                          obscure: true,
-                        ),
-                        _buildField('ReachShip Environment', 'reachShipEnv'),
-
                         SizedBox(height: 30),
 
                         // Firestore Options

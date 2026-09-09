@@ -16,6 +16,8 @@ import 'package:woo_management_app/features/products/bloc/product_bloc.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/repository/product_repository.dart';
 import 'package:woo_management_app/features/shipping/bloc/shipping_bloc.dart';
+import 'package:woo_management_app/features/support/data/richpanel_api_client.dart';
+import 'package:woo_management_app/features/support/data/richpanel_repository.dart';
 import 'package:woo_management_app/features/word_press/bloc/wordpress_bloc.dart';
 import 'package:woo_management_app/features/word_press/repository/word_press_repo.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
@@ -65,6 +67,19 @@ Future<void> init() async {
       apiService: sl(),
       gorgiasService: sl(),
     ),
+  );
+
+  // Richpanel (replacing Gorgias). The client takes a key *provider* rather than
+  // a key, so rotating the credential takes effect without re-registering the
+  // singleton — the unregister/re-register dance the Gorgias layer used meant
+  // consumers could hold a stale instance forever.
+  sl.registerLazySingleton<RichpanelApiClient>(
+    () => RichpanelApiClient(
+      keyProvider: () => CredentialStorageService().getRichpanelKey(),
+    ),
+  );
+  sl.registerLazySingleton<SupportDirectoryRepository>(
+    () => RichpanelDirectoryRepository(sl<RichpanelApiClient>()),
   );
 
   // BLoCs
