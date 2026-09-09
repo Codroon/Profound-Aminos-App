@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/features/gorgias/presentation/pages/gorgias_dashboard.dart';
-import 'package:woo_management_app/features/shipping/bloc/shipping_bloc.dart';
 import 'package:woo_management_app/features/shipping/presentation/pages/shipping_dashboard_page.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
@@ -29,10 +28,9 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
     super.initState();
     _screens = [
       const HomePage(),
-      BlocProvider(
-        create: (context) => ShippingBloc(),
-        child: const ShippingDashboardPage(),
-      ),
+      // Reads the app-scoped ShippingBloc from core/app.dart rather than
+      // creating its own, so this tab and the dashboard overview can't disagree.
+      const ShippingDashboardPage(),
       const GorgiasDashboard(),
       const NotificationsScreen(),
       const ProfilePage(),

@@ -12,7 +12,6 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/analytics/presentation/pages/orders_details_page.dart';
 import '../../features/home/presentation/pages/bottom_nav_page.dart';
 import '../../features/home/presentation/widgets/woo_all_orders_page.dart';
-import '../../features/shipping/bloc/shipping_bloc.dart';
 import '../../features/shipping/data/models/shipment_period.dart';
 import '../../features/shipping/presentation/pages/all_shipments_page.dart';
 
@@ -67,12 +66,12 @@ class AppRouter {
         final shipmentPeriod =
             shipmentArgs is ShipmentPeriod ? shipmentArgs : null;
         return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (context) => ShippingBloc(),
-            child: AllShipmentsPage(
-              highlightShipmentId: shipmentId,
-              period: shipmentPeriod,
-            ),
+          // Pushed inside MaterialApp, which sits under the MultiBlocProvider in
+          // core/app.dart, so this page inherits the app-scoped ShippingBloc
+          // instead of spinning up a third independent one.
+          builder: (_) => AllShipmentsPage(
+            highlightShipmentId: shipmentId,
+            period: shipmentPeriod,
           ),
         );
       

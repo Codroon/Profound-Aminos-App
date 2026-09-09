@@ -84,8 +84,15 @@ class _AppState extends State<App> {
         BlocProvider(create: (_) => di.sl<AnalyticsBloc>()),
         BlocProvider(create: (_) => di.sl<GorgiasBloc>()),
         BlocProvider(create: (_) => di.sl<ProductBloc>()),
-        BlocProvider(create: (_) => di.sl<ShippingBloc>()),
-        BlocProvider(create: (_) => di.sl<NotificationsBloc>()..add(LoadNotifications())),
+        // These two are get_it singletons, so they are provided by value:
+        // BlocProvider(create:) takes ownership and closes the bloc on dispose,
+        // while get_it would carry on handing out the now-closed instance to
+        // anything resolving it later (the push-notification service does
+        // exactly that for NotificationsBloc).
+        BlocProvider.value(value: di.sl<ShippingBloc>()),
+        BlocProvider.value(
+          value: di.sl<NotificationsBloc>()..add(LoadNotifications()),
+        ),
       ],
       child: ValueListenableBuilder<ThemeMode>(
         valueListenable: ThemeManager.themeModeNotifier,

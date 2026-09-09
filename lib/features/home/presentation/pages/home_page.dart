@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
+import 'package:woo_management_app/core/utils/store_time.dart';
 import 'package:woo_management_app/core/utils/app_logger.dart';
 import 'package:woo_management_app/features/shipping/data/models/shipment_period.dart';
 import 'package:woo_management_app/features/shipping/data/services/woocommerce_shipping_service.dart';
@@ -81,10 +82,24 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       context.read<AnalyticsBloc>().add(const FetchAnalytics(0));
       context.read<GorgiasBloc>().add(const FetchTicketStats());
-      context.read<ShippingBloc>().add(FetchShipmentStats(
-            after: ShipmentPeriod.today.after,
-            before: ShipmentPeriod.today.before,
-          ));
+
+      // Shipping is the only one of the three that filters by a date window,
+      // and WooCommerce reads those dates in the STORE's timezone. Until the
+      // store offset has loaded, ShipmentPeriod.today falls back to the device
+      // clock — so for an admin hours ahead of the store, "today" resolves to a
+      // window the store hasn't reached yet and the query returns zero orders.
+      // That is why the overview showed 0/0/0 on a cold start but filled in
+      // after visiting the Shipping tab, which does wait for the offset.
+      //
+      // Captured before the await so we don't reach through context across the
+      // async gap.
+      final shippingBloc = context.read<ShippingBloc>();
+      await StoreTime.ensureLoaded();
+      if (!mounted) return;
+      shippingBloc.add(FetchShipmentStats(
+        after: ShipmentPeriod.today.after,
+        before: ShipmentPeriod.today.before,
+      ));
     }
   }
   Future<void> _onRefresh() async {
