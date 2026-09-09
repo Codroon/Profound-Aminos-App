@@ -1,4 +1,4 @@
-import 'package:woo_management_app/features/reach_ship/models/address.dart';
+import 'package:woo_management_app/features/shipping/data/models/address.dart';
 
 /// ShipmentOrder model for WooCommerce orders with tracking info
 class ShipmentOrder {
