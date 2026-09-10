@@ -7,6 +7,7 @@ import 'package:woo_management_app/widgets/highlight_container.dart';
 
 
 import '../../data/models/shipment_order.dart';
+import '../../../../core/utils/store_time.dart';
 import '../../data/models/shipment_period.dart';
 import '../../data/services/woocommerce_shipping_service.dart';
 
@@ -75,6 +76,14 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
     });
 
     try {
+      // period.after/.before are evaluated against the store's clock, and
+      // StoreTime falls back to device time until the offset has loaded. This
+      // page is reachable directly from a push-notification deep link, so it
+      // can be the first thing to run — without this it would query the
+      // device's calendar day and come back empty for an admin in a different
+      // timezone. Cheap when already loaded.
+      await StoreTime.ensureLoaded();
+      if (!mounted) return;
       final batch = await WooCommerceShippingService.fetchShipments(
         page: 1,
         perPage: _perPage,

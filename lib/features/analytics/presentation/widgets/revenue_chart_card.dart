@@ -1,3 +1,5 @@
+import 'package:shimmer/shimmer.dart';
+import 'package:woo_management_app/core/utils/app_format.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -68,16 +70,34 @@ class RevenueChartCard extends StatelessWidget {
             color: AppColors.textSecondary,
           ),
           const Gap(4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: AppReusableText(
-              text: '\$${revenue.toStringAsFixed(2)}',
-              fontSize: 38,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+          // While the figure is still loading we show a skeleton, never a
+          // number. Rendering $0.00 during the ~10s fetch told the admin their
+          // store had made nothing today, which is worse than showing nothing:
+          // a placeholder that looks like real data gets read as real data.
+          if (isLoadingRevenue)
+            Shimmer.fromColors(
+              baseColor: AppColors.greyB3.withValues(alpha: 0.18),
+              highlightColor: AppColors.greyB3.withValues(alpha: 0.06),
+              child: Container(
+                height: 40,
+                width: 190,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AppReusableText(
+                text: AppFormat.money(revenue),
+                fontSize: 38,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
           const Gap(20),
 
           // ── Chart ─────────────────────────────────────────────────────────

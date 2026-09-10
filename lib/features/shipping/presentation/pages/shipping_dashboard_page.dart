@@ -1,3 +1,7 @@
+import 'package:woo_management_app/core/services/woocommerce_service.dart';
+import 'package:woo_management_app/widgets/order_status_sheet.dart';
+import 'package:woo_management_app/widgets/status_pill.dart';
+import 'package:woo_management_app/core/domain/order_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -635,7 +639,7 @@ class _PeriodPickerSheet extends StatelessWidget {
   }
 }
 
-class _ShipmentDetailBottomSheet extends StatelessWidget {
+class _ShipmentDetailBottomSheet extends StatefulWidget {
   final ShipmentOrder shipment;
   final ScrollController scrollController;
 
@@ -643,6 +647,77 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
     required this.shipment,
     required this.scrollController,
   });
+
+  @override
+  State<_ShipmentDetailBottomSheet> createState() =>
+      _ShipmentDetailBottomSheetState();
+}
+
+class _ShipmentDetailBottomSheetState
+    extends State<_ShipmentDetailBottomSheet> {
+  /// Set the moment a status is picked, so the pill moves before WooCommerce
+  /// confirms. Reverted if the write fails.
+  OrderStatus? _optimistic;
+  bool _saving = false;
+
+  ShipmentOrder get shipment => widget.shipment;
+  ScrollController get scrollController => widget.scrollController;
+
+  OrderStatus get _status =>
+      _optimistic ?? OrderStatus.fromApi(shipment.status);
+
+  /// A shipment here is a WooCommerce order, so changing its status is the same
+  /// write the orders list performs — one mechanism covers both screens.
+  Future<void> _changeStatus() async {
+    final id = int.tryParse(shipment.displayId.replaceAll('#', '').trim()) ??
+        int.tryParse(shipment.id.toString());
+    if (id == null || _saving) return;
+
+    final picked = await OrderStatusSheet.show(
+      context,
+      orderId: id,
+      current: _status,
+    );
+    if (picked == null || picked == _status) return;
+
+    final previous = _status;
+    setState(() {
+      _optimistic = picked;
+      _saving = true;
+    });
+
+    try {
+      final updated = await WooCommerceService().updateOrderStatus(id, picked);
+      if (!mounted) return;
+      final confirmed = OrderStatus.fromApi(updated['status']?.toString());
+      setState(() {
+        _optimistic = confirmed;
+        _saving = false;
+      });
+      if (confirmed != picked) {
+        _toast('Store saved this as ${confirmed.label.toLowerCase()}',
+            isError: false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _optimistic = previous;
+        _saving = false;
+      });
+      _toast('Could not update order #$id. $e', isError: true);
+    }
+  }
+
+  void _toast(String message, {required bool isError}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.error : AppColors.success,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -675,32 +750,26 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
                 const Gap(12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _getStatusColor().withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
+                // Tap to change the order's status — same control and same
+                // write as the orders list.
+                if (_saving)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: _getStatusColor(),
-                          shape: BoxShape.circle,
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: AppColors.primary,
                         ),
                       ),
-                      const Gap(6),
-                      AppReusableText(
-                        text: _getStatusLabel(),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _getStatusColor(),
-                      ),
+                      const Gap(8),
+                      StatusPill.order(_status, dense: true),
                     ],
-                  ),
-                ),
+                  )
+                else
+                  StatusPill.order(_status, onTap: _changeStatus),
               ],
             ),
           ),

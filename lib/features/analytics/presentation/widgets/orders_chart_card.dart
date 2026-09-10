@@ -1,3 +1,4 @@
+import 'package:woo_management_app/core/utils/app_format.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -158,7 +159,7 @@ class OrdersChartCard extends StatelessWidget {
               ),
               const Gap(4),
               AppReusableText(
-                text: totalOrders.toString(),
+                text: AppFormat.count(totalOrders),
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
