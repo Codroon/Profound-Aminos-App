@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
@@ -87,27 +88,42 @@ class ProductCard extends StatelessWidget {
                 height: 80,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  color: Colors.grey[200],
+                  // Theme token rather than a fixed grey, which rendered as a
+                  // pale block against the dark surface.
+                  color: AppColors.greyB3.withValues(alpha: 0.12),
                 ),
                 child:
                     imageUrl.isNotEmpty
                         ? ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            imageUrl,
+                          // CachedNetworkImage rather than Image.network: these
+                          // thumbnails were refetched every time the list was
+                          // scrolled out of the in-memory cache, and had no
+                          // loading state, so they showed a spinner that never
+                          // appeared to resolve. Disk-cached and bounded to the
+                          // decode size the tile actually needs.
+                          child: CachedNetworkImage(
+                            imageUrl: imageUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Icon(
-                                Icons.image_not_supported,
-                                color: Colors.grey[400],
-                                size: 32,
-                              );
-                            },
+                            memCacheWidth: 200,
+                            fadeInDuration: const Duration(milliseconds: 180),
+                            placeholder: (context, url) => Center(
+                              child: Icon(
+                                Icons.inventory_2_outlined,
+                                color: AppColors.greyB3.withValues(alpha: 0.5),
+                                size: 26,
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => Icon(
+                              Icons.image_not_supported,
+                              color: AppColors.greyB3.withValues(alpha: 0.6),
+                              size: 32,
+                            ),
                           ),
                         )
                         : Icon(
                           Icons.inventory_2_outlined,
-                          color: Colors.grey[400],
+                          color: AppColors.greyB3.withValues(alpha: 0.6),
                           size: 32,
                         ),
               ),

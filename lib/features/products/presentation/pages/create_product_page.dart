@@ -44,7 +44,10 @@ class _CreateProductPageState extends State<CreateProductPage> {
   final List<String> _existingImageUrls = []; // For edit mode - URLs of already uploaded images
   final ImagePicker _imagePicker = ImagePicker();
   
-  bool _isLoadingData = false; // For initial data loading in edit mode
+  bool _isLoadingData = false;
+
+  /// Set when a save succeeds so the discard prompt doesn't fire on the way out.
+  bool _savedSuccessfully = false; // For initial data loading in edit mode
 
   final List<String> _statusOptions = ['draft', 'publish', 'pending', 'private'];
   final List<String> _stockStatusOptions = ['instock', 'outofstock', 'onbackorder'];
@@ -584,6 +587,7 @@ class _CreateProductPageState extends State<CreateProductPage> {
               backgroundColor: Colors.green,
             ),
           );
+          _savedSuccessfully = true;
           Navigator.pop(context);
         } else if (state is ProductError) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -594,7 +598,17 @@ class _CreateProductPageState extends State<CreateProductPage> {
           );
         }
       },
-      child: Scaffold(
+      // Ten text fields plus picked images were discarded silently on back —
+      // no warning, no way to recover. canPop is false while there's unsaved
+      // input so the gesture is intercepted and confirmed first.
+      child: PopScope(
+        canPop: !_hasUnsavedChanges,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final leave = await _confirmDiscard();
+          if (leave && mounted) Navigator.of(context).pop();
+        },
+        child: Scaffold(
         backgroundColor: AppColors.backgroundDark,
         appBar: SharedAppbar(title: _isEditMode ? 'Edit Product' : 'Create Product'),
         body: SingleChildScrollView(
@@ -875,6 +889,59 @@ class _CreateProductPageState extends State<CreateProductPage> {
           ),
         ),
       ),
+      ),
     );
+  }
+
+  /// True once any field has content or an image has been picked.
+  bool get _hasUnsavedChanges {
+    if (_savedSuccessfully) return false;
+    if (_selectedImages.isNotEmpty) return true;
+    for (final c in [
+      _nameController,
+      _descriptionController,
+      _shortDescriptionController,
+      _regularPriceController,
+      _salePriceController,
+      _skuController,
+      _weightController,
+      _lengthController,
+      _widthController,
+      _heightController,
+    ]) {
+      if (c.text.trim().isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardDark,
+        title: Text('Discard changes?',
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 17)),
+        content: Text(
+          _isEditMode
+              ? 'Your edits to this product will be lost.'
+              : 'This product has not been saved and will be lost.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('Keep editing',
+                style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('Discard',
+                style: TextStyle(
+                    color: AppColors.error, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 }

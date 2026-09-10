@@ -114,9 +114,14 @@ class _GorgiasDashboardState extends State<GorgiasDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SharedAppbar(
+      appBar: SharedAppbar(
         title: 'All Tickets',
-        automaticallyImplyLeading: false,
+        // This screen is both the Support tab (nothing to go back to) and a
+        // pushed route from the dashboard's support card. It was hardcoded to
+        // hide the back button, which left the pushed version with no visible
+        // way out — fine on Android's system gesture, not on iOS, which is
+        // where the client's first TestFlight build lands.
+        automaticallyImplyLeading: Navigator.of(context).canPop(),
       ),
       body: SafeArea(
         child: RefreshIndicator(

@@ -1,3 +1,4 @@
+import 'package:woo_management_app/core/utils/store_time.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -397,29 +398,46 @@ class _ProfilePageState extends State<ProfilePage> {
           onNegativePressed: () {
             Navigator.of(context).pop();
           },
-          onPositivePressed: () {
-            FirebaseAuth.instance
-                .signOut()
-                .then((_) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminLoginPage(),
-                    ),
-                  );
-                  ToastUtils.showSuccessToast(
-                    context,
-                    title: 'Logout',
-                    description: 'Logged out successfully',
-                  );
-                })
-                .catchError((error) {
-                  ToastUtils.showSuccessToast(
-                    context,
-                    title: 'Logout Failed',
-                    description: 'Logout failed: $error',
-                  );
-                });
+          onPositivePressed: () async {
+            // Captured before any await: `context` here belongs to the dialog
+            // builder, and the dialog is gone by the time sign-out resolves.
+            final rootNavigator = Navigator.of(context, rootNavigator: true);
+            final messengerContext = this.context;
+
+            // Close the confirmation dialog first. Previously pushReplacement
+            // ran against the dialog's context, so it replaced *the dialog's*
+            // route — leaving the authenticated shell sitting underneath the
+            // login page, reachable with the system back button.
+            rootNavigator.pop();
+
+            try {
+              await FirebaseAuth.instance.signOut();
+              // Clear the cached store timezone so the next admin doesn't
+              // inherit this store's offset.
+              StoreTime.reset();
+
+              // pushAndRemoveUntil drops every route behind the login page, so
+              // back after logout exits the app rather than re-entering it.
+              rootNavigator.pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const AdminLoginPage()),
+                (route) => false,
+              );
+              if (!mounted) return;
+              ToastUtils.showSuccessToast(
+                messengerContext,
+                title: 'Logout',
+                description: 'Logged out successfully',
+              );
+            } catch (error) {
+              if (!mounted) return;
+              // Was showSuccessToast — a green "Logout Failed" reads as though
+              // it worked.
+              ToastUtils.showErrorToast(
+                messengerContext,
+                title: 'Logout Failed',
+                description: 'Logout failed: $error',
+              );
+            }
           },
         );
       },

@@ -32,6 +32,7 @@ class GorgiasCard extends StatefulWidget {
 class _GorgiasCardState extends State<GorgiasCard> {
   bool _hasInitialized = false;
   Timer? _retryTimer;
+  int _retryAttempts = 0;
   
   // Use cached data if available
   bool get _hasCachedData => 
@@ -63,14 +64,39 @@ class _GorgiasCardState extends State<GorgiasCard> {
     }
   }
 
+  /// Auto-retry is capped and backs off.
+  ///
+  /// This used to reschedule a fixed 5s timer on every error with no ceiling,
+  /// so a support integration that is down — or, as during the Richpanel
+  /// migration, deliberately disconnected — was retried forever. Observed
+  /// hammering the endpoint 16+ times in a single session, burning battery and
+  /// filling the log with failures that were never going to resolve on their own.
+  ///
+  /// After [_maxRetryAttempts] the card stops and offers a manual retry, which
+  /// is the honest state: nobody is coming to fix this in the next five seconds.
+  static const int _maxRetryAttempts = 4;
+
   void _scheduleRetry() {
-    _retryTimer?.cancel();
-    _retryTimer = Timer(const Duration(seconds: 5), () {
-      if (mounted) {
-        _fetchTicketStatsWithRetry();
-      }
+    if (_retryAttempts >= _maxRetryAttempts) return;
+    if (_retryTimer?.isActive ?? false) return;
+
+    // 5s, 10s, 20s, 40s.
+    final delay = Duration(seconds: 5 * (1 << _retryAttempts));
+    _retryAttempts++;
+    _retryTimer = Timer(delay, () {
+      if (mounted) _fetchTicketStatsWithRetry();
     });
   }
+
+  /// Called from the manual retry so the user's tap isn't ignored because the
+  /// automatic attempts are already exhausted.
+  void _manualRetry() {
+    _retryTimer?.cancel();
+    _retryAttempts = 0;
+    _fetchTicketStatsWithRetry();
+  }
+
+  bool get _autoRetryExhausted => _retryAttempts >= _maxRetryAttempts;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +247,39 @@ class _GorgiasCardState extends State<GorgiasCard> {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     _scheduleRetry();
                   });
+                  // Once auto-retry is exhausted the card says so and offers a
+                  // tap, instead of showing a spinner and "Retrying..." forever
+                  // while nothing is actually being retried.
+                  if (_autoRetryExhausted) {
+                    return GestureDetector(
+                      onTap: _manualRetry,
+                      behavior: HitTestBehavior.opaque,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppReusableText(
+                            text: 'Unavailable',
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          const Gap(4),
+                          Row(
+                            children: [
+                              Icon(Icons.refresh,
+                                  size: 12, color: AppColors.primary),
+                              const SizedBox(width: 4),
+                              AppReusableText(
+                                text: 'Tap to retry',
+                                color: AppColors.primary,
+                                fontSize: 9,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -256,9 +315,15 @@ class _GorgiasCardState extends State<GorgiasCard> {
                   log(
                     'GorgiasCard showing fallback data for state: ${state.runtimeType}',
                   );
-                  // Schedule automatic loading for initial state
+                  // Routed through the capped retry rather than dispatching
+                  // directly. GorgiasBloc is shared with the Support tab, so
+                  // any state this card doesn't recognise (the tab's own
+                  // loading/error states) lands here — and dispatching from a
+                  // builder meant every such rebuild fired another fetch, which
+                  // failed, which rebuilt, without limit. That loop, not the
+                  // retry timer, was what hammered the endpoint.
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _fetchTicketStatsWithRetry();
+                    if (mounted) _scheduleRetry();
                   });
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

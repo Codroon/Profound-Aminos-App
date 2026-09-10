@@ -171,6 +171,10 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
           // ── Tab chips (single row, scrolls horizontally if cramped) ────────
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
+            // Trailing room so the last chip never sits flush against the screen
+            // edge. Without it "Last Year" reads as clipped rather than as the
+            // end of a scrollable row, and people don't try to scroll it.
+            padding: const EdgeInsets.only(right: 20),
             child: Row(
               children: [
                 _Chip(
