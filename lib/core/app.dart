@@ -98,6 +98,23 @@ class _AppState extends State<App> {
         valueListenable: ThemeManager.themeModeNotifier,
         builder: (context, themeMode, _) {
           return MaterialApp(
+            // These two lines work together — keep both.
+            //
+            // Most screens read colours from AppColors, a global that nothing
+            // tells to rebuild when the theme changes. Keying MaterialApp by the
+            // mode swaps in a fresh MaterialApp on every toggle, which rebuilds
+            // everything below it in the new colours.
+            //
+            // It does NOT lose navigation or screen state, because the
+            // navigator carries a GlobalKey: Flutter moves the existing
+            // Navigator — routes, tab index, scroll positions, form input —
+            // into the new MaterialApp instead of recreating it. Remove or
+            // localise navigatorKey and theme toggling starts dumping the user
+            // back to the dashboard. Remove the ValueKey and screens stop
+            // repainting on a toggle.
+            //
+            // Widgets using context.tokens don't depend on this; it exists for
+            // the AppColors screens and can go once they have migrated.
             navigatorKey: AppRouter.navigatorKey,
             key: ValueKey(themeMode),
             title: 'Profound Aminon',
