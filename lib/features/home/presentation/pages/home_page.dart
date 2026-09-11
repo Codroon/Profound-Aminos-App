@@ -12,9 +12,8 @@ import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
 import '../widgets/dashboard_shimmer.dart';
 import '../widgets/gorgias_card.dart';
-import '../widgets/shipping_overview_widget.dart';
-import '../widgets/stat_card.dart';
-import '../widgets/user_avatar_widget.dart';
+import '../widgets/dashboard/dashboard_bento.dart';
+import '../widgets/dashboard/staggered_entrance.dart';
 import '../widgets/current_orders_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../analytics/bloc/analytics_bloc.dart';
@@ -36,7 +35,21 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
+  /// Drives the dashboard's load moment: tiles cascade in and figures count
+  /// up. It plays once per app session — switching tabs or pulling to refresh
+  /// moves the numbers in place rather than replaying the entrance.
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  static bool _introPlayed = false;
+  bool _introScheduled = false;
+
+  /// Header, revenue, orders, items, shipping, support, recent orders.
+  static const int _introTiles = 7;
+
   DashboardCacheData? _cachedData;
   bool _hasCache = false;
   bool _isFirstLoad = true;
@@ -53,7 +66,14 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    if (_introPlayed) _intro.value = 1;
     _loadCachedData();
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCachedData() async {
@@ -113,6 +133,51 @@ class _HomePageState extends State<HomePage> {
       before: ShipmentPeriod.today.before,
     ));
   }
+
+  /// Hands the dashboard from skeleton (or error) to content without a gap.
+  ///
+  /// Swapping the skeleton out in a single frame left a blank screen until the
+  /// tiles' cascade became visible, because content arrives at opacity 0 by
+  /// design. Here the outgoing skeleton fades out underneath while the tiles
+  /// cascade in on top of it. Content itself isn't faded: its entrance is.
+  Widget _swap(String id, Widget child) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedSwitcher(
+      // Deliberately longer than the cascade's first step, and eased so the
+      // skeleton holds near full opacity early on. Building the real tiles for
+      // the first time can stall a frame or two on a cold start; with a short
+      // linear fade the skeleton finished disappearing *during* that stall, so
+      // the screen went blank until the cascade caught up.
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) =>
+          child.key == const ValueKey('content')
+              ? child
+              : FadeTransition(opacity: animation, child: child),
+      layoutBuilder: (current, previous) => Stack(
+        fit: StackFit.expand,
+        children: [...previous, if (current != null) current],
+      ),
+      child: KeyedSubtree(key: ValueKey(id), child: child),
+    );
+  }
+
+  /// Starts the load moment the first time real figures are on screen.
+  void _maybePlayIntro() {
+    if (_introPlayed || _introScheduled) return;
+    _introScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _introPlayed = true;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _intro.value = 1;
+      } else {
+        _intro.forward();
+      }
+    });
+  }
+
   Future<void> _onRefresh() async {
     AppLog.refresh('Dashboard', 'Pull-to-refresh triggered → forcing fresh fetch');
     WooCommerceShippingService.clearStatsCache();
@@ -142,7 +207,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = ThemeManager.isDarkMode;
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
       body: SafeArea(
@@ -188,139 +252,145 @@ class _HomePageState extends State<HomePage> {
               if (!_hasCache &&
                   !_analyticsLoaded &&
                   analyticsState is AnalyticsError) {
-                return _buildErrorState();
+                return _swap('error', _buildErrorState());
               }
-              if (!_isAllDataReady) { return const DashboardShimmer(); }
+              if (!_isAllDataReady) {
+                return _swap('skeleton', const DashboardShimmer());
+              }
 
-              String productsSoldCount = '0';
-              String revenueCount = '\$0.00';
-              String monthOrderCount = '0';
-              String currentMonthLabel = '';
+              // Today's figures — live, or on a cold start with a cache, the
+              // last session's until the fetch lands.
+              int itemsSold = 0;
+              double revenue = 0;
+              int ordersToday = 0;
               List<dynamic> orders = [];
 
               if (analyticsState is AnalyticsLoaded) {
-                currentMonthLabel = 'Today';
-                productsSoldCount = analyticsState.itemsSoldToday.toString();
+                itemsSold = analyticsState.itemsSoldToday;
                 // netSales is the current-day net revenue (tabIndex 0 window).
-                revenueCount = _formatCompactCurrency(analyticsState.netSales);
-                monthOrderCount = analyticsState.thisMonthOrderCount.toString();
+                revenue = analyticsState.netSales;
+                // Despite the name, this is today's order count (the store-local
+                // "today" window) — see analytics_bloc.
+                ordersToday = analyticsState.thisMonthOrderCount;
                 orders = analyticsState.orders.take(3).toList();
               } else if (_hasCache && _cachedData != null) {
-                productsSoldCount = _cachedData!.itemsSoldToday.toString();
-                revenueCount = _formatCompactCurrency(
-                    _cachedData!.todayRevenue ?? _cachedData!.revenue);
-                monthOrderCount = _cachedData!.thisMonthOrderCount.toString();
-                currentMonthLabel = _cachedData!.currentMonthLabel;
+                itemsSold = _cachedData!.itemsSoldToday;
+                revenue = _cachedData!.todayRevenue ?? _cachedData!.revenue;
+                ordersToday = _cachedData!.thisMonthOrderCount;
                 orders = _cachedData!.recentOrders.take(3).toList();
               }
 
-              return RefreshIndicator(
+              _maybePlayIntro();
+              // Figures count up from 0 only on the frame the load moment
+              // starts; AnimatedCount ignores `from` after its first build.
+              final countFrom = _introPlayed ? null : 0;
+
+              Widget enter(int index, Widget child) => StaggeredEntrance(
+                    controller: _intro,
+                    index: index,
+                    count: _introTiles,
+                    child: child,
+                  );
+
+              final content = RefreshIndicator(
                 onRefresh: _onRefresh,
-                color: AppColors.primary,
-                backgroundColor: isDark
-                    ? const Color(0xFF1E1E2E)
-                    : Colors.white,
+                color: context.tokens.primary,
+                backgroundColor: context.tokens.surface,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // const UserAvatarWidget(
-                      //   text: 'Profound Aminos',
-                      //   userImage: 'assets/images/profound_icon.png',
-                      // ),
-                      // const Gap(32),
-                      AppReusableText(
-                        text: 'Dashboard',
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                      enter(0, const DashboardHeader()),
+                      const Gap(20),
+                      enter(
+                        1,
+                        RevenueHeroTile(
+                          revenue: revenue,
+                          orders: ordersToday,
+                          countFrom: countFrom,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            RouteNames.analytics,
+                            arguments: RevenuePeriod.today,
+                          ),
+                        ),
                       ),
                       const Gap(12),
                       Row(
                         children: [
                           Expanded(
-                            child: StatCard(
-                              onTap: () {
-                                Navigator.pushNamed(context, RouteNames.wooProduct);
-                              },
-                              icon: Icons.tag_outlined,
-                              title: 'Products Sold',
-                              value: productsSoldCount,
-                              subtitle: 'Today',
-                              subtitleColor: const Color(0xFF4CAF50),
-                              padding: const EdgeInsets.all(16),
+                            child: enter(
+                              2,
+                              MetricTile(
+                                icon: Icons.receipt_long_outlined,
+                                label: 'Orders',
+                                value: ordersToday,
+                                countFrom: countFrom,
+                                semanticLabel:
+                                    'Orders today, $ordersToday. Open orders.',
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  RouteNames.ordersDetails,
+                                ),
+                              ),
                             ),
                           ),
                           const Gap(12),
                           Expanded(
-                            child: StatCard(
-                              onTap: () {
-                                Navigator.pushNamed(
+                            child: enter(
+                              3,
+                              MetricTile(
+                                icon: Icons.inventory_2_outlined,
+                                // Items, not products: this is num_items_sold,
+                                // so two units of one product count twice.
+                                label: 'Items sold',
+                                value: itemsSold,
+                                countFrom: countFrom,
+                                semanticLabel:
+                                    'Items sold today, $itemsSold. Open product performance.',
+                                onTap: () => Navigator.pushNamed(
                                   context,
-                                  RouteNames.analytics,
-                                  arguments: RevenuePeriod.today,
-                                );
-                              },
-                              icon: Icons.attach_money,
-                              title: 'Revenue',
-                              value: revenueCount,
-                              padding: const EdgeInsets.all(16),
+                                  RouteNames.wooProduct,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const Gap(12),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: StatCard(
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                      context, RouteNames.ordersDetails);
-                                },
-                                icon: Icons.message_outlined,
-                                title: 'WooCommerce \nOrders',
-                                value: monthOrderCount,
-                                subtitle: currentMonthLabel.isEmpty
-                                    ? null
-                                    : currentMonthLabel,
-                                subtitleColor: const Color(0xFF4CAF50),
-                                padding: const EdgeInsets.all(16),
-                              ),
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: GorgiasCard(
-                                cachedOpenTickets: _cachedData?.gorgiasOpenTickets,
-                                cachedClosedTickets: _cachedData?.gorgiasClosedTickets,
-                                cachedTotalTickets: _cachedData?.gorgiasTotalTickets,
-                              ),
-                            ),
-                          ],
+                      enter(
+                        4,
+                        // Live values, independent of cache timing.
+                        ShippingTodayTile(
+                          pending: _shippingPending,
+                          fulfilled: _shippingDelivered,
+                          total: _shippingTotal,
+                          countFrom: countFrom,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            RouteNames.shipments,
+                            arguments: ShipmentPeriod.today,
+                          ),
                         ),
                       ),
-                      const Gap(24),
-                      // Pass live shipping stats — always up-to-date regardless of cache timing
-                      ShippingOverviewWidget(
-                        pending: _shippingPending,
-                        inTransit: _shippingInTransit,
-                        delivered: _shippingDelivered,
-                        total: _shippingTotal,
+                      const Gap(12),
+                      enter(
+                        5,
+                        GorgiasCard(
+                          cachedOpenTickets: _cachedData?.gorgiasOpenTickets,
+                          cachedClosedTickets: _cachedData?.gorgiasClosedTickets,
+                          cachedTotalTickets: _cachedData?.gorgiasTotalTickets,
+                        ),
                       ),
-                      const Gap(24),
-                      CurrentOrdersWidget(cachedOrders: orders),
-                      const Gap(24),
+                      const Gap(12),
+                      enter(6, CurrentOrdersWidget(cachedOrders: orders)),
                     ],
                   ),
                 ),
               );
+              return _swap('content', content);
             },
           ),
         ),
@@ -477,11 +547,5 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
-  }
-
-  String _formatCompactCurrency(double value) {
-    if (value >= 1000000) return '\$${(value / 1000000).toStringAsFixed(2)}M';
-    if (value >= 1000) return '\$${(value / 1000).toStringAsFixed(1)}K';
-    return '\$${value.toStringAsFixed(0)}';
   }
 }

@@ -1,92 +1,75 @@
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:woo_management_app/core/theme/app_colors.dart';
 
+import '../../../../core/theme/app_tokens.dart';
+
+/// First-load skeleton, shaped like the dashboard that replaces it: header,
+/// revenue hero, a pair of metric tiles, shipping, support, recent orders.
+///
+/// Matching the real layout means nothing jumps when the data lands. The
+/// previous version drew an avatar row and a four-tile strip that the
+/// dashboard doesn't have.
 class DashboardShimmer extends StatelessWidget {
   const DashboardShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    bool isDark = ThemeManager.isDarkMode;
-    Color baseColor = isDark ? AppColors.cardDark : Colors.grey[300]!;
-    Color highlightColor = isDark ? AppColors.backgroundDark.withValues(alpha: 0.5) : Colors.grey[100]!;
+    final t = context.tokens;
+    final base = Color.alphaBlend(
+      t.textSecondary.withValues(alpha: 0.10),
+      t.surface,
+    );
+    final highlight = Color.alphaBlend(
+      t.textSecondary.withValues(alpha: 0.03),
+      t.surface,
+    );
+
+    Widget tile(double height) => Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+        );
+    Widget line(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
+        );
 
     return Shimmer.fromColors(
-      baseColor: baseColor,
-      highlightColor: highlightColor,
+      baseColor: base,
+      highlightColor: highlight,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12),
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            line(150, 26),
+            const SizedBox(height: 8),
+            line(190, 12),
+            const SizedBox(height: 20),
+            tile(140),
+            const SizedBox(height: 12),
             Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const Gap(12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(width: 120, height: 12, color: Colors.white),
-                    const Gap(8),
-                    Container(width: 80, height: 12, color: Colors.white),
-                  ],
-                ),
+                Expanded(child: tile(96)),
+                const SizedBox(width: 12),
+                Expanded(child: tile(96)),
               ],
             ),
-            const Gap(20),
-            Container(width: 100, height: 24, color: Colors.white),
-            const Gap(12),
-            Row(
-              children: [
-                Expanded(child: _buildCardShimmer(height: 100)),
-                const Gap(8),
-                Expanded(child: _buildCardShimmer(height: 100)),
-              ],
-            ),
-            const Gap(12),
-            Row(
-              children: [
-                Expanded(child: _buildCardShimmer(height: 160)),
-                const Gap(8),
-                Expanded(child: _buildCardShimmer(height: 160)),
-              ],
-            ),
-            const Gap(20),
-            _buildCardShimmer(height: 180),
-            const Gap(20),
-            Container(width: 150, height: 20, color: Colors.white),
-            const Gap(16),
-            Row(
-              children: List.generate(
-                4,
-                (index) => Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: index == 3 ? 0 : 8),
-                    child: _buildCardShimmer(height: 80),
-                  ),
-                ),
-              ),
-            ),
+            const SizedBox(height: 12),
+            tile(124),
+            const SizedBox(height: 12),
+            tile(88),
+            const SizedBox(height: 12),
+            tile(260),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCardShimmer({required double height}) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
       ),
     );
   }

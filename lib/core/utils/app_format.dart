@@ -26,6 +26,10 @@ class AppFormat {
   /// `28195.52` -> `$28,195.52`
   static String money(num? value) => value == null ? '—' : _money.format(value);
 
+  /// `28195.52` -> `$28,196` — for headline figures, where cents are noise.
+  static String moneyWhole(num? value) =>
+      value == null ? '—' : _moneyWhole.format(value);
+
   /// Parses the strings WooCommerce sends (it returns amounts as strings) and
   /// formats them. Returns a dash rather than throwing on junk, because one
   /// malformed total shouldn't take down a whole order list.

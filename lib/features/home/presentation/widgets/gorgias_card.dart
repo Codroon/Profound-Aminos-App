@@ -9,6 +9,7 @@ import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
 import '../../../../core/routes/routes_name.dart';
 import '../../../../widgets/custom_progress_bar.dart';
+import 'dashboard/dashboard_tile.dart';
 import '../../../gorgias/bloc/gorgias_bloc.dart';
 import '../../../gorgias/bloc/gorgias_event.dart';
 import '../../../gorgias/bloc/gorgias_state.dart';
@@ -98,6 +99,35 @@ class _GorgiasCardState extends State<GorgiasCard> {
 
   bool get _autoRetryExhausted => _retryAttempts >= _maxRetryAttempts;
 
+  /// One quiet line for the card's non-data states.
+  ///
+  /// These were 8-10pt captions, and the retrying state was a red "Error"
+  /// with a red spinner: loud for something nobody can act on while an
+  /// automatic retry is already on its way. The fallback also drew fake
+  /// 45%/70% bars, which read as real numbers.
+  Widget _quietStatus(BuildContext context, String text, {bool busy = false}) {
+    final t = context.tokens;
+    return Row(
+      children: [
+        if (busy) ...[
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(t.textSecondary),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Text(
+          text,
+          style: TextStyle(fontSize: 13, color: t.textSecondary),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -105,27 +135,38 @@ class _GorgiasCardState extends State<GorgiasCard> {
         Navigator.pushNamed(context, RouteNames.gorgiasDashboard);
       },
       child: Container(
-        padding: const EdgeInsets.all(16.0),
-        decoration: BoxDecoration(
-          color: AppColors.cardDark,
-          borderRadius: BorderRadius.circular(16.0),
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
+        // Same surface, radius and hairline edge as every other dashboard tile.
+        decoration: DashboardTile.decorationFor(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Icon(
-                  Icons.grid_view_outlined,
-                  color: AppColors.primary,
-                  size: 24,
+                  Icons.support_agent_outlined,
+                  color: context.tokens.textSecondary,
+                  size: 18,
                 ),
                 const SizedBox(width: 8),
-                AppReusableText(
-                  text: 'Gorgias',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: AppColors.textPrimary,
+                // "Support" rather than the vendor's name: this card outlives
+                // the Gorgias-to-Richpanel switch, and it's how the client
+                // thinks about it.
+                Expanded(
+                  child: Text(
+                    'Support',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: context.tokens.textSecondary,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: context.tokens.textSecondary.withValues(alpha: 0.7),
                 ),
               ],
             ),
@@ -220,27 +261,7 @@ class _GorgiasCardState extends State<GorgiasCard> {
                   );
                 } else if (state is TicketStatsLoading && !_hasCachedData) {
                   // Only show loading if no cached data
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppReusableText(
-                        text: 'Loading...',
-                        color: AppColors.textSecondary,
-                        fontSize: 10,
-                      ),
-                      const Gap(4),
-                      SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
+                  return _quietStatus(context, 'Loading…', busy: true);
                 } else if (state is TicketStatsError) {
                   log('TicketStatsError: ${state.message}');
                   // Schedule automatic retry
@@ -257,22 +278,23 @@ class _GorgiasCardState extends State<GorgiasCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          AppReusableText(
-                            text: 'Unavailable',
-                            color: AppColors.textSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          const Gap(4),
+                          _quietStatus(context, 'Unavailable right now'),
+                          const Gap(6),
                           Row(
                             children: [
-                              Icon(Icons.refresh,
-                                  size: 12, color: AppColors.primary),
+                              Icon(
+                                Icons.refresh_rounded,
+                                size: 14,
+                                color: context.tokens.primary,
+                              ),
                               const SizedBox(width: 4),
-                              AppReusableText(
-                                text: 'Tap to retry',
-                                color: AppColors.primary,
-                                fontSize: 9,
+                              Text(
+                                'Tap to retry',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.tokens.primary,
+                                ),
                               ),
                             ],
                           ),
@@ -280,36 +302,8 @@ class _GorgiasCardState extends State<GorgiasCard> {
                       ),
                     );
                   }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const AppReusableText(
-                            text: 'Error',
-                            color: Colors.red,
-                            fontSize: 10,
-                          ),
-                          const SizedBox(width: 4),
-                          SizedBox(
-                            height: 12,
-                            width: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.red,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const AppReusableText(
-                        text: 'Retrying...',
-                        color: Colors.red,
-                        fontSize: 8,
-                      ),
-                    ],
-                  );
+                  // An automatic retry is already scheduled.
+                  return _quietStatus(context, 'Reconnecting…', busy: true);
                 } else {
                   // Fallback to static data on initial state - auto load
                   log(
@@ -325,56 +319,7 @@ class _GorgiasCardState extends State<GorgiasCard> {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted) _scheduleRetry();
                   });
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Open Tickets
-                      Row(
-                        children: [
-                          AppReusableText(
-                            text: 'Open',
-                            color: AppColors.textSecondary,
-                            fontSize: 10,
-                          ),
-                          const SizedBox(width: 4),
-                          SizedBox(
-                            height: 12,
-                            width: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      CustomProgressBar(
-                        progress: 0.45,
-                        value: '--',
-                        color: Colors.orange.withOpacity(0.5),
-                        backgroundColor: AppColors.backgroundDark,
-                      ),
-                      AppReusableText(
-                        text: 'Closed',
-                        color: AppColors.textSecondary,
-                        fontSize: 10,
-                      ),
-                      const Gap(2),
-                      CustomProgressBar(
-                        progress: 0.70,
-                        value: '--',
-                        color: Colors.green.withOpacity(0.5),
-                        backgroundColor: AppColors.backgroundDark,
-                      ),
-                      const Gap(4),
-                      AppReusableText(
-                        text: 'Loading data...',
-                        color: AppColors.textSecondary,
-                        fontSize: 8,
-                      ),
-                    ],
-                  );
+                  return _quietStatus(context, 'Loading…', busy: true);
                 }
               },
             ),

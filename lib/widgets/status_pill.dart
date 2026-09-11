@@ -67,7 +67,7 @@ class StatusPill extends StatelessWidget {
   /// stay legible. The light-mode variants are deliberately darker than their
   /// dark-mode counterparts — the previous grey-on-grey pill failed contrast in
   /// light mode entirely.
-  static ({Color fg, Color bg}) _colors(StatusTone tone, Brightness b) {
+  static ({Color fg, Color bg}) colorsFor(StatusTone tone, Brightness b) {
     final dark = b == Brightness.dark;
     switch (tone) {
       case StatusTone.positive:
@@ -95,7 +95,7 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = _colors(tone, Theme.of(context).brightness);
+    final c = colorsFor(tone, Theme.of(context).brightness);
     final interactive = onTap != null;
 
     final content = Row(

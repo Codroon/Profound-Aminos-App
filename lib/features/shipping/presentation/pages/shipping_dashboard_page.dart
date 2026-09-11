@@ -1009,36 +1009,6 @@ class _ShipmentDetailBottomSheetState
     return shipment.items.fold(0, (sum, item) => sum + (item.price * item.quantity));
   }
 
-  Color _getStatusColor() {
-    switch (shipment.status) {
-      case 'pending':
-        return Colors.orange;
-      case 'in_transit':
-        return Colors.blue;
-      case 'delivered':
-        return Colors.green;
-      case 'cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  String _getStatusLabel() {
-    switch (shipment.status) {
-      case 'pending':
-        return 'Pending';
-      case 'in_transit':
-        return 'In Transit';
-      case 'delivered':
-        return 'Fulfilled';
-      case 'cancelled':
-        return 'Cancelled';
-      default:
-        return 'Unknown';
-    }
-  }
-
   String _formatDate(DateTime date) {
     return '${date.month}/${date.day}/${date.year}';
   }
