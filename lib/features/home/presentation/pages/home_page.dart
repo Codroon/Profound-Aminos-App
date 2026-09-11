@@ -18,7 +18,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_event.dart';
 import '../../../analytics/bloc/analytics_state.dart';
-import '../../../analytics/models/revenue_period.dart';
 import '../../../gorgias/bloc/gorgias_bloc.dart';
 import '../../../gorgias/bloc/gorgias_event.dart';
 import '../../../gorgias/bloc/gorgias_state.dart';
@@ -314,7 +313,7 @@ class _HomePageState extends State<HomePage>
                           onTap: () => Navigator.pushNamed(
                             context,
                             RouteNames.analytics,
-                            arguments: RevenuePeriod.today,
+                            arguments: const DateWindow.of(DatePreset.today),
                           ),
                         ),
                       ),

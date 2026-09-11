@@ -7,7 +7,6 @@ import 'package:woo_management_app/features/products/presentation/pages/woo_all_
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_product_performance_page.dart';
 
-import '../../features/analytics/models/revenue_period.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/analytics/presentation/pages/orders_details_page.dart';
 import '../../features/home/presentation/pages/bottom_nav_page.dart';
@@ -39,11 +38,11 @@ class AppRouter {
       case RouteNames.wooAllProduct:
         return MaterialPageRoute(builder: (_) => const WooAllProductsPage());
       case RouteNames.analytics:
-        final period = settings.arguments is RevenuePeriod
-            ? settings.arguments as RevenuePeriod
-            : RevenuePeriod.thisWeek;
+        final window = settings.arguments is DateWindow
+            ? settings.arguments as DateWindow
+            : const DateWindow.of(DatePreset.thisWeek);
         return MaterialPageRoute(
-            builder: (_) => AnalyticsPage(initialPeriod: period));
+            builder: (_) => AnalyticsPage(initialWindow: window));
       case RouteNames.ordersDetails:
         return MaterialPageRoute(builder: (_) => const OrdersDetailsPage());
       case RouteNames.gorgiasDashboard:

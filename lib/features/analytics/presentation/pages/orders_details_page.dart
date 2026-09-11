@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:woo_management_app/features/analytics/models/revenue_period.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/orders_chart_card.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_orders_card.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_performance_shimmer.dart';
@@ -8,6 +7,7 @@ import 'package:woo_management_app/widgets/shared_appbar.dart';
 import '../../bloc/analytics_bloc.dart';
 import '../../bloc/analytics_event.dart';
 import '../../bloc/analytics_state.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
 
 class OrdersDetailsPage extends StatefulWidget {
   const OrdersDetailsPage({super.key});
@@ -17,7 +17,7 @@ class OrdersDetailsPage extends StatefulWidget {
 }
 
 class _OrdersDetailsPageState extends State<OrdersDetailsPage> {
-  RevenuePeriod _period = RevenuePeriod.today;
+  DateWindow _window = const DateWindow.of(DatePreset.today);
 
   @override
   void initState() {
@@ -26,12 +26,15 @@ class _OrdersDetailsPageState extends State<OrdersDetailsPage> {
     // the base data resolves, which populates both revenue and order spots.
     context
         .read<AnalyticsBloc>()
-        .add(const FetchAnalytics(0, initialPeriod: RevenuePeriod.today));
+        .add(const FetchAnalytics(
+          0,
+          initialWindow: DateWindow.of(DatePreset.today),
+        ));
   }
 
-  void _onPeriodChanged(RevenuePeriod p) {
-    setState(() => _period = p);
-    context.read<AnalyticsBloc>().add(FetchRevenueReport(p));
+  void _onWindowChanged(DateWindow w) {
+    setState(() => _window = w);
+    context.read<AnalyticsBloc>().add(FetchRevenueReport(w));
   }
 
   @override
@@ -79,13 +82,13 @@ class _OrdersDetailsPageState extends State<OrdersDetailsPage> {
             final orderSpots = state.reportOrderSpots ?? [];
             final xLabels = state.reportXLabels ?? [];
             final periodOrders = state.revenueReport?.totalOrders ?? 0;
-            final displayPeriod = state.selectedPeriod ?? _period;
+            final displayWindow = state.selectedWindow ?? _window;
 
             return RefreshIndicator(
               onRefresh: () async {
                 context
                     .read<AnalyticsBloc>()
-                    .add(FetchRevenueReport(_period));
+                    .add(FetchRevenueReport(_window));
               },
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -93,12 +96,12 @@ class _OrdersDetailsPageState extends State<OrdersDetailsPage> {
                 child: Column(
                   children: [
                     OrdersChartCard(
-                      period: displayPeriod,
+                      window: displayWindow,
                       periodOrders: periodOrders,
                       totalOrders: state.totalOrderCount,
                       chartSpots: orderSpots,
                       xLabels: xLabels,
-                      onPeriodChanged: _onPeriodChanged,
+                      onWindowChanged: _onWindowChanged,
                       isLoading: isLoading,
                     ),
                     const SizedBox(height: 16),

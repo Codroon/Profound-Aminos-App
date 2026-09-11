@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/sales_report_model.dart';
-import '../models/revenue_period.dart';
+import '../../../core/domain/date_window.dart';
 import '../utils/nullable.dart'; // adjust path to wherever you put nullable.dart
 
 abstract class AnalyticsState extends Equatable {
@@ -45,7 +45,7 @@ class AnalyticsLoaded extends AnalyticsState {
   final List<FlSpot>? reportChartSpots;
   final List<FlSpot>? reportOrderSpots;
   final List<String>? reportXLabels;
-  final RevenuePeriod? selectedPeriod;
+  final DateWindow? selectedWindow;
 
   // Dedicated flag so UI stays visible during revenue-only refresh
   final bool isRevenueLoading;
@@ -69,7 +69,7 @@ class AnalyticsLoaded extends AnalyticsState {
     this.reportChartSpots,
     this.reportOrderSpots,
     this.reportXLabels,
-    this.selectedPeriod,
+    this.selectedWindow,
     this.isRevenueLoading = false,
   });
 
@@ -93,7 +93,7 @@ class AnalyticsLoaded extends AnalyticsState {
     Nullable<List<FlSpot>?>? reportChartSpots,
     Nullable<List<FlSpot>?>? reportOrderSpots,
     Nullable<List<String>?>? reportXLabels,
-    Nullable<RevenuePeriod?>? selectedPeriod,
+    Nullable<DateWindow?>? selectedWindow,
     bool? isRevenueLoading,
   }) {
     return AnalyticsLoaded(
@@ -123,8 +123,8 @@ class AnalyticsLoaded extends AnalyticsState {
               : this.reportOrderSpots,
       reportXLabels:
           reportXLabels != null ? reportXLabels.value : this.reportXLabels,
-      selectedPeriod:
-          selectedPeriod != null ? selectedPeriod.value : this.selectedPeriod,
+      selectedWindow:
+          selectedWindow != null ? selectedWindow.value : this.selectedWindow,
       isRevenueLoading: isRevenueLoading ?? this.isRevenueLoading,
     );
   }
@@ -149,7 +149,7 @@ class AnalyticsLoaded extends AnalyticsState {
     reportChartSpots,
     reportOrderSpots,
     reportXLabels,
-    selectedPeriod,
+    selectedWindow,
     isRevenueLoading,
   ];
 }

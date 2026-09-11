@@ -1,26 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:woo_management_app/features/analytics/models/revenue_period.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_chart_card.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_performance_shimmer.dart';
 import 'package:woo_management_app/widgets/shared_appbar.dart';
 import '../../bloc/analytics_bloc.dart';
 import '../../bloc/analytics_event.dart';
 import '../../bloc/analytics_state.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
 
 class AnalyticsPage extends StatefulWidget {
-  /// Period the chart opens on. The dashboard Revenue card opens it on
-  /// [RevenuePeriod.today]; otherwise it defaults to this week.
-  final RevenuePeriod initialPeriod;
+  /// Window the chart opens on. The dashboard's revenue tile opens it on
+  /// today; otherwise it defaults to this week.
+  final DateWindow initialWindow;
 
-  const AnalyticsPage({super.key, this.initialPeriod = RevenuePeriod.thisWeek});
+  const AnalyticsPage({
+    super.key,
+    this.initialWindow = const DateWindow.of(DatePreset.thisWeek),
+  });
 
   @override
   State<AnalyticsPage> createState() => _AnalyticsPageState();
 }
 
 class _AnalyticsPageState extends State<AnalyticsPage> {
-  late RevenuePeriod _period = widget.initialPeriod;
+  late DateWindow _window = widget.initialWindow;
 
   @override
   void initState() {
@@ -30,12 +33,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     // _onFetchAnalytics in the bloc, so we don't race against the state.
     context
         .read<AnalyticsBloc>()
-        .add(FetchAnalytics(0, initialPeriod: widget.initialPeriod));
+        .add(FetchAnalytics(0, initialWindow: widget.initialWindow));
   }
 
-  void _onPeriodChanged(RevenuePeriod p) {
-    setState(() => _period = p);
-    context.read<AnalyticsBloc>().add(FetchRevenueReport(p));
+  void _onWindowChanged(DateWindow w) {
+    setState(() => _window = w);
+    context.read<AnalyticsBloc>().add(FetchRevenueReport(w));
   }
 
   @override
@@ -92,13 +95,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
             // Keep local _period in sync with what the bloc last resolved
             // (handles the case where bloc triggers the initial period fetch)
-            final displayPeriod = state.selectedPeriod ?? _period;
+            final displayWindow = state.selectedWindow ?? _window;
 
             return RefreshIndicator(
               onRefresh: () async {
                 context
                     .read<AnalyticsBloc>()
-                    .add(FetchRevenueReport(_period));
+                    .add(FetchRevenueReport(_window));
               },
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -106,11 +109,11 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 child: Column(
                   children: [
                     RevenueChartCard(
-                      period: displayPeriod,
+                      window: displayWindow,
                       revenue: revenue,
                       chartSpots: chartSpots,
                       xLabels: xLabels,
-                      onPeriodChanged: _onPeriodChanged,
+                      onWindowChanged: _onWindowChanged,
                       isLoadingRevenue: isLoadingRevenue,
                     ),
                     const SizedBox(height: 24),

@@ -6,8 +6,9 @@ import 'analytics_event.dart';
 import 'analytics_state.dart';
 import '../repository/analytics_repository.dart';
 import '../models/sales_report_model.dart';
-import '../models/revenue_period.dart';
 import '../utils/nullable.dart'; // adjust path to wherever you put nullable.dart
+import '../../../core/domain/date_window.dart';
+import '../utils/chart_buckets.dart';
 
 class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   final AnalyticsRepository repository;
@@ -83,7 +84,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         isRevenueLoading: true,
       ));
       // Trigger revenue fetch after cache hit
-      add(FetchRevenueReport(event.initialPeriod));
+      add(FetchRevenueReport(event.initialWindow));
       return;
     }
 
@@ -206,7 +207,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
       // Trigger revenue fetch automatically after initial load
       // so there is no race condition from initState
-      add(FetchRevenueReport(event.initialPeriod));
+      add(FetchRevenueReport(event.initialWindow));
     } catch (e) {
       AppLog.error('Analytics',
           'tab ${event.tabIndex} → refresh FAILED in ${sw.elapsedMilliseconds}ms: $e');
@@ -226,7 +227,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
     emit(currentState.copyWith(
       isRevenueLoading: true,
-      selectedPeriod: Nullable<RevenuePeriod?>(event.period),
+      selectedWindow: Nullable<DateWindow?>(event.window),
       revenueReport: const Nullable<SalesReportModel?>(null),
       reportChartSpots: const Nullable<List<FlSpot>?>(null),
       reportOrderSpots: const Nullable<List<FlSpot>?>(null),
@@ -240,11 +241,11 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       // time too).
       final now = StoreTime.now();
       final tz = StoreTime.offsetSuffix;
-      final (start, interval) = _chartRange(event.period, now);
+      final (start, end, interval) = _chartRange(event.window, now);
 
       final reportMap = await repository.getRevenueStats(
         after: '${_formatDate(start)}T00:00:00$tz',
-        before: '${_formatDate(now)}T23:59:59$tz',
+        before: '${_formatDate(end)}T23:59:59$tz',
         interval: interval,
         // Cover the full window: 24 hours / 31 days / 12 months — the stats
         // intervals array defaults to only 10 rows otherwise (max is 100).
@@ -256,7 +257,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       // Fixed time buckets (same approach as the product-performance chart) so
       // today/this-week/this-month always render the full detailed range.
       final (spots, orderSpots, labels) =
-          _buildChart(event.period, intervals, now);
+          _buildChart(event.window, intervals, now);
 
       emit(currentState.copyWith(
         isRevenueLoading: false,
@@ -264,7 +265,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         reportChartSpots: Nullable<List<FlSpot>?>(spots),
         reportOrderSpots: Nullable<List<FlSpot>?>(orderSpots),
         reportXLabels: Nullable<List<String>?>(labels),
-        selectedPeriod: Nullable<RevenuePeriod?>(event.period),
+        selectedWindow: Nullable<DateWindow?>(event.window),
       ));
     } catch (_) {
       // On error, stop spinner and show empty — don't crash to full error screen
@@ -280,20 +281,31 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
   // ── Chart construction (fixed buckets, mirrors product-performance) ─────────
 
-  /// Range start + analytics interval granularity for each chart period.
-  (DateTime, String) _chartRange(RevenuePeriod p, DateTime now) {
+  /// Range start, range end and analytics interval granularity for a window.
+  ///
+  /// Presets keep the ranges they have always used and run up to now. A custom
+  /// range is the only case with a real end date, and the only one whose
+  /// granularity has to be derived rather than chosen by hand.
+  (DateTime, DateTime, String) _chartRange(DateWindow window, DateTime now) {
     final midnight = DateTime(now.year, now.month, now.day);
-    switch (p) {
-      case RevenuePeriod.today:
-        return (midnight, 'hour');
-      case RevenuePeriod.thisWeek:
-        return (midnight.subtract(Duration(days: now.weekday - 1)), 'day');
-      case RevenuePeriod.thisMonth:
-        return (DateTime(now.year, now.month, 1), 'day');
-      case RevenuePeriod.thisYear:
-        return (DateTime(now.year, 1, 1), 'month');
-      case RevenuePeriod.allTime:
-        return (DateTime(now.year - 15, 1, 1), 'year');
+    switch (window.preset) {
+      case DatePreset.today:
+        return (midnight, now, 'hour');
+      case DatePreset.yesterday:
+        final yesterday = midnight.subtract(const Duration(days: 1));
+        return (yesterday, window.before ?? midnight, 'hour');
+      case DatePreset.thisWeek:
+        return (midnight.subtract(Duration(days: now.weekday - 1)), now, 'day');
+      case DatePreset.thisMonth:
+        return (DateTime(now.year, now.month, 1), now, 'day');
+      case DatePreset.thisYear:
+        return (DateTime(now.year, 1, 1), now, 'month');
+      case DatePreset.allTime:
+        return (DateTime(now.year - 15, 1, 1), now, 'year');
+      case null:
+        final start = window.after ?? DateTime(now.year - 15, 1, 1);
+        final end = window.before ?? now;
+        return (start, end, chartIntervalFor(end.difference(start)));
     }
   }
 
@@ -316,9 +328,38 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   /// Builds revenue spots, order spots, and shared x-axis labels using fixed
   /// buckets so each period renders its full range even when data is sparse.
   (List<FlSpot>, List<FlSpot>, List<String>) _buildChart(
-      RevenuePeriod period, List<dynamic> intervals, DateTime now) {
-    switch (period) {
-      case RevenuePeriod.today:
+      DateWindow window, List<dynamic> intervals, DateTime now) {
+    switch (window.preset) {
+      // A range the user picked can be any length, so its buckets are derived
+      // from the span instead of laid out by hand like the presets below.
+      case null:
+        return buildCustomRangeChart(
+          window: window,
+          intervals: intervals,
+          fallbackEnd: now,
+          revenueOf: _revenueOf,
+          ordersOf: _ordersOf,
+          dateOf: _intervalDate,
+        );
+
+      case DatePreset.yesterday:
+        // Same shape as today: a single day in three-hour slots.
+        final rev = List<double>.filled(8, 0);
+        final ord = List<double>.filled(8, 0);
+        for (final iv in intervals) {
+          final d = _intervalDate(iv);
+          if (d == null) continue;
+          final b = (d.hour ~/ 3).clamp(0, 7);
+          rev[b] += _revenueOf(iv);
+          ord[b] += _ordersOf(iv);
+        }
+        return (
+          _spots(rev),
+          _spots(ord),
+          const ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm'],
+        );
+
+      case DatePreset.today:
         // 8 buckets of 3 hours.
         final rev = List<double>.filled(8, 0);
         final ord = List<double>.filled(8, 0);
@@ -335,7 +376,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           const ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm'],
         );
 
-      case RevenuePeriod.thisWeek:
+      case DatePreset.thisWeek:
         final rev = List<double>.filled(7, 0);
         final ord = List<double>.filled(7, 0);
         for (final iv in intervals) {
@@ -351,7 +392,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         );
 
-      case RevenuePeriod.thisMonth:
+      case DatePreset.thisMonth:
         // 4 week buckets within the month.
         final rev = List<double>.filled(4, 0);
         final ord = List<double>.filled(4, 0);
@@ -368,7 +409,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           const ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
         );
 
-      case RevenuePeriod.thisYear:
+      case DatePreset.thisYear:
         final rev = List<double>.filled(12, 0);
         final ord = List<double>.filled(12, 0);
         for (final iv in intervals) {
@@ -387,7 +428,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           ],
         );
 
-      case RevenuePeriod.allTime:
+      case DatePreset.allTime:
         // Aggregate by year, labels driven by the actual data.
         final revByYear = <int, double>{};
         final ordByYear = <int, double>{};

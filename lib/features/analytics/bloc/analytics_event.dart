@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import '../models/revenue_period.dart';
+import '../../../core/domain/date_window.dart';
 
 abstract class AnalyticsEvent extends Equatable {
   const AnalyticsEvent();
@@ -10,20 +10,20 @@ abstract class AnalyticsEvent extends Equatable {
 class FetchAnalytics extends AnalyticsEvent {
   final int tabIndex;
 
-  /// Period the revenue/orders chart should open on once the base data
-  /// resolves. Defaults to [RevenuePeriod.thisWeek] (Revenue screen); the
-  /// Orders screen passes [RevenuePeriod.today].
-  final RevenuePeriod initialPeriod;
+  /// Window the revenue/orders chart should open on once the base data
+  /// resolves. Defaults to this week (Revenue screen); the Orders screen and
+  /// the dashboard's revenue tile pass today.
+  final DateWindow initialWindow;
 
   const FetchAnalytics(this.tabIndex,
-      {this.initialPeriod = RevenuePeriod.thisWeek});
+      {this.initialWindow = const DateWindow.of(DatePreset.thisWeek)});
   @override
-  List<Object?> get props => [tabIndex, initialPeriod];
+  List<Object?> get props => [tabIndex, initialWindow];
 }
 
 class FetchRevenueReport extends AnalyticsEvent {
-  final RevenuePeriod period;
-  const FetchRevenueReport(this.period);
+  final DateWindow window;
+  const FetchRevenueReport(this.window);
   @override
-  List<Object?> get props => [period];
+  List<Object?> get props => [window];
 }

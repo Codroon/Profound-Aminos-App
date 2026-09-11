@@ -3,13 +3,14 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
-import 'package:woo_management_app/features/analytics/models/revenue_period.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_sheet.dart';
 
 /// Orders graph card — same look & behaviour as the product-performance chart,
 /// plotting order counts over fixed time buckets for the selected period.
 class OrdersChartCard extends StatelessWidget {
-  final RevenuePeriod period;
+  final DateWindow window;
 
   /// Number of orders within the selected period (big headline figure).
   final int periodOrders;
@@ -19,17 +20,17 @@ class OrdersChartCard extends StatelessWidget {
 
   final List<FlSpot> chartSpots;
   final List<String> xLabels;
-  final ValueChanged<RevenuePeriod> onPeriodChanged;
+  final ValueChanged<DateWindow> onWindowChanged;
   final bool isLoading;
 
   const OrdersChartCard({
     super.key,
-    required this.period,
+    required this.window,
     required this.periodOrders,
     required this.totalOrders,
     required this.chartSpots,
     required this.xLabels,
-    required this.onPeriodChanged,
+    required this.onWindowChanged,
     this.isLoading = false,
   });
 
@@ -62,8 +63,8 @@ class OrdersChartCard extends StatelessWidget {
               ),
               const Spacer(),
               _PeriodDropdown(
-                selected: period,
-                onChanged: onPeriodChanged,
+                selected: window,
+                onChanged: onWindowChanged,
               ),
             ],
           ),
@@ -241,15 +242,22 @@ class OrdersChartCard extends StatelessWidget {
 // ── Period Dropdown ──────────────────────────────────────────────────────────
 
 class _PeriodDropdown extends StatelessWidget {
-  final RevenuePeriod selected;
-  final ValueChanged<RevenuePeriod> onChanged;
+  final DateWindow selected;
+  final ValueChanged<DateWindow> onChanged;
 
   const _PeriodDropdown({required this.selected, required this.onChanged});
+
+  Future<void> _pick(BuildContext context) async {
+    // The app's one date filter, shared with shipping — so "Yesterday" and a
+    // custom range are offered here too, and look the same everywhere.
+    final picked = await DateFilterSheet.show(context, current: selected);
+    if (picked != null) onChanged(picked);
+  }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => _showOptions(context),
+      onTap: () => _pick(context),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -275,46 +283,4 @@ class _PeriodDropdown extends StatelessWidget {
     );
   }
 
-  void _showOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.cardDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Gap(12),
-          Container(
-            width: 40, height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.greyB3,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const Gap(12),
-          ...RevenuePeriod.values.map((p) => ListTile(
-                title: Text(p.label,
-                    style: TextStyle(
-                      color: p == selected
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
-                      fontWeight: p == selected
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    )),
-                trailing: p == selected
-                    ? Icon(Icons.check_rounded, color: AppColors.primary)
-                    : null,
-                onTap: () {
-                  Navigator.pop(context);
-                  onChanged(p);
-                },
-              )),
-          const Gap(16),
-        ],
-      ),
-    );
-  }
 }
