@@ -55,8 +55,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               .get();
       if (!doc.exists) throw Exception('Credentials not found!');
       final data = doc.data()!;
+      // Field names only. This used to log the entire document — every store
+      // credential in plain text, on every sign-in.
       log(
-        '[AdminLogin] Fetched Firestore credentials: $data',
+        '[AdminLogin] Credentials doc fields: ${data.keys.join(', ')}',
         name: 'AdminLogin',
       );
       // Map Firestore fields to your expected keys
@@ -78,8 +80,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         'richpanelKey': (data['richpanelKey'] ?? '').toString(),
       };
 
+      // Which credentials are present, never their values — enough to diagnose
+      // a half-configured account without writing secrets to the device log.
       log(
-        '[AdminLogin] Mapped credentials for storage: $creds',
+        '[AdminLogin] Credentials to store: ${creds.entries.map((e) => '${e.key}=${e.value.isEmpty ? 'empty' : 'set'}').join(', ')}',
         name: 'AdminLogin',
       );
       // Store in secure storage

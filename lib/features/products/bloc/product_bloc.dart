@@ -96,7 +96,41 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   Future<void> _onUpdateProduct(UpdateProduct event, Emitter<ProductState> emit) async {
     emit(ProductLoading());
     try {
-      await repository.updateProduct(event.id, event.data);
+      final productData = Map<String, dynamic>.from(event.data);
+
+      // This handler used to ignore newImages and keptImages entirely, so an
+      // edit reported success while photo changes were silently dropped.
+      //
+      // WooCommerce treats `images` as the complete list — whatever is sent
+      // replaces what the product had. So it is sent only when the images
+      // actually changed, and then it must include the ones being kept.
+      // newImages is checked too, so a caller that forgets imagesChanged can't
+      // reintroduce the original bug.
+      if (event.imagesChanged || event.newImages.isNotEmpty) {
+        final uploaded = event.newImages.isEmpty
+            ? const <String>[]
+            : await repository.uploadImages(event.newImages);
+
+        // The upload skips files it can't read and any non-201 response, so it
+        // can return fewer URLs than it was given. Saving anyway would drop
+        // photos the admin believes they added — refuse instead.
+        if (uploaded.length < event.newImages.length) {
+          final failed = event.newImages.length - uploaded.length;
+          emit(ProductError(
+            '$failed image${failed == 1 ? '' : 's'} failed to upload, so '
+            'nothing was saved. Please try again.',
+          ));
+          return;
+        }
+
+        productData['images'] = [
+          ...event.keptImages,
+          // Same shape the create path uses for freshly uploaded media.
+          ...uploaded.map((url) => {'src': url}),
+        ];
+      }
+
+      await repository.updateProduct(event.id, productData);
       emit(ProductOperationSuccess('Product updated successfully.'));
       add(const FetchProducts());
     } catch (e, stackTrace) {

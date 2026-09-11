@@ -34,17 +34,26 @@ class UpdateProduct extends ProductEvent {
   final int id;
   final Map<String, dynamic> data;
   final List<File> newImages; // New images to upload
-  final List<String> existingImageUrls; // Existing image URLs to keep
+  /// Images the product already had that should stay, in display order, as
+  /// WooCommerce image references: `{'id': n}` when the media id is known,
+  /// otherwise `{'src': url}`. Referencing by id matters — sending a URL makes
+  /// WooCommerce download it again as a brand-new media item on every save.
+  final List<Map<String, dynamic>> keptImages;
+
+  /// Whether the admin changed the image set at all. When false the request
+  /// leaves `images` out entirely instead of rewriting it.
+  final bool imagesChanged;
   
   const UpdateProduct(
     this.id,
     this.data, {
     this.newImages = const [],
-    this.existingImageUrls = const [],
+    this.keptImages = const [],
+    this.imagesChanged = false,
   });
   
   @override
-  List<Object?> get props => [id, data, newImages, existingImageUrls];
+  List<Object?> get props => [id, data, newImages, keptImages, imagesChanged];
 }
 
 class DeleteProduct extends ProductEvent {

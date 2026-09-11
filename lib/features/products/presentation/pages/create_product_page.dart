@@ -1,5 +1,6 @@
 import 'dart:developer' as developer;
 import 'dart:io';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -42,12 +43,19 @@ class _CreateProductPageState extends State<CreateProductPage> {
 
   final List<File> _selectedImages = [];
   final List<String> _existingImageUrls = []; // For edit mode - URLs of already uploaded images
+
+  /// WooCommerce media ids of the product's existing images, keyed by URL, so
+  /// kept images can be sent back by id rather than re-downloaded from a URL.
+  final Map<String, int> _existingImageIds = {};
+
+  /// The image set as loaded, to tell whether the admin actually changed it.
+  List<String> _originalImageUrls = const [];
   final ImagePicker _imagePicker = ImagePicker();
   
-  bool _isLoadingData = false;
+  bool _isLoadingData = false; // For initial data loading in edit mode
 
   /// Set when a save succeeds so the discard prompt doesn't fire on the way out.
-  bool _savedSuccessfully = false; // For initial data loading in edit mode
+  bool _savedSuccessfully = false;
 
   final List<String> _statusOptions = ['draft', 'publish', 'pending', 'private'];
   final List<String> _stockStatusOptions = ['instock', 'outofstock', 'onbackorder'];
@@ -134,9 +142,12 @@ class _CreateProductPageState extends State<CreateProductPage> {
         final src = image['src']?.toString();
         if (src != null && src.isNotEmpty) {
           _existingImageUrls.add(src);
+          final mediaId = int.tryParse(image['id']?.toString() ?? '');
+          if (mediaId != null && mediaId > 0) _existingImageIds[src] = mediaId;
         }
       }
     }
+    _originalImageUrls = List.unmodifiable(_existingImageUrls);
 
     setState(() {
       _isLoadingData = false;
@@ -214,7 +225,20 @@ class _CreateProductPageState extends State<CreateProductPage> {
       // Update existing product
       developer.log('Updating product ', name: 'CreateProductPage');
       context.read<ProductBloc>().add(
-        UpdateProduct(_productId!, data, newImages: _selectedImages, existingImageUrls: _existingImageUrls),
+        UpdateProduct(
+          _productId!,
+          data,
+          newImages: _selectedImages,
+          keptImages: [
+            for (final url in _existingImageUrls)
+              if (_existingImageIds[url] case final id?)
+                {'id': id}
+              else
+                {'src': url},
+          ],
+          imagesChanged: _selectedImages.isNotEmpty ||
+              !listEquals(_existingImageUrls, _originalImageUrls),
+        ),
       );
     } else {
       // Create new product
