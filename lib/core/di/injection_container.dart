@@ -90,11 +90,11 @@ Future<void> init() async {
   sl.registerFactory(
     () => GorgiasBloc(repository: sl(), connectivity: Connectivity()),
   );
-  // App-scoped, not a factory. The dashboard's shipping overview and the
-  // Shipping tab render the same "today" figures, so they must read the same
-  // state — as separate instances they fetched independently and whichever
-  // response landed last won, which is why the dashboard intermittently showed
-  // 0/0/0 while the tab showed real numbers.
+  // The dashboard's shipping overview, provided once by the app shell. The
+  // Shipping tab builds its own instance on purpose (see bottom_nav_page): the
+  // two show different date windows and must not share state. The dashboard's
+  // intermittent 0/0/0 was a timezone race fixed in HomePage, not something
+  // sharing a bloc cures.
   sl.registerLazySingleton(() => ShippingBloc());
   sl.registerLazySingleton(() => NotificationsBloc(sl()));
 }

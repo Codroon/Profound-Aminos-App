@@ -3,8 +3,16 @@ import 'dart:developer' as developer;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DashboardCacheService {
-  static const String _cacheKey = 'dashboard_cache';
-  static const String _timestampKey = 'dashboard_cache_timestamp';
+  // v2: earlier builds could cache lifetime shipping totals under the
+  // dashboard's "today" overview (pull-to-refresh fetched them with no date
+  // range). A new key drops those, rather than flashing 120,800-style numbers
+  // for a few seconds on the first launch after updating.
+  static const String _cacheKey = 'dashboard_cache_v2';
+  static const String _timestampKey = 'dashboard_cache_v2_timestamp';
+  static const List<String> _legacyKeys = [
+    'dashboard_cache',
+    'dashboard_cache_timestamp',
+  ];
   
   // Cache duration - 7 days
   static const Duration _cacheValidity = Duration(days: 7);
@@ -26,6 +34,9 @@ class DashboardCacheService {
   static Future<DashboardCacheData?> loadCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      for (final legacy in _legacyKeys) {
+        if (prefs.containsKey(legacy)) await prefs.remove(legacy);
+      }
       final jsonString = prefs.getString(_cacheKey);
       final timestamp = prefs.getInt(_timestampKey);
       

@@ -66,9 +66,9 @@ class AppRouter {
         final shipmentPeriod =
             shipmentArgs is ShipmentPeriod ? shipmentArgs : null;
         return MaterialPageRoute(
-          // Pushed inside MaterialApp, which sits under the MultiBlocProvider in
-          // core/app.dart, so this page inherits the app-scoped ShippingBloc
-          // instead of spinning up a third independent one.
+          // AllShipmentsPage reads WooCommerceShippingService directly and never
+          // touches a ShippingBloc, so it needs no BlocProvider — the one that
+          // used to wrap it created a bloc nothing read.
           builder: (_) => AllShipmentsPage(
             highlightShipmentId: shipmentId,
             period: shipmentPeriod,

@@ -83,24 +83,35 @@ class _HomePageState extends State<HomePage> {
       context.read<AnalyticsBloc>().add(const FetchAnalytics(0));
       context.read<GorgiasBloc>().add(const FetchTicketStats());
 
-      // Shipping is the only one of the three that filters by a date window,
-      // and WooCommerce reads those dates in the STORE's timezone. Until the
-      // store offset has loaded, ShipmentPeriod.today falls back to the device
-      // clock — so for an admin hours ahead of the store, "today" resolves to a
-      // window the store hasn't reached yet and the query returns zero orders.
-      // That is why the overview showed 0/0/0 on a cold start but filled in
-      // after visiting the Shipping tab, which does wait for the offset.
-      //
-      // Captured before the await so we don't reach through context across the
-      // async gap.
-      final shippingBloc = context.read<ShippingBloc>();
-      await StoreTime.ensureLoaded();
-      if (!mounted) return;
-      shippingBloc.add(FetchShipmentStats(
-        after: ShipmentPeriod.today.after,
-        before: ShipmentPeriod.today.before,
-      ));
+      // Shipping is the only one of the three that filters by a date window —
+      // see _fetchTodayShippingStats for why that needs care.
+      await _fetchTodayShippingStats();
     }
+  }
+
+  /// Fetches the overview's figures for the store's *today*.
+  ///
+  /// Every path that refreshes the overview goes through here, because each
+  /// one has gone wrong in its own way:
+  ///
+  ///  * WooCommerce reads after/before in the STORE's timezone. Until the store
+  ///    offset has loaded, ShipmentPeriod.today falls back to the device clock,
+  ///    so for an admin hours ahead of the store "today" resolved to a window
+  ///    the store hadn't reached yet — the cold-start 0/0/0.
+  ///  * Pull-to-refresh and the error-state retry dispatched FetchShipmentStats
+  ///    with no window, which the service reads as all time. A pull to refresh
+  ///    swapped today's figures for lifetime ones (120,800 fulfilled) under the
+  ///    same heading, and the dashboard cache carried them into the next launch.
+  ///
+  /// The bloc is captured before the await so context isn't used across it.
+  Future<void> _fetchTodayShippingStats() async {
+    final shippingBloc = context.read<ShippingBloc>();
+    await StoreTime.ensureLoaded();
+    if (!mounted) return;
+    shippingBloc.add(FetchShipmentStats(
+      after: ShipmentPeriod.today.after,
+      before: ShipmentPeriod.today.before,
+    ));
   }
   Future<void> _onRefresh() async {
     AppLog.refresh('Dashboard', 'Pull-to-refresh triggered → forcing fresh fetch');
@@ -109,7 +120,8 @@ class _HomePageState extends State<HomePage> {
     final analyticsBloc = context.read<AnalyticsBloc>();
     analyticsBloc.add(const FetchAnalytics(0));
     context.read<GorgiasBloc>().add(const FetchTicketStats());
-    context.read<ShippingBloc>().add(const FetchShipmentStats());
+    // Not awaited: the refresh spinner tracks analytics, as before.
+    _fetchTodayShippingStats();
     await analyticsBloc.stream
         .firstWhere((s) => s is AnalyticsLoaded || s is AnalyticsError)
         .timeout(const Duration(seconds: 35), onTimeout: () => analyticsBloc.state);
@@ -449,9 +461,7 @@ class _HomePageState extends State<HomePage> {
                             .read<AnalyticsBloc>()
                             .add(const FetchAnalytics(0));
                         context.read<GorgiasBloc>().add(const FetchTicketStats());
-                        context
-                            .read<ShippingBloc>()
-                            .add(const FetchShipmentStats());
+                        _fetchTodayShippingStats();
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
