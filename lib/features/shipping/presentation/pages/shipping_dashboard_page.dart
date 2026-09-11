@@ -14,8 +14,9 @@ import '../../bloc/shipping_bloc.dart';
 import '../../bloc/shipping_event.dart';
 import '../../bloc/shipping_state.dart';
 import '../../data/models/shipment_order.dart';
-import '../../data/models/shipment_period.dart';
 import '../../../../core/utils/store_time.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_sheet.dart';
 
 class ShippingDashboardPage extends StatefulWidget {
   const ShippingDashboardPage({super.key});
@@ -25,7 +26,7 @@ class ShippingDashboardPage extends StatefulWidget {
 }
 
 class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
-  ShipmentPeriod _period = ShipmentPeriod.today;
+  DateWindow _window = const DateWindow.of(DatePreset.today);
 
   /// True while a filter-change background refresh is in flight (data already
   /// on screen, fresh numbers loading). Drives the small header spinner.
@@ -43,27 +44,23 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
 
   void _fetchForPeriod() {
     context.read<ShippingBloc>().add(
-          FetchShipments(after: _period.after, before: _period.before),
+          FetchShipments(after: _window.after, before: _window.before),
         );
   }
 
-  void _onPeriodChanged(ShipmentPeriod period) {
-    if (period == _period) return;
+  void _onPeriodChanged(DateWindow window) {
+    if (window == _window) return;
     // Data stays on screen while fresh numbers load in the background — show a
     // small spinner in the header so the user knows an update is happening.
     setState(() {
-      _period = period;
+      _window = window;
       _isUpdating = true;
     });
     _fetchForPeriod();
   }
 
   Future<void> _showPeriodPicker() async {
-    final selected = await showModalBottomSheet<ShipmentPeriod>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _PeriodPickerSheet(selected: _period),
-    );
+    final selected = await DateFilterSheet.show(context, current: _window);
     if (selected != null) _onPeriodChanged(selected);
   }
   Future<void> _onRefresh() async {
@@ -201,7 +198,7 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
                 Navigator.pushNamed(
                   context,
                   RouteNames.shipments,
-                  arguments: _period,
+                  arguments: _window,
                 );
               },
               style: ElevatedButton.styleFrom(
@@ -288,7 +285,7 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppReusableText(
-                text: _period.label,
+                text: _window.label,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primary,
@@ -565,73 +562,6 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
               ),
               child: const Text('Retry'),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom sheet to pick the dashboard's time period. Returns the chosen
-/// [ShipmentPeriod] via Navigator.pop (or null if dismissed).
-class _PeriodPickerSheet extends StatelessWidget {
-  final ShipmentPeriod selected;
-
-  const _PeriodPickerSheet({required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.backgroundDark,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: AppReusableText(
-                  text: 'Select Period',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            const Gap(4),
-            ...ShipmentPeriod.values.map((period) {
-              final isSelected = period == selected;
-              return ListTile(
-                onTap: () => Navigator.pop(context, period),
-                title: AppReusableText(
-                  text: period.label,
-                  fontSize: 16,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textPrimary,
-                ),
-                trailing: isSelected
-                    ? Icon(Icons.check_circle, color: AppColors.primary)
-                    : null,
-              );
-            }),
-            const Gap(12),
           ],
         ),
       ),

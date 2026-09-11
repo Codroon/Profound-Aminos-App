@@ -12,8 +12,8 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/analytics/presentation/pages/orders_details_page.dart';
 import '../../features/home/presentation/pages/bottom_nav_page.dart';
 import '../../features/home/presentation/widgets/woo_all_orders_page.dart';
-import '../../features/shipping/data/models/shipment_period.dart';
 import '../../features/shipping/presentation/pages/all_shipments_page.dart';
+import '../domain/date_window.dart';
 
 class AppRouter {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -59,19 +59,19 @@ class AppRouter {
       
       // Shipping Routes
       case RouteNames.shipments:
-        // Push notifications pass a String highlight id; the shipping dashboard
-        // passes the selected ShipmentPeriod to carry its time filter through.
+        // Push notifications pass a String highlight id; the dashboard tile and
+        // the shipping tab pass a DateWindow to carry their filter through.
         final shipmentArgs = settings.arguments;
         final shipmentId = shipmentArgs is String ? shipmentArgs : null;
-        final shipmentPeriod =
-            shipmentArgs is ShipmentPeriod ? shipmentArgs : null;
+        final shipmentWindow =
+            shipmentArgs is DateWindow ? shipmentArgs : null;
         return MaterialPageRoute(
           // AllShipmentsPage reads WooCommerceShippingService directly and never
           // touches a ShippingBloc, so it needs no BlocProvider — the one that
           // used to wrap it created a bloc nothing read.
           builder: (_) => AllShipmentsPage(
             highlightShipmentId: shipmentId,
-            period: shipmentPeriod,
+            initialWindow: shipmentWindow,
           ),
         );
       

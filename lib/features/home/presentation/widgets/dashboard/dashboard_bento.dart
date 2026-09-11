@@ -48,7 +48,18 @@ class _DashboardHeaderState extends State<DashboardHeader> {
     // The store's date, not the device's. For an admin in Pakistan looking at
     // a US store the two are often different days, and every figure on this
     // screen is for the store's day.
-    final date = DateFormat('EEEE, d MMMM').format(StoreTime.now());
+    final storeNow = StoreTime.now();
+    final date = DateFormat('EEEE, d MMMM').format(storeNow);
+
+    // Name the clock only when it would otherwise look like a bug. Viewing a
+    // store in your own timezone, "store time" is noise; hours ahead of it,
+    // it's the difference between a wrong date and an explained one.
+    final deviceNow = DateTime.now();
+    final sameDay = storeNow.year == deviceNow.year &&
+        storeNow.month == deviceNow.month &&
+        storeNow.day == deviceNow.day;
+    final scope = sameDay ? 'Today · $date' : 'Today · $date · store time';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -64,7 +75,7 @@ class _DashboardHeaderState extends State<DashboardHeader> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Today · $date',
+          scope,
           style: TextStyle(
             fontSize: _metaSize,
             fontWeight: FontWeight.w500,

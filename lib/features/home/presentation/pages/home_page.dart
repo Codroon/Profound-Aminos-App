@@ -6,7 +6,6 @@ import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/core/utils/store_time.dart';
 import 'package:woo_management_app/core/utils/app_logger.dart';
-import 'package:woo_management_app/features/shipping/data/models/shipment_period.dart';
 import 'package:woo_management_app/features/shipping/data/services/woocommerce_shipping_service.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
@@ -27,6 +26,7 @@ import '../../../shipping/bloc/shipping_bloc.dart';
 import '../../../shipping/bloc/shipping_event.dart';
 import '../../../shipping/bloc/shipping_state.dart';
 import '../../services/dashboard_cache_service.dart';
+import '../../../../core/domain/date_window.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -115,7 +115,7 @@ class _HomePageState extends State<HomePage>
   /// one has gone wrong in its own way:
   ///
   ///  * WooCommerce reads after/before in the STORE's timezone. Until the store
-  ///    offset has loaded, ShipmentPeriod.today falls back to the device clock,
+  ///    offset has loaded, DatePreset.today falls back to the device clock,
   ///    so for an admin hours ahead of the store "today" resolved to a window
   ///    the store hadn't reached yet — the cold-start 0/0/0.
   ///  * Pull-to-refresh and the error-state retry dispatched FetchShipmentStats
@@ -128,9 +128,10 @@ class _HomePageState extends State<HomePage>
     final shippingBloc = context.read<ShippingBloc>();
     await StoreTime.ensureLoaded();
     if (!mounted) return;
+    final today = const DateWindow.of(DatePreset.today);
     shippingBloc.add(FetchShipmentStats(
-      after: ShipmentPeriod.today.after,
-      before: ShipmentPeriod.today.before,
+      after: today.after,
+      before: today.before,
     ));
   }
 
@@ -371,7 +372,7 @@ class _HomePageState extends State<HomePage>
                           onTap: () => Navigator.pushNamed(
                             context,
                             RouteNames.shipments,
-                            arguments: ShipmentPeriod.today,
+                            arguments: const DateWindow.of(DatePreset.today),
                           ),
                         ),
                       ),

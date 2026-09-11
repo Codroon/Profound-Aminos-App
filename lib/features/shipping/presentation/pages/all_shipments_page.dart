@@ -8,17 +8,23 @@ import 'package:woo_management_app/widgets/highlight_container.dart';
 
 import '../../data/models/shipment_order.dart';
 import '../../../../core/utils/store_time.dart';
-import '../../data/models/shipment_period.dart';
 import '../../data/services/woocommerce_shipping_service.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_sheet.dart';
 
 class AllShipmentsPage extends StatefulWidget {
   final String? highlightShipmentId;
 
-  /// Optional time filter carried over from the shipping dashboard. When set,
-  /// only shipments within this period are listed. Null shows all shipments.
-  final ShipmentPeriod? period;
+  /// Where the filter starts. Callers hand over whatever they were showing —
+  /// the dashboard opens this on today — and null means no date filter at all.
+  /// It is only a starting point: the user can change it from this page.
+  final DateWindow? initialWindow;
 
-  const AllShipmentsPage({super.key, this.highlightShipmentId, this.period});
+  const AllShipmentsPage({
+    super.key,
+    this.highlightShipmentId,
+    this.initialWindow,
+  });
 
   @override
   State<AllShipmentsPage> createState() => _AllShipmentsPageState();
@@ -27,6 +33,11 @@ class AllShipmentsPage extends StatefulWidget {
 class _AllShipmentsPageState extends State<AllShipmentsPage> {
   /// How many shipments are pulled per page as you scroll.
   static const int _perPage = 20;
+
+  /// The active filter. This page used to render whatever window it was given
+  /// with no way to change it, so arriving from the dashboard's shipping tile
+  /// meant being stuck on today.
+  late DateWindow _window;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -42,6 +53,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
   @override
   void initState() {
     super.initState();
+    _window = widget.initialWindow ?? const DateWindow.of(DatePreset.allTime);
     _currentHighlightId = widget.highlightShipmentId;
     _scrollController.addListener(_onScroll);
     _loadFirstPage();
@@ -87,8 +99,8 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
       final batch = await WooCommerceShippingService.fetchShipments(
         page: 1,
         perPage: _perPage,
-        after: widget.period?.after,
-        before: widget.period?.before,
+        after: _window.after,
+        before: _window.before,
       );
       if (!mounted) return;
       setState(() {
@@ -116,8 +128,8 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
       final batch = await WooCommerceShippingService.fetchShipments(
         page: _nextPage,
         perPage: _perPage,
-        after: widget.period?.after,
-        before: widget.period?.before,
+        after: _window.after,
+        before: _window.before,
       );
       if (!mounted) return;
       setState(() {
@@ -186,9 +198,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
                   ),
                   const Gap(8),
                   AppReusableText(
-                    text: widget.period == null
-                        ? 'All Shipments'
-                        : 'All Shipments • ${widget.period!.label}',
+                    text: 'All Shipments',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -205,6 +215,14 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
               ),
             ),
 
+            // The filter sits on its own row: a custom range's label
+            // ("3 Sep 2025 – 7 Sep 2025") would crowd the title out of an
+            // app bar on a narrow screen.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(children: [_buildFilterButton()]),
+            ),
+
             // Shipment List — only this area shows shimmer
             Expanded(
               child: _buildContent(),
@@ -213,6 +231,47 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
         ),
       ),
     );
+  }
+
+  /// Pill showing the active filter; tap to change it.
+  Widget _buildFilterButton() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _showFilterSheet,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.event_outlined, color: AppColors.primary, size: 16),
+              const Gap(6),
+              AppReusableText(
+                text: _window.label,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+              const Gap(4),
+              Icon(Icons.keyboard_arrow_down,
+                  color: AppColors.primary, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showFilterSheet() async {
+    final selected = await DateFilterSheet.show(context, current: _window);
+    if (selected == null || selected == _window) return;
+    setState(() => _window = selected);
+    _loadFirstPage();
   }
 
   Widget _buildContent() {
