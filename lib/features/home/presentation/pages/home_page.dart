@@ -26,6 +26,7 @@ import '../../../shipping/bloc/shipping_event.dart';
 import '../../../shipping/bloc/shipping_state.dart';
 import '../../services/dashboard_cache_service.dart';
 import '../../../../core/domain/date_window.dart';
+import 'package:fl_chart/fl_chart.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -265,7 +266,10 @@ class _HomePageState extends State<HomePage>
               int ordersToday = 0;
               List<dynamic> orders = [];
 
+              List<FlSpot>? todayHourly;
+
               if (analyticsState is AnalyticsLoaded) {
+                todayHourly = analyticsState.todayHourlySpots;
                 itemsSold = analyticsState.itemsSoldToday;
                 // netSales is the current-day net revenue (tabIndex 0 window).
                 revenue = analyticsState.netSales;
@@ -309,6 +313,7 @@ class _HomePageState extends State<HomePage>
                         RevenueHeroTile(
                           revenue: revenue,
                           orders: ordersToday,
+                          sparkline: todayHourly,
                           countFrom: countFrom,
                           onTap: () => Navigator.pushNamed(
                             context,

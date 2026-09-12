@@ -51,6 +51,13 @@ class AnalyticsLoaded extends AnalyticsState {
   final List<FlSpot>? reportComparisonSpots;
   final List<FlSpot>? reportComparisonOrderSpots;
 
+  /// Today's revenue in three-hour buckets, for the dashboard's sparkline.
+  ///
+  /// Separate from [reportChartSpots] on purpose: that one belongs to whichever
+  /// analytics screen last ran a report, so a tile fed from it would change
+  /// shape depending on where the user had just been.
+  final List<FlSpot>? todayHourlySpots;
+
   final DateWindow? selectedWindow;
 
   // Dedicated flag so UI stays visible during revenue-only refresh
@@ -77,6 +84,7 @@ class AnalyticsLoaded extends AnalyticsState {
     this.reportXLabels,
     this.reportComparisonSpots,
     this.reportComparisonOrderSpots,
+    this.todayHourlySpots,
     this.selectedWindow,
     this.isRevenueLoading = false,
   });
@@ -103,6 +111,7 @@ class AnalyticsLoaded extends AnalyticsState {
     Nullable<List<String>?>? reportXLabels,
     Nullable<List<FlSpot>?>? reportComparisonSpots,
     Nullable<List<FlSpot>?>? reportComparisonOrderSpots,
+    Nullable<List<FlSpot>?>? todayHourlySpots,
     Nullable<DateWindow?>? selectedWindow,
     bool? isRevenueLoading,
   }) {
@@ -139,6 +148,9 @@ class AnalyticsLoaded extends AnalyticsState {
       reportComparisonOrderSpots: reportComparisonOrderSpots != null
           ? reportComparisonOrderSpots.value
           : this.reportComparisonOrderSpots,
+      todayHourlySpots: todayHourlySpots != null
+          ? todayHourlySpots.value
+          : this.todayHourlySpots,
       selectedWindow:
           selectedWindow != null ? selectedWindow.value : this.selectedWindow,
       isRevenueLoading: isRevenueLoading ?? this.isRevenueLoading,
@@ -167,6 +179,7 @@ class AnalyticsLoaded extends AnalyticsState {
     reportXLabels,
     reportComparisonSpots,
     reportComparisonOrderSpots,
+    todayHourlySpots,
     selectedWindow,
     isRevenueLoading,
   ];

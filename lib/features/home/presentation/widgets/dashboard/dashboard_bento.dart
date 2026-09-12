@@ -9,6 +9,8 @@ import '../../../../../core/utils/store_time.dart';
 import '../../../../../widgets/status_pill.dart';
 import 'animated_count.dart';
 import 'dashboard_tile.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:woo_management_app/widgets/sparkline.dart';
 
 // Type scale for the dashboard. Kept here so every tile draws from one set.
 const double _heroSize = 36;
@@ -93,12 +95,17 @@ class RevenueHeroTile extends StatelessWidget {
     super.key,
     required this.revenue,
     required this.orders,
+    this.sparkline,
     this.countFrom,
     this.onTap,
   });
 
   final double revenue;
   final int orders;
+
+  /// Today's revenue by hour. Null until the first fetch lands, or when the
+  /// figures came from cache — the tile reads correctly without it.
+  final List<FlSpot>? sparkline;
 
   /// Passed to [AnimatedCount.from]: 0 during the load moment, null after.
   final num? countFrom;
@@ -151,6 +158,12 @@ class RevenueHeroTile extends StatelessWidget {
               color: t.textSecondary,
             ),
           ),
+          // The strip is reserved from the first frame, not added when the
+          // series arrives. Today's shape lands a second or two after the
+          // figures do, and a hero tile that grows afterwards shoves every
+          // tile below it down — undoing the entrance it just played.
+          const SizedBox(height: 10),
+          Sparkline(spots: sparkline ?? const [], color: t.primary),
         ],
       ),
     );

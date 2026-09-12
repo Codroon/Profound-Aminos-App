@@ -34,6 +34,10 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     on<FetchRevenueReport>(_onFetchRevenueReport);
   }
 
+  /// Today's revenue shape, for the dashboard tile. Cached alongside the
+  /// other shared figures so switching tabs doesn't refetch it.
+  List<FlSpot>? _todayHourlyCache;
+
   bool get _sharedCacheValid =>
       _sharedCacheUpdated != null &&
       DateTime.now().difference(_sharedCacheUpdated!).inMinutes < 5 &&
@@ -143,6 +147,10 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           repository.getRevenueStats(
             after: '${_formatDate(storeNow)}T00:00:00$tz',
             before: '${dateMax}T23:59:59$tz',
+            // Hourly, so the dashboard's sparkline has a shape to draw. The
+            // totals this call already provided are unaffected.
+            interval: 'hour',
+            perPage: 100,
           ),
         if (_sharedCacheValid)
           Future<dynamic>.value(0)
@@ -169,6 +177,18 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         _thisMonthOrdersCache = int.tryParse(thisMonthTotals['orders_count']?.toString() ?? '0') ?? 0;
         _itemsSoldTodayCache = int.tryParse(thisMonthTotals['num_items_sold']?.toString() ?? '0') ?? 0;
 
+        // Same 8 x 3h buckets the charts use, so the sparkline and the revenue
+        // screen tell the same story about the day.
+        final todayIntervals =
+            thisMonthStats['intervals'] as List<dynamic>? ?? const [];
+        final todayBuckets = List<double>.filled(8, 0);
+        for (final iv in todayIntervals) {
+          final d = _intervalDate(iv);
+          if (d == null) continue;
+          todayBuckets[(d.hour ~/ 3).clamp(0, 7)] += _revenueOf(iv);
+        }
+        _todayHourlyCache = _spots(todayBuckets);
+
         _totalProductCountCache = results[6] as int;
         _sharedCacheUpdated = now;
       }
@@ -188,6 +208,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
       emit(AnalyticsLoaded(
         0,
+        todayHourlySpots: _todayHourlyCache,
         revenue: _allTimeRevenueCache!,
         netSales: netSales,
         percentageChange: 0,

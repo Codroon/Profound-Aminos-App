@@ -140,9 +140,15 @@ void main() {
       // Whole-day snapping here would flatter every morning and shame every
       // evening.
       expect(previous.before, today.after);
+
+      // Compared with a tolerance deliberately: `previous` resolves
+      // StoreTime.now() when it is read, and this expectation resolves it
+      // again a moment later. Demanding an exact match asks both calls to land
+      // in the same instant, which is a coin toss, not a property of the code.
+      final elapsed = StoreTime.now().difference(today.after!);
       expect(
-        previous.before!.difference(previous.after!),
-        StoreTime.now().difference(today.after!),
+        previous.before!.difference(previous.after!).inMilliseconds,
+        closeTo(elapsed.inMilliseconds, 2000),
       );
       expect(previous.label, 'Yesterday');
     });
