@@ -45,6 +45,12 @@ class AnalyticsLoaded extends AnalyticsState {
   final List<FlSpot>? reportChartSpots;
   final List<FlSpot>? reportOrderSpots;
   final List<String>? reportXLabels;
+
+  /// The same buckets for the preceding period, drawn behind the main line.
+  /// Null when the window has no predecessor (All Time) or the fetch failed.
+  final List<FlSpot>? reportComparisonSpots;
+  final List<FlSpot>? reportComparisonOrderSpots;
+
   final DateWindow? selectedWindow;
 
   // Dedicated flag so UI stays visible during revenue-only refresh
@@ -69,6 +75,8 @@ class AnalyticsLoaded extends AnalyticsState {
     this.reportChartSpots,
     this.reportOrderSpots,
     this.reportXLabels,
+    this.reportComparisonSpots,
+    this.reportComparisonOrderSpots,
     this.selectedWindow,
     this.isRevenueLoading = false,
   });
@@ -93,6 +101,8 @@ class AnalyticsLoaded extends AnalyticsState {
     Nullable<List<FlSpot>?>? reportChartSpots,
     Nullable<List<FlSpot>?>? reportOrderSpots,
     Nullable<List<String>?>? reportXLabels,
+    Nullable<List<FlSpot>?>? reportComparisonSpots,
+    Nullable<List<FlSpot>?>? reportComparisonOrderSpots,
     Nullable<DateWindow?>? selectedWindow,
     bool? isRevenueLoading,
   }) {
@@ -123,6 +133,12 @@ class AnalyticsLoaded extends AnalyticsState {
               : this.reportOrderSpots,
       reportXLabels:
           reportXLabels != null ? reportXLabels.value : this.reportXLabels,
+      reportComparisonSpots: reportComparisonSpots != null
+          ? reportComparisonSpots.value
+          : this.reportComparisonSpots,
+      reportComparisonOrderSpots: reportComparisonOrderSpots != null
+          ? reportComparisonOrderSpots.value
+          : this.reportComparisonOrderSpots,
       selectedWindow:
           selectedWindow != null ? selectedWindow.value : this.selectedWindow,
       isRevenueLoading: isRevenueLoading ?? this.isRevenueLoading,
@@ -149,6 +165,8 @@ class AnalyticsLoaded extends AnalyticsState {
     reportChartSpots,
     reportOrderSpots,
     reportXLabels,
+    reportComparisonSpots,
+    reportComparisonOrderSpots,
     selectedWindow,
     isRevenueLoading,
   ];

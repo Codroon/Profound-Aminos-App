@@ -130,6 +130,46 @@ void main() {
     );
   });
 
+  group('previous', () {
+    test('covers the same elapsed span, ending where this one starts', () {
+      StoreTime.setOffset(const Duration(hours: -5));
+      const today = DateWindow.of(DatePreset.today);
+      final previous = today.previous!;
+
+      // Not "all of yesterday": today so far against yesterday's same hours.
+      // Whole-day snapping here would flatter every morning and shame every
+      // evening.
+      expect(previous.before, today.after);
+      expect(
+        previous.before!.difference(previous.after!),
+        StoreTime.now().difference(today.after!),
+      );
+      expect(previous.label, 'Yesterday');
+    });
+
+    test('a custom range steps back by its own length', () {
+      StoreTime.setOffset(const Duration(hours: -5));
+      final year = StoreTime.now().year;
+      final window = DateWindow.custom(
+        DateTime(year, 9, 3),
+        DateTime(year, 9, 9),
+      );
+      final previous = window.previous!;
+
+      expect(previous.before, window.after);
+      expect(
+        previous.before!.difference(previous.after!),
+        window.before!.difference(window.after!),
+      );
+      expect(previous.label, 'Previous period');
+    });
+
+    test('all time has nothing before it', () {
+      StoreTime.setOffset(const Duration(hours: -5));
+      expect(const DateWindow.of(DatePreset.allTime).previous, isNull);
+    });
+  });
+
   test('presets compare equal so a re-pick is a no-op', () {
     expect(
       const DateWindow.of(DatePreset.today),

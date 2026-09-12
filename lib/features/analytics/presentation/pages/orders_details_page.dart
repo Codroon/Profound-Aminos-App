@@ -101,6 +101,8 @@ class _OrdersDetailsPageState extends State<OrdersDetailsPage> {
                       totalOrders: state.totalOrderCount,
                       chartSpots: orderSpots,
                       xLabels: xLabels,
+                      comparisonSpots: state.reportComparisonOrderSpots,
+                      comparisonLabel: displayWindow.previous?.label,
                       onWindowChanged: _onWindowChanged,
                       isLoading: isLoading,
                     ),

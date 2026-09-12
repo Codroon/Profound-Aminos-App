@@ -73,6 +73,35 @@ class DateWindow {
 
   bool get isCustom => _preset == null;
 
+  /// The equally-long window immediately before this one, for comparison
+  /// lines. Null for [DatePreset.allTime], which has nothing before it.
+  ///
+  /// Deliberately NOT snapped to whole days. "Today so far" against the whole
+  /// of yesterday would flatter every morning and shame every evening; the
+  /// comparison has to cover the same elapsed span, ending where this window
+  /// begins. At 10am, today's ten hours are compared with yesterday's first
+  /// ten hours, which is the only version of the question worth answering.
+  DateWindow? get previous {
+    final from = after;
+    if (from == null) return null;
+
+    final to = before ?? StoreTime.now();
+    final span = to.difference(from);
+    if (span <= Duration.zero) return null;
+
+    final previousLabel = switch (_preset) {
+      DatePreset.today => 'Yesterday',
+      DatePreset.yesterday => 'Day before',
+      _ => 'Previous period',
+    };
+
+    return DateWindow._custom(
+      after: from.subtract(span),
+      before: from,
+      label: previousLabel,
+    );
+  }
+
   static String _rangeLabel(DateTime from, DateTime to) {
     final sameYear = from.year == to.year;
     final sameMonth = sameYear && from.month == to.month;

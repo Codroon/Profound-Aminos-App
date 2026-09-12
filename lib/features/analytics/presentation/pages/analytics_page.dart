@@ -113,6 +113,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       revenue: revenue,
                       chartSpots: chartSpots,
                       xLabels: xLabels,
+                      comparisonSpots: state.reportComparisonSpots,
+                      comparisonLabel: displayWindow.previous?.label,
                       onWindowChanged: _onWindowChanged,
                       isLoadingRevenue: isLoadingRevenue,
                     ),

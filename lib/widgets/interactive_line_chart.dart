@@ -19,6 +19,8 @@ class InteractiveLineChart extends StatelessWidget {
     required this.spots,
     required this.labels,
     required this.formatValue,
+    this.comparisonSpots,
+    this.comparisonLabel,
   });
 
   final List<FlSpot> spots;
@@ -30,16 +32,37 @@ class InteractiveLineChart extends StatelessWidget {
 
   final String Function(double) formatValue;
 
+  /// The same buckets for the preceding period, drawn as a muted dashed line
+  /// behind the main series. Null when there's nothing to compare against.
+  final List<FlSpot>? comparisonSpots;
+
+  /// What that line represents — "Yesterday", "Previous period" — named in the
+  /// tooltip so the second number is never ambiguous.
+  final String? comparisonLabel;
+
+  bool get _hasComparison =>
+      comparisonSpots != null && comparisonSpots!.isNotEmpty;
+
   String _labelAt(int index) =>
       index >= 0 && index < labels.length ? labels[index] : '';
+
+  double? _comparisonAt(int index) {
+    final series = comparisonSpots;
+    if (series == null || index < 0 || index >= series.length) return null;
+    return series[index].y;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
 
-    final maxY = spots.isEmpty
-        ? 1.0
-        : spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+    // Both series share a scale, or the comparison would be drawn on its own
+    // axis and the shape of it would lie.
+    final all = [
+      ...spots.map((s) => s.y),
+      if (_hasComparison) ...comparisonSpots!.map((s) => s.y),
+    ];
+    final maxY = all.isEmpty ? 1.0 : all.reduce((a, b) => a > b ? a : b);
     final effectiveMax = maxY < 1 ? 1.0 : maxY * 1.2;
 
     return LineChart(
@@ -100,7 +123,14 @@ class InteractiveLineChart extends StatelessWidget {
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (touched) => touched.map((spot) {
+              // The comparison line contributes a touched spot of its own;
+              // folding its value into the main item keeps one tooltip instead
+              // of two stacked boxes fighting for the same space.
+              if (_hasComparison && spot.barIndex == 0) return null;
+
               final label = _labelAt(spot.spotIndex);
+              final previous = _comparisonAt(spot.spotIndex);
+
               return LineTooltipItem(
                 formatValue(spot.y),
                 TextStyle(
@@ -108,24 +138,47 @@ class InteractiveLineChart extends StatelessWidget {
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
-                children: label.isEmpty
-                    ? null
-                    : [
-                        TextSpan(
-                          text: '\n$label',
-                          style: TextStyle(
-                            color: t.textSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                children: [
+                  if (label.isNotEmpty)
+                    TextSpan(
+                      text: '\n$label',
+                      style: TextStyle(
+                        color: t.textSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  if (previous != null)
+                    TextSpan(
+                      text:
+                          '\nvs ${formatValue(previous)}${comparisonLabel == null ? '' : ' · $comparisonLabel'}',
+                      style: TextStyle(
+                        color: t.textSecondary.withValues(alpha: 0.9),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                ],
                 textAlign: TextAlign.center,
               );
             }).toList(),
           ),
         ),
         lineBarsData: [
+          // Drawn first so it sits behind: the comparison is context, not the
+          // subject. Dashed and muted for the same reason.
+          if (_hasComparison)
+            LineChartBarData(
+              spots: comparisonSpots!,
+              isCurved: true,
+              curveSmoothness: 0.35,
+              color: t.textSecondary.withValues(alpha: 0.55),
+              barWidth: 1.5,
+              isStrokeCapRound: true,
+              dashArray: const [5, 4],
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(show: false),
+            ),
           LineChartBarData(
             spots: spots,
             isCurved: true,

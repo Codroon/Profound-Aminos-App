@@ -21,6 +21,11 @@ class OrdersChartCard extends StatelessWidget {
 
   final List<FlSpot> chartSpots;
   final List<String> xLabels;
+
+  /// The preceding period, drawn behind as a dashed line. Null while it loads,
+  /// when the window has no predecessor, or when that fetch failed.
+  final List<FlSpot>? comparisonSpots;
+  final String? comparisonLabel;
   final ValueChanged<DateWindow> onWindowChanged;
   final bool isLoading;
 
@@ -31,6 +36,8 @@ class OrdersChartCard extends StatelessWidget {
     required this.totalOrders,
     required this.chartSpots,
     required this.xLabels,
+    this.comparisonSpots,
+    this.comparisonLabel,
     required this.onWindowChanged,
     this.isLoading = false,
   });
@@ -124,6 +131,8 @@ class OrdersChartCard extends StatelessWidget {
                     spots: chartSpots,
                     labels: xLabels,
                     formatValue: (v) => AppFormat.count(v.round()),
+                    comparisonSpots: comparisonSpots,
+                    comparisonLabel: comparisonLabel,
                   ),
           ),
           const Gap(8),

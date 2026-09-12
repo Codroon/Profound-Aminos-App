@@ -16,6 +16,11 @@ class RevenueChartCard extends StatelessWidget {
   final double revenue;
   final List<FlSpot> chartSpots;
   final List<String> xLabels;
+
+  /// The preceding period, drawn behind as a dashed line. Null while it loads,
+  /// when the window has no predecessor, or when that fetch failed.
+  final List<FlSpot>? comparisonSpots;
+  final String? comparisonLabel;
   final ValueChanged<DateWindow> onWindowChanged;
   final bool isLoadingRevenue;
 
@@ -25,6 +30,8 @@ class RevenueChartCard extends StatelessWidget {
     required this.revenue,
     required this.chartSpots,
     required this.xLabels,
+    this.comparisonSpots,
+    this.comparisonLabel,
     required this.onWindowChanged,
     this.isLoadingRevenue = false,
   });
@@ -140,6 +147,8 @@ class RevenueChartCard extends StatelessWidget {
                     spots: chartSpots,
                     labels: xLabels,
                     formatValue: AppFormat.money,
+                    comparisonSpots: comparisonSpots,
+                    comparisonLabel: comparisonLabel,
                   ),
           ),
           const Gap(8),

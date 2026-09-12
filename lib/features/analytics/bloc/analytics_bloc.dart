@@ -232,6 +232,8 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       reportChartSpots: const Nullable<List<FlSpot>?>(null),
       reportOrderSpots: const Nullable<List<FlSpot>?>(null),
       reportXLabels: const Nullable<List<String>?>(null),
+      reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
+      reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
     ));
 
     try {
@@ -259,12 +261,18 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       final (spots, orderSpots, labels) =
           _buildChart(event.window, intervals, now);
 
+      final (comparisonSpots, comparisonOrderSpots) =
+          await _fetchComparison(event.window, interval, now, tz);
+
       emit(currentState.copyWith(
         isRevenueLoading: false,
         revenueReport: Nullable<SalesReportModel?>(combinedReport),
         reportChartSpots: Nullable<List<FlSpot>?>(spots),
         reportOrderSpots: Nullable<List<FlSpot>?>(orderSpots),
         reportXLabels: Nullable<List<String>?>(labels),
+        reportComparisonSpots: Nullable<List<FlSpot>?>(comparisonSpots),
+        reportComparisonOrderSpots:
+            Nullable<List<FlSpot>?>(comparisonOrderSpots),
         selectedWindow: Nullable<DateWindow?>(event.window),
       ));
     } catch (_) {
@@ -275,11 +283,59 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         reportChartSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
         reportOrderSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
         reportXLabels: Nullable<List<String>?>(<String>[]),
+        reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
+        reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
       ));
     }
   }
 
   // ── Chart construction (fixed buckets, mirrors product-performance) ─────────
+
+  /// The preceding period's series, for the dashed comparison line.
+  ///
+  /// Deliberately swallows its own failures: a comparison is context, and
+  /// losing it must never cost the user the report they actually asked for.
+  Future<(List<FlSpot>?, List<FlSpot>?)> _fetchComparison(
+    DateWindow window,
+    String interval,
+    DateTime now,
+    String tz,
+  ) async {
+    final previous = window.previous;
+    if (previous == null) return (null, null);
+
+    try {
+      final start = previous.after!;
+      final end = previous.before ?? now;
+
+      final map = await repository.getRevenueStats(
+        after: '${_formatDate(start)}T00:00:00$tz',
+        before: '${_formatDate(end)}T23:59:59$tz',
+        interval: interval,
+        perPage: 100,
+      );
+
+      final intervals = map['intervals'] as List<dynamic>? ?? const [];
+
+      // Calendar presets bucket by hour-of-day / weekday / day / month, so the
+      // previous period's rows fall into the same slots when bucketed against
+      // the CURRENT window. Span-driven windows bucket against their own
+      // bounds, so those must use the previous window or every point clamps
+      // into the first bucket and draws as a flat line at the left edge.
+      final preset = window.preset;
+      final spanDriven = preset == null ||
+          preset == DatePreset.lastWeek ||
+          preset == DatePreset.lastMonth ||
+          preset == DatePreset.lastYear;
+
+      final (revenue, orders, _) =
+          _buildChart(spanDriven ? previous : window, intervals, now);
+      return (revenue, orders);
+    } catch (e) {
+      AppLog.error('Analytics', 'comparison series failed: $e');
+      return (null, null);
+    }
+  }
 
   /// Range start, range end and analytics interval granularity for a window.
   ///
