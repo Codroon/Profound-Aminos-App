@@ -24,7 +24,7 @@ class _WooProductPerformancePageState
     super.initState();
     final bloc = context.read<ProductPerformanceBloc>();
     final state = bloc.state;
-    bloc.add(LoadProductChart(state.chartPeriod));
+    bloc.add(LoadProductChart(state.chartWindow));
     bloc.add(LoadTopProducts(state.topPeriod));
   }
 
@@ -51,12 +51,12 @@ class _WooProductPerformancePageState
             child: Column(
               children: [
                 ProductChartCard(
-                  period: state.chartPeriod,
+                  window: state.chartWindow,
                   soldCount: state.soldCount,
                   chartSpots: state.chartSpots,
                   xLabels: state.chartLabels,
                   isLoading: state.chartLoading,
-                  onPeriodChanged: (p) => bloc.add(LoadProductChart(p)),
+                  onWindowChanged: (w) => bloc.add(LoadProductChart(w)),
                 ),
                 const SizedBox(height: 16),
                 TopProductsCard(

@@ -4,23 +4,25 @@ import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_event.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_sheet.dart';
 
 class ProductChartCard extends StatelessWidget {
-  final ProductPeriod period;
+  final DateWindow window;
   final int soldCount;
   final List<FlSpot> chartSpots;
   final List<String> xLabels;
   final bool isLoading;
-  final ValueChanged<ProductPeriod> onPeriodChanged;
+  final ValueChanged<DateWindow> onWindowChanged;
 
   const ProductChartCard({
     super.key,
-    required this.period,
+    required this.window,
     required this.soldCount,
     required this.chartSpots,
     required this.xLabels,
     this.isLoading = false,
-    required this.onPeriodChanged,
+    required this.onWindowChanged,
   });
 
   /// True when every bucket has zero sales — fixed buckets are never empty.
@@ -52,8 +54,8 @@ class ProductChartCard extends StatelessWidget {
               ),
               const Spacer(),
               _PeriodDropdown(
-                selected: period,
-                onChanged: onPeriodChanged,
+                selected: window,
+                onChanged: onWindowChanged,
               ),
             ],
           ),
@@ -214,15 +216,21 @@ class ProductChartCard extends StatelessWidget {
 // ── Period Dropdown ──────────────────────────────────────────────────────────
 
 class _PeriodDropdown extends StatelessWidget {
-  final ProductPeriod selected;
-  final ValueChanged<ProductPeriod> onChanged;
+  final DateWindow selected;
+  final ValueChanged<DateWindow> onChanged;
 
   const _PeriodDropdown({required this.selected, required this.onChanged});
+
+  Future<void> _pick(BuildContext context) async {
+    // The app's one date filter, shared with shipping and analytics.
+    final picked = await DateFilterSheet.show(context, current: selected);
+    if (picked != null) onChanged(picked);
+  }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => _showOptions(context),
+      onTap: () => _pick(context),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -248,46 +256,4 @@ class _PeriodDropdown extends StatelessWidget {
     );
   }
 
-  void _showOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.cardDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Gap(12),
-          Container(
-            width: 40, height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.greyB3,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const Gap(12),
-          ...ProductPeriod.values.map((p) => ListTile(
-                title: Text(p.label,
-                    style: TextStyle(
-                      color: p == selected
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
-                      fontWeight: p == selected
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    )),
-                trailing: p == selected
-                    ? Icon(Icons.check_rounded, color: AppColors.primary)
-                    : null,
-                onTap: () {
-                  Navigator.pop(context);
-                  onChanged(p);
-                },
-              )),
-          const Gap(16),
-        ],
-      ),
-    );
-  }
 }

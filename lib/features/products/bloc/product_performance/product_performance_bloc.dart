@@ -8,6 +8,8 @@ import 'package:woo_management_app/features/products/data/models/top_product_mod
 
 import 'product_performance_event.dart';
 import 'product_performance_state.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/features/analytics/utils/chart_buckets.dart';
 
 /// Drives the product-performance page. Both cards source their numbers from
 /// the WooCommerce **analytics** endpoints (aggregated server-side over a date
@@ -23,7 +25,7 @@ class ProductPerformanceBloc
 
   // In-memory cache so toggling periods back and forth is instant within the
   // page session. Repository layer still enforces a 5-minute network TTL.
-  final Map<ProductPeriod, _ChartData> _chartCache = {};
+  final Map<DateWindow, _ChartData> _chartCache = {};
   final Map<TopProductsPeriod, List<TopProductModel>> _topCache = {};
 
   ProductPerformanceBloc({required this.repository})
@@ -45,12 +47,12 @@ class ProductPerformanceBloc
   // ── Chart ───────────────────────────────────────────────────────────────
   Future<void> _onLoadChart(
       LoadProductChart event, Emitter<ProductPerformanceState> emit) async {
-    final period = event.period;
+    final window = event.window;
 
-    final cached = _chartCache[period];
+    final cached = _chartCache[window];
     if (cached != null) {
       emit(state.copyWith(
-        chartPeriod: period,
+        chartWindow: window,
         chartLoading: false,
         soldCount: cached.soldCount,
         chartSpots: cached.spots,
@@ -61,7 +63,7 @@ class ProductPerformanceBloc
     }
 
     emit(state.copyWith(
-        chartPeriod: period, chartLoading: true, clearChartError: true));
+        chartWindow: window, chartLoading: true, clearChartError: true));
 
     try {
       await StoreTime.ensureLoaded();
@@ -69,11 +71,11 @@ class ProductPerformanceBloc
       // the store's calendar day (analytics intervals come back in store time).
       final now = StoreTime.now();
       final tz = StoreTime.offsetSuffix;
-      final (start, interval) = _chartRange(period, now);
+      final (start, end, interval) = _chartRange(window, now);
 
       final stats = await repository.getRevenueStats(
         after: '${_fmt(start)}T00:00:00$tz',
-        before: '${_fmt(now)}T23:59:59$tz',
+        before: '${_fmt(end)}T23:59:59$tz',
         interval: interval,
         // Cover the full window: 24 hours / 31 days / 12 months — the stats
         // intervals array defaults to only 10 rows otherwise (max is 100).
@@ -85,12 +87,12 @@ class ProductPerformanceBloc
           int.tryParse(totals['num_items_sold']?.toString() ?? '0') ?? 0;
 
       final intervals = stats['intervals'] as List<dynamic>? ?? const [];
-      final (spots, labels) = _buildChart(period, intervals, now);
+      final (spots, labels) = _buildChart(window, intervals, now);
 
-      _chartCache[period] = _ChartData(soldCount, spots, labels);
+      _chartCache[window] = _ChartData(soldCount, spots, labels);
 
       emit(state.copyWith(
-        chartPeriod: period,
+        chartWindow: window,
         chartLoading: false,
         soldCount: soldCount,
         chartSpots: spots,
@@ -100,7 +102,7 @@ class ProductPerformanceBloc
     } catch (e) {
       AppLog.error('ProductPerformance', 'chart load failed: $e');
       emit(state.copyWith(
-        chartPeriod: period,
+        chartWindow: window,
         chartLoading: false,
         soldCount: 0,
         chartSpots: const [],
@@ -220,20 +222,31 @@ class ProductPerformanceBloc
 
   // ── Date-range helpers ────────────────────────────────────────────────────
 
-  /// Range start + analytics interval for each chart period.
-  (DateTime, String) _chartRange(ProductPeriod p, DateTime now) {
+  /// Range start, range end and analytics interval for a window.
+  ///
+  /// Presets keep the ranges they have always used and run up to now; only a
+  /// user-picked range has a real end date, and only it needs its granularity
+  /// derived rather than chosen by hand.
+  (DateTime, DateTime, String) _chartRange(DateWindow window, DateTime now) {
     final midnight = DateTime(now.year, now.month, now.day);
-    switch (p) {
-      case ProductPeriod.today:
-        return (midnight, 'hour');
-      case ProductPeriod.thisWeek:
-        return (midnight.subtract(Duration(days: now.weekday - 1)), 'day');
-      case ProductPeriod.thisMonth:
-        return (DateTime(now.year, now.month, 1), 'day');
-      case ProductPeriod.thisYear:
-        return (DateTime(now.year, 1, 1), 'month');
-      case ProductPeriod.allTime:
-        return (DateTime(now.year - 15, 1, 1), 'year');
+    switch (window.preset) {
+      case DatePreset.today:
+        return (midnight, now, 'hour');
+      case DatePreset.yesterday:
+        final yesterday = midnight.subtract(const Duration(days: 1));
+        return (yesterday, window.before ?? midnight, 'hour');
+      case DatePreset.thisWeek:
+        return (midnight.subtract(Duration(days: now.weekday - 1)), now, 'day');
+      case DatePreset.thisMonth:
+        return (DateTime(now.year, now.month, 1), now, 'day');
+      case DatePreset.thisYear:
+        return (DateTime(now.year, 1, 1), now, 'month');
+      case DatePreset.allTime:
+        return (DateTime(now.year - 15, 1, 1), now, 'year');
+      case null:
+        final start = window.after ?? DateTime(now.year - 15, 1, 1);
+        final end = window.before ?? now;
+        return (start, end, chartIntervalFor(end.difference(start)));
     }
   }
 
@@ -264,9 +277,36 @@ class ProductPerformanceBloc
   }
 
   (List<FlSpot>, List<String>) _buildChart(
-      ProductPeriod period, List<dynamic> intervals, DateTime now) {
-    switch (period) {
-      case ProductPeriod.today:
+      DateWindow window, List<dynamic> intervals, DateTime now) {
+    switch (window.preset) {
+      // A user-picked range can be any length, so its buckets are derived from
+      // the span. Items sold ride in the revenue slot; this chart has no second
+      // series, so the orders one is discarded.
+      case null:
+        final (spots, _, labels) = buildCustomRangeChart(
+          window: window,
+          intervals: intervals,
+          fallbackEnd: now,
+          revenueOf: (iv) => _items(iv).toDouble(),
+          ordersOf: (_) => 0,
+          dateOf: _intervalDate,
+        );
+        return (spots, labels);
+
+      case DatePreset.yesterday:
+        // Same shape as today: one day in three-hour slots.
+        final buckets = List<int>.filled(8, 0);
+        for (final iv in intervals) {
+          final d = _intervalDate(iv);
+          if (d == null) continue;
+          buckets[(d.hour ~/ 3).clamp(0, 7)] += _items(iv);
+        }
+        return (
+          _spots(buckets),
+          const ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm'],
+        );
+
+      case DatePreset.today:
         // 8 buckets of 3 hours.
         final buckets = List<int>.filled(8, 0);
         for (final iv in intervals) {
@@ -279,7 +319,7 @@ class ProductPerformanceBloc
           const ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm'],
         );
 
-      case ProductPeriod.thisWeek:
+      case DatePreset.thisWeek:
         final buckets = List<int>.filled(7, 0);
         for (final iv in intervals) {
           final d = _intervalDate(iv);
@@ -291,7 +331,7 @@ class ProductPerformanceBloc
           const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         );
 
-      case ProductPeriod.thisMonth:
+      case DatePreset.thisMonth:
         // 4 week buckets within the month.
         final buckets = List<int>.filled(4, 0);
         for (final iv in intervals) {
@@ -301,7 +341,7 @@ class ProductPerformanceBloc
         }
         return (_spots(buckets), const ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4']);
 
-      case ProductPeriod.thisYear:
+      case DatePreset.thisYear:
         final buckets = List<int>.filled(12, 0);
         for (final iv in intervals) {
           final d = _intervalDate(iv);
@@ -316,7 +356,7 @@ class ProductPerformanceBloc
           ],
         );
 
-      case ProductPeriod.allTime:
+      case DatePreset.allTime:
         // Aggregate by year, labels driven by the actual data.
         final byYear = <int, int>{};
         for (final iv in intervals) {

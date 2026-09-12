@@ -1,16 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-/// Period options for the top chart card.
-enum ProductPeriod {
-  today('Today'),
-  thisWeek('This Week'),
-  thisMonth('This Month'),
-  thisYear('This Year'),
-  allTime('All Time');
-
-  const ProductPeriod(this.label);
-  final String label;
-}
+import 'package:woo_management_app/core/domain/date_window.dart';
 
 /// Period options for the bottom "Top Products" ranking card.
 enum TopProductsPeriod { today, lastWeek, lastMonth, lastYear }
@@ -21,12 +10,12 @@ abstract class ProductPerformanceEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Load the chart (sold count + time series) for the given [period].
+/// Load the chart (sold count + time series) for the given [window].
 class LoadProductChart extends ProductPerformanceEvent {
-  final ProductPeriod period;
-  const LoadProductChart(this.period);
+  final DateWindow window;
+  const LoadProductChart(this.window);
   @override
-  List<Object?> get props => [period];
+  List<Object?> get props => [window];
 }
 
 /// Load the top-products ranking for the given [period].

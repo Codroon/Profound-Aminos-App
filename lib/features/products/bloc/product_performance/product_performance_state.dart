@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 
 import '../../data/models/top_product_model.dart';
 import 'product_performance_event.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
 
 /// Holds the independent state of both cards on the product-performance page:
 /// the chart (top) and the top-products ranking (bottom). Each has its own
@@ -10,7 +11,7 @@ import 'product_performance_event.dart';
 /// other.
 class ProductPerformanceState extends Equatable {
   // ── Chart card ────────────────────────────────────────────────────────────
-  final ProductPeriod chartPeriod;
+  final DateWindow chartWindow;
   final bool chartLoading;
   final int soldCount;
   final List<FlSpot> chartSpots;
@@ -31,7 +32,7 @@ class ProductPerformanceState extends Equatable {
   static const int topPageSize = 10;
 
   const ProductPerformanceState({
-    this.chartPeriod = ProductPeriod.today,
+    this.chartWindow = const DateWindow.of(DatePreset.today),
     this.chartLoading = true,
     this.soldCount = 0,
     this.chartSpots = const [],
@@ -45,7 +46,7 @@ class ProductPerformanceState extends Equatable {
   });
 
   ProductPerformanceState copyWith({
-    ProductPeriod? chartPeriod,
+    DateWindow? chartWindow,
     bool? chartLoading,
     int? soldCount,
     List<FlSpot>? chartSpots,
@@ -60,7 +61,7 @@ class ProductPerformanceState extends Equatable {
     int? topVisibleCount,
   }) {
     return ProductPerformanceState(
-      chartPeriod: chartPeriod ?? this.chartPeriod,
+      chartWindow: chartWindow ?? this.chartWindow,
       chartLoading: chartLoading ?? this.chartLoading,
       soldCount: soldCount ?? this.soldCount,
       chartSpots: chartSpots ?? this.chartSpots,
@@ -76,7 +77,7 @@ class ProductPerformanceState extends Equatable {
 
   @override
   List<Object?> get props => [
-        chartPeriod,
+        chartWindow,
         chartLoading,
         soldCount,
         chartSpots,
