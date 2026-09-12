@@ -129,10 +129,17 @@ class WooCommerceShippingService {
       }
     } on TimeoutException {
       AppLog.timeout('WooShipping', 'fetchShipments → TIMEOUT after 30s');
-      throw Exception('Request timed out while fetching shipments');
+      rethrow;
     } catch (e) {
       AppLog.error('WooShipping', 'fetchShipments → FAILED: $e');
-      throw Exception('Failed to fetch shipments: $e');
+      // Rethrown rather than wrapped in Exception('... $e'). Wrapping flattened
+      // the cause into a string, so by the time the screen caught it there was
+      // nothing left to classify: a phone in aeroplane mode and a store
+      // returning 500 arrived identically, and the list told the user their
+      // store had glitched. On Android a dead network reaches here as an
+      // http ClientException that also implements SocketException, which is
+      // exactly what FailureKind needs to say "you're offline" truthfully.
+      rethrow;
     }
   }
 

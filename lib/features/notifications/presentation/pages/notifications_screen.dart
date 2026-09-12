@@ -6,6 +6,7 @@ import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/core/services/push_notification_service.dart';
 import '../../bloc/notifications_bloc.dart';
 import '../../models/app_notification.dart';
+import 'package:woo_management_app/widgets/status_view.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -340,54 +341,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildEmpty(bool isDark, bool hasFilter) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.notifications_active_outlined,
-            size: 64,
-            color: isDark
-                ? const Color(0xFF98A0B8).withOpacity(0.5)
-                : const Color(0xFF6B7280).withOpacity(0.5),
-          ),
-          const SizedBox(height: 16),
-          AppReusableText(
-            text: hasFilter
-                ? 'No notifications in this date range'
-                : 'No notifications yet',
-            color: isDark ? const Color(0xFF98A0B8) : const Color(0xFF6B7280),
-            fontSize: 16,
-          ),
-        ],
-      ),
+    // The filtered and unfiltered cases say different things on purpose: one is
+    // "nothing matched", the other is "nothing has happened yet".
+    return StatusView.empty(
+      icon: Icons.notifications_active_outlined,
+      title: hasFilter
+          ? 'No notifications in this date range'
+          : 'No notifications yet',
+      detail: hasFilter
+          ? 'Widen the range to see older alerts.'
+          : 'Order and shipment alerts will appear here.',
     );
   }
 
   Widget _buildError(bool isDark) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.cloud_off, size: 56, color: AppColors.error),
-          const SizedBox(height: 12),
-          AppReusableText(
-            text: 'Couldn\'t load notifications',
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: isDark ? const Color(0xFFEAF0FF) : const Color(0xFF1F2937),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () => _bloc.add(LoadNotifications()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
+    return StatusView.failed(
+      title: 'Couldn\'t load notifications',
+      actionLabel: 'Try again',
+      onAction: () => _bloc.add(LoadNotifications()),
     );
   }
 }

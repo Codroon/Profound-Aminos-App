@@ -11,6 +11,8 @@ import 'package:woo_management_app/widgets/shared_appbar.dart';
 import 'package:woo_management_app/widgets/pagination_controls.dart';
 import '../../../../core/services/woocommerce_service.dart';
 import 'package:woo_management_app/widgets/highlight_container.dart';
+import 'package:woo_management_app/core/error/failure_kind.dart';
+import 'package:woo_management_app/widgets/status_view.dart';
 
 
 class WooAllOrdersPage extends StatefulWidget {
@@ -34,7 +36,7 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
   List<dynamic> _orders = [];
   bool _isLoading = true;
   bool _hasNextPage = true;
-  String? _errorMessage;
+  FailureKind? _failure;
   String? _currentHighlightId;
   bool _scrolledToHighlight = false;
 
@@ -58,7 +60,7 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
         _orders = _pageCache[_currentPage]!;
         _hasNextPage = _orders.length >= _perPage;
         _isLoading = false;
-        _errorMessage = null;
+        _failure = null;
       });
       _triggerScrollAndHighlight();
       return;
@@ -66,7 +68,7 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
 
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
+      _failure = null;
     });
 
     try {
@@ -86,9 +88,12 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
         _triggerScrollAndHighlight();
       }
     } catch (e) {
+      // Classified before touching state: saying "you're offline" is only
+      // honest once the OS has confirmed it, and that answer is async.
+      final kind = await FailureKind.detect(e);
       if (mounted) {
         setState(() {
-          _errorMessage = 'Failed to load orders';
+          _failure = kind;
           _isLoading = false;
         });
       }
@@ -150,7 +155,7 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
           ),
 
           // Pagination controls pinned at the bottom (always visible after first load)
-          if (_errorMessage == null && (_orders.isNotEmpty || _pageCache.isNotEmpty))
+          if (_failure == null && (_orders.isNotEmpty || _pageCache.isNotEmpty))
             PaginationControls(
               currentPage: _currentPage,
               hasNextPage: _hasNextPage,
@@ -169,75 +174,30 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
       return _buildShimmerList();
     }
 
-    if (_errorMessage != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              color: Colors.red.withValues(alpha: 0.7),
-              size: 80,
-            ),
-            Gap(16),
-            AppReusableText(
-              text: _errorMessage!,
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-              color: Colors.red.withValues(alpha: 0.7),
-            ),
-            Gap(8),
-            AppReusableText(
-              text: 'Please check your connection and try again',
-              fontSize: 14,
-              color: AppColors.greyB3.withValues(alpha: 0.5),
-              textAlignment: TextAlign.center,
-            ),
-            const Gap(24),
-            ElevatedButton.icon(
-              onPressed: _fetchOrders,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
+    if (_failure != null) {
+      return switch (_failure!) {
+        FailureKind.offline => StatusView.offline(
+            actionLabel: 'Try again',
+            onAction: _fetchOrders,
+          ),
+        FailureKind.unauthorized => const StatusView.failed(
+            title: 'Your store credentials were rejected',
+            detail: 'Check them in Settings, then reload.',
+          ),
+        FailureKind.failed => StatusView.failed(
+            title: 'Couldn\'t load orders',
+            detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
+            actionLabel: 'Try again',
+            onAction: _fetchOrders,
+          ),
+      };
     }
 
     if (_orders.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              color: AppColors.greyB3.withValues(alpha: 0.5),
-              size: 80,
-            ),
-            Gap(16),
-            AppReusableText(
-              text: 'No orders found',
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-              color: AppColors.greyB3.withValues(alpha: 0.7),
-            ),
-            Gap(8),
-            AppReusableText(
-              text: 'Orders will appear here when customers place them',
-              fontSize: 14,
-              color: AppColors.greyB3.withValues(alpha: 0.5),
-              textAlignment: TextAlign.center,
-            ),
-          ],
-        ),
+      return const StatusView.empty(
+        icon: Icons.shopping_cart_outlined,
+        title: 'No orders found',
+        detail: 'Orders will appear here when customers place them.',
       );
     }
 

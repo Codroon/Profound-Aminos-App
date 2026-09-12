@@ -11,6 +11,7 @@ import '../../bloc/product_state.dart';
 import '../widgets/product_card.dart';
 import '../widgets/products_list_shimmer.dart';
 import 'create_product_page.dart';
+import 'package:woo_management_app/widgets/status_view.dart';
 
 class WooAllProductsPage extends StatefulWidget {
   const WooAllProductsPage({super.key});
@@ -246,28 +247,11 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                 }
 
                 if (state is ProductError && _allProducts.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.grey[400],
-                        ),
-                        const Gap(16),
-                        AppReusableText(
-                          text: state.message,
-                          fontSize: 16,
-                          color: Colors.grey[600],
-                        ),
-                        const Gap(16),
-                        CustomButton(
-                          text: 'Retry',
-                          onPressed: () => _loadProducts(refresh: true),
-                        ),
-                      ],
-                    ),
+                  return StatusView.failed(
+                    title: 'Couldn\'t load products',
+                    detail: state.message,
+                    actionLabel: 'Try again',
+                    onAction: () => _loadProducts(refresh: true),
                   );
                 }
 

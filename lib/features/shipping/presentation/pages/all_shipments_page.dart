@@ -11,6 +11,8 @@ import '../../../../core/utils/store_time.dart';
 import '../../data/services/woocommerce_shipping_service.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 import 'package:woo_management_app/widgets/date_filter_sheet.dart';
+import 'package:woo_management_app/core/error/failure_kind.dart';
+import 'package:woo_management_app/widgets/status_view.dart';
 
 class AllShipmentsPage extends StatefulWidget {
   final String? highlightShipmentId;
@@ -46,7 +48,10 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
   bool _isLoading = true; // first-page load (shows shimmer)
   bool _isLoadingMore = false; // appending more while scrolling
   bool _hasMore = true;
-  String? _errorMessage;
+  /// What went wrong, not a sentence about it — the screen decides the
+  /// wording, and can only say "offline" because this was classified where
+  /// the exception was caught.
+  FailureKind? _failure;
   String? _currentHighlightId;
   bool _scrolledToHighlight = false;
 
@@ -81,7 +86,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
   Future<void> _loadFirstPage() async {
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
+      _failure = null;
       _shipments.clear();
       _nextPage = 1;
       _hasMore = true;
@@ -111,9 +116,12 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
       });
       _triggerScrollAndHighlight();
     } catch (e) {
+      // Classified before touching state: saying "you're offline" is only
+      // honest once the OS has confirmed it, and that answer is async.
+      final kind = await FailureKind.detect(e);
       if (mounted) {
         setState(() {
-          _errorMessage = 'Failed to load shipments';
+          _failure = kind;
           _isLoading = false;
         });
       }
@@ -279,55 +287,30 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
       return _buildShimmerList();
     }
 
-    if (_errorMessage != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              color: AppColors.error,
-              size: 48,
-            ),
-            const Gap(16),
-            AppReusableText(
-              text: 'Failed to load shipments',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.error,
-            ),
-            const Gap(8),
-            ElevatedButton(
-              onPressed: _loadFirstPage,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-              ),
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      );
+    if (_failure != null) {
+      return switch (_failure!) {
+        FailureKind.offline => StatusView.offline(
+            actionLabel: 'Try again',
+            onAction: _loadFirstPage,
+          ),
+        FailureKind.unauthorized => const StatusView.failed(
+            title: 'Your store credentials were rejected',
+            detail: 'Check them in Settings, then reload.',
+          ),
+        FailureKind.failed => StatusView.failed(
+            title: 'Couldn\'t load shipments',
+            detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
+            actionLabel: 'Try again',
+            onAction: _loadFirstPage,
+          ),
+      };
     }
 
     if (_shipments.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
-              size: 64,
-            ),
-            const Gap(16),
-            AppReusableText(
-              text: 'No shipments found',
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
+      return StatusView.empty(
+        icon: Icons.inventory_2_outlined,
+        title: 'No shipments in this period',
+        detail: 'Change the date filter above to look further back.',
       );
     }
 

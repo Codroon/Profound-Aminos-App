@@ -17,6 +17,7 @@ import '../../data/models/shipment_order.dart';
 import '../../../../core/utils/store_time.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 import 'package:woo_management_app/widgets/date_filter_sheet.dart';
+import 'package:woo_management_app/widgets/status_view.dart';
 
 class ShippingDashboardPage extends StatefulWidget {
   const ShippingDashboardPage({super.key});
@@ -442,22 +443,10 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
         color: AppColors.cardDark,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              color: AppColors.textSecondary.withOpacity(0.5),
-              size: 48,
-            ),
-            const Gap(12),
-            AppReusableText(
-              text: 'No shipments found',
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
+      child: const StatusView.empty(
+        icon: Icons.inventory_2_outlined,
+        title: 'No shipments in this period',
+        detail: 'Change the date filter to look further back.',
       ),
     );
   }
@@ -527,44 +516,15 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
   }
 
   Widget _buildErrorState(String message) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              color: AppColors.error,
-              size: 48,
-            ),
-            const Gap(16),
-            AppReusableText(
-              text: 'Failed to load shipments',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.error,
-            ),
-            const Gap(8),
-            AppReusableText(
-              text: message,
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-            const Gap(24),
-            ElevatedButton(
-              onPressed: () {
-                context.read<ShippingBloc>().add(const FetchShipments());
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
+    // The bloc hands over a stringified error; it becomes the detail line
+    // rather than the headline, which stays something a person can read.
+    return StatusView.failed(
+      title: 'Couldn\'t load shipments',
+      detail: message,
+      actionLabel: 'Try again',
+      onAction: () {
+        context.read<ShippingBloc>().add(const FetchShipments());
+      },
     );
   }
 }
