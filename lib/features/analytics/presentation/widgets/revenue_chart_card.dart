@@ -7,6 +7,7 @@ import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 import 'package:woo_management_app/widgets/date_filter_sheet.dart';
+import 'package:woo_management_app/widgets/interactive_line_chart.dart';
 
 /// Revenue graph card — same look & behaviour as the product-performance chart,
 /// plotting net revenue over fixed time buckets for the selected period.
@@ -135,7 +136,11 @@ class RevenueChartCard extends StatelessWidget {
                       ],
                     ),
                   )
-                : LineChart(_buildChartData()),
+                : InteractiveLineChart(
+                    spots: chartSpots,
+                    labels: xLabels,
+                    formatValue: AppFormat.money,
+                  ),
           ),
           const Gap(8),
 
@@ -170,67 +175,6 @@ class RevenueChartCard extends StatelessWidget {
     return 44; // scrollable for many labels
   }
 
-  LineChartData _buildChartData() {
-    final maxY = chartSpots.isEmpty
-        ? 1.0
-        : chartSpots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
-    final effectiveMax = maxY < 1 ? 1.0 : maxY * 1.2;
-
-    return LineChartData(
-      gridData: FlGridData(show: false),
-      borderData: FlBorderData(show: false),
-      clipData: const FlClipData.all(),
-      minX: 0,
-      maxX: (chartSpots.length - 1).toDouble(),
-      minY: 0,
-      maxY: effectiveMax,
-      titlesData: const FlTitlesData(
-        leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      ),
-      lineBarsData: [
-        LineChartBarData(
-          spots: chartSpots,
-          isCurved: true,
-          curveSmoothness: 0.35,
-          color: AppColors.primary,
-          barWidth: 2.5,
-          isStrokeCapRound: true,
-          dotData: FlDotData(
-            show: true,
-            getDotPainter: (spot, percent, bar, index) {
-              // Only show dot at the peak value
-              final peak = chartSpots
-                  .map((s) => s.y)
-                  .reduce((a, b) => a > b ? a : b);
-              if (spot.y == peak) {
-                return FlDotCirclePainter(
-                  radius: 4,
-                  color: Colors.white,
-                  strokeWidth: 2,
-                  strokeColor: AppColors.primary,
-                );
-              }
-              return FlDotCirclePainter(radius: 0, color: Colors.transparent);
-            },
-          ),
-          belowBarData: BarAreaData(
-            show: true,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                AppColors.primary.withValues(alpha: 0.35),
-                AppColors.primary.withValues(alpha: 0.0),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 // ── Period Dropdown ──────────────────────────────────────────────────────────
