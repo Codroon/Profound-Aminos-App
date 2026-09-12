@@ -19,7 +19,7 @@ class ProductPerformanceState extends Equatable {
   final String? chartError;
 
   // ── Top-products card ─────────────────────────────────────────────────────
-  final TopProductsPeriod topPeriod;
+  final DateWindow topWindow;
   final bool topLoading;
   final List<TopProductModel> topProducts;
   final String? topError;
@@ -38,7 +38,7 @@ class ProductPerformanceState extends Equatable {
     this.chartSpots = const [],
     this.chartLabels = const [],
     this.chartError,
-    this.topPeriod = TopProductsPeriod.today,
+    this.topWindow = const DateWindow.of(DatePreset.today),
     this.topLoading = true,
     this.topProducts = const [],
     this.topError,
@@ -53,7 +53,7 @@ class ProductPerformanceState extends Equatable {
     List<String>? chartLabels,
     String? chartError,
     bool clearChartError = false,
-    TopProductsPeriod? topPeriod,
+    DateWindow? topWindow,
     bool? topLoading,
     List<TopProductModel>? topProducts,
     String? topError,
@@ -67,7 +67,7 @@ class ProductPerformanceState extends Equatable {
       chartSpots: chartSpots ?? this.chartSpots,
       chartLabels: chartLabels ?? this.chartLabels,
       chartError: clearChartError ? null : (chartError ?? this.chartError),
-      topPeriod: topPeriod ?? this.topPeriod,
+      topWindow: topWindow ?? this.topWindow,
       topLoading: topLoading ?? this.topLoading,
       topProducts: topProducts ?? this.topProducts,
       topError: clearTopError ? null : (topError ?? this.topError),
@@ -83,7 +83,7 @@ class ProductPerformanceState extends Equatable {
         chartSpots,
         chartLabels,
         chartError,
-        topPeriod,
+        topWindow,
         topLoading,
         topProducts,
         topError,

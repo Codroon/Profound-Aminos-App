@@ -26,7 +26,7 @@ class ProductPerformanceBloc
   // In-memory cache so toggling periods back and forth is instant within the
   // page session. Repository layer still enforces a 5-minute network TTL.
   final Map<DateWindow, _ChartData> _chartCache = {};
-  final Map<TopProductsPeriod, List<TopProductModel>> _topCache = {};
+  final Map<DateWindow, List<TopProductModel>> _topCache = {};
 
   ProductPerformanceBloc({required this.repository})
       : super(const ProductPerformanceState()) {
@@ -115,12 +115,12 @@ class ProductPerformanceBloc
   // ── Top products ──────────────────────────────────────────────────────────
   Future<void> _onLoadTopProducts(
       LoadTopProducts event, Emitter<ProductPerformanceState> emit) async {
-    final period = event.period;
+    final window = event.window;
 
-    final cached = _topCache[period];
+    final cached = _topCache[window];
     if (cached != null) {
       emit(state.copyWith(
-        topPeriod: period,
+        topWindow: window,
         topLoading: false,
         topProducts: cached,
         topVisibleCount: ProductPerformanceState.topPageSize,
@@ -130,15 +130,17 @@ class ProductPerformanceBloc
     }
 
     emit(state.copyWith(
-        topPeriod: period, topLoading: true, clearTopError: true));
+        topWindow: window, topLoading: true, clearTopError: true));
 
     try {
       await StoreTime.ensureLoaded();
       final now = StoreTime.now();
       final tz = StoreTime.offsetSuffix;
-      final start = _topRangeStart(period, now);
+      // An unbounded window ("All Time") still needs a floor for the query.
+      final start = window.after ?? DateTime(now.year - 15, 1, 1);
+      final end = window.before ?? now;
       final after = '${_fmt(start)}T00:00:00$tz';
-      final before = '${_fmt(now)}T23:59:59$tz';
+      final before = '${_fmt(end)}T23:59:59$tz';
 
       // The report is ordered by items_sold desc, so every product that sold in
       // the range comes before the zero-sales ones. Page through (100 at a time)
@@ -200,10 +202,10 @@ class ProductPerformanceBloc
         }
       }
 
-      _topCache[period] = list;
+      _topCache[window] = list;
 
       emit(state.copyWith(
-        topPeriod: period,
+        topWindow: window,
         topLoading: false,
         topProducts: list,
         topVisibleCount: ProductPerformanceState.topPageSize,
@@ -212,7 +214,7 @@ class ProductPerformanceBloc
     } catch (e) {
       AppLog.error('ProductPerformance', 'top products load failed: $e');
       emit(state.copyWith(
-        topPeriod: period,
+        topWindow: window,
         topLoading: false,
         topProducts: const [],
         topError: 'Failed to load products.',
@@ -243,23 +245,16 @@ class ProductPerformanceBloc
         return (DateTime(now.year, 1, 1), now, 'month');
       case DatePreset.allTime:
         return (DateTime(now.year - 15, 1, 1), now, 'year');
+      // The trailing presets have no hand-laid bucket shape of their own: a
+      // rolling week, month or year is derived from its span exactly like a
+      // range the user picked.
+      case DatePreset.lastWeek:
+      case DatePreset.lastMonth:
+      case DatePreset.lastYear:
       case null:
         final start = window.after ?? DateTime(now.year - 15, 1, 1);
         final end = window.before ?? now;
         return (start, end, chartIntervalFor(end.difference(start)));
-    }
-  }
-
-  DateTime _topRangeStart(TopProductsPeriod p, DateTime now) {
-    switch (p) {
-      case TopProductsPeriod.today:
-        return DateTime(now.year, now.month, now.day);
-      case TopProductsPeriod.lastWeek:
-        return now.subtract(const Duration(days: 7));
-      case TopProductsPeriod.lastMonth:
-        return DateTime(now.year, now.month - 1, now.day);
-      case TopProductsPeriod.lastYear:
-        return DateTime(now.year - 1, now.month, now.day);
     }
   }
 
@@ -282,6 +277,9 @@ class ProductPerformanceBloc
       // A user-picked range can be any length, so its buckets are derived from
       // the span. Items sold ride in the revenue slot; this chart has no second
       // series, so the orders one is discarded.
+      case DatePreset.lastWeek:
+      case DatePreset.lastMonth:
+      case DatePreset.lastYear:
       case null:
         final (spots, _, labels) = buildCustomRangeChart(
           window: window,

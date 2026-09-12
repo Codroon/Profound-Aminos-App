@@ -115,8 +115,11 @@ enum DatePreset {
   today('Today'),
   yesterday('Yesterday'),
   thisWeek('This Week'),
+  lastWeek('Last Week'),
   thisMonth('This Month'),
+  lastMonth('Last Month'),
   thisYear('This Year'),
+  lastYear('Last Year'),
   allTime('All Time');
 
   const DatePreset(this.label);
@@ -134,10 +137,24 @@ enum DatePreset {
       case DatePreset.thisWeek:
         // Monday as the first day of the week, matching the old shipping filter.
         return startOfToday.subtract(Duration(days: now.weekday - 1));
+      // Trailing windows: "Last Week" is the last seven days up to now, not
+      // "this week so far".
+      //
+      // The two cards that offered these disagreed with each other — Top
+      // Products counted a calendar month back, the orders card counted 30
+      // days, and only one of them started at midnight — so unifying them has
+      // to pick one definition. These are midnight-aligned like every other
+      // preset, which moves each card by at most a day or two.
+      case DatePreset.lastWeek:
+        return startOfToday.subtract(const Duration(days: 7));
       case DatePreset.thisMonth:
         return DateTime(now.year, now.month, 1);
+      case DatePreset.lastMonth:
+        return DateTime(now.year, now.month - 1, now.day);
       case DatePreset.thisYear:
         return DateTime(now.year, 1, 1);
+      case DatePreset.lastYear:
+        return DateTime(now.year - 1, now.month, now.day);
       case DatePreset.allTime:
         return null;
     }

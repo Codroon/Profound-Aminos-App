@@ -302,6 +302,12 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         return (DateTime(now.year, 1, 1), now, 'month');
       case DatePreset.allTime:
         return (DateTime(now.year - 15, 1, 1), now, 'year');
+      // The trailing presets have no hand-laid bucket shape of their own: a
+      // rolling week, month or year is derived from its span exactly like a
+      // range the user picked.
+      case DatePreset.lastWeek:
+      case DatePreset.lastMonth:
+      case DatePreset.lastYear:
       case null:
         final start = window.after ?? DateTime(now.year - 15, 1, 1);
         final end = window.before ?? now;
@@ -332,6 +338,9 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     switch (window.preset) {
       // A range the user picked can be any length, so its buckets are derived
       // from the span instead of laid out by hand like the presets below.
+      case DatePreset.lastWeek:
+      case DatePreset.lastMonth:
+      case DatePreset.lastYear:
       case null:
         return buildCustomRangeChart(
           window: window,

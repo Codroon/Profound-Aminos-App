@@ -89,49 +89,67 @@ class DateFilterSheet extends StatelessWidget {
                 ),
               ),
             ),
-            ...DatePreset.values.map((preset) {
-              final isSelected = current.preset == preset;
-              return ListTile(
-                onTap: () => Navigator.pop(context, DateWindow.of(preset)),
-                title: Text(
-                  preset.label,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? t.primary : t.textPrimary,
-                  ),
-                ),
-                trailing:
-                    isSelected ? Icon(Icons.check_circle, color: t.primary) : null,
-              );
-            }),
-            Divider(color: t.border.withValues(alpha: 0.6), height: 1),
-            ListTile(
-              onTap: () => _pickCustomRange(context),
-              leading: Icon(
-                Icons.date_range_outlined,
-                color: current.isCustom ? t.primary : t.textSecondary,
-                size: 20,
-              ),
-              title: Text(
-                // Once a range is active the row states it, so the button's
-                // short label ("3 – 7 Sep") isn't the only place it appears.
-                current.isCustom ? current.label : 'Custom range…',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight:
-                      current.isCustom ? FontWeight.w700 : FontWeight.w500,
-                  color: current.isCustom ? t.primary : t.textPrimary,
-                ),
-              ),
-              trailing: current.isCustom
-                  ? Icon(Icons.check_circle, color: t.primary)
-                  : Icon(
-                      Icons.chevron_right_rounded,
-                      color: t.textSecondary.withValues(alpha: 0.7),
+            // The presets scroll: nine of them plus a custom row is taller than
+            // a bottom sheet's default ceiling on a small phone, and an
+            // overflowing sheet loses its last option entirely.
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ...DatePreset.values.map((preset) {
+                      final isSelected = current.preset == preset;
+                      return ListTile(
+                        onTap: () =>
+                            Navigator.pop(context, DateWindow.of(preset)),
+                        title: Text(
+                          preset.label,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected ? t.primary : t.textPrimary,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(Icons.check_circle, color: t.primary)
+                            : null,
+                      );
+                    }),
+                    Divider(color: t.border.withValues(alpha: 0.6), height: 1),
+                    ListTile(
+                      onTap: () => _pickCustomRange(context),
+                      leading: Icon(
+                        Icons.date_range_outlined,
+                        color: current.isCustom ? t.primary : t.textSecondary,
+                        size: 20,
+                      ),
+                      title: Text(
+                        // Once a range is active the row states it, so the
+                        // button's short label ("3 – 7 Sep") isn't the only
+                        // place it appears.
+                        current.isCustom ? current.label : 'Custom range…',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: current.isCustom
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color:
+                              current.isCustom ? t.primary : t.textPrimary,
+                        ),
+                      ),
+                      trailing: current.isCustom
+                          ? Icon(Icons.check_circle, color: t.primary)
+                          : Icon(
+                              Icons.chevron_right_rounded,
+                              color: t.textSecondary.withValues(alpha: 0.7),
+                            ),
                     ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
           ],
         ),
       ),

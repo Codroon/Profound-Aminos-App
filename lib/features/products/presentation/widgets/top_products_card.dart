@@ -5,12 +5,14 @@ import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_event.dart';
 import 'package:woo_management_app/features/products/data/models/top_product_model.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_pill.dart';
 
 class TopProductsCard extends StatelessWidget {
-  final TopProductsPeriod period;
+  final DateWindow window;
   final List<TopProductModel> products;
   final bool isLoading;
-  final ValueChanged<TopProductsPeriod> onPeriodChanged;
+  final ValueChanged<DateWindow> onWindowChanged;
   final VoidCallback? onViewAll;
 
   final int visibleCount;
@@ -18,9 +20,9 @@ class TopProductsCard extends StatelessWidget {
 
   const TopProductsCard({
     super.key,
-    required this.period,
+    required this.window,
     required this.products,
-    required this.onPeriodChanged,
+    required this.onWindowChanged,
     this.isLoading = false,
     this.onViewAll,
     this.visibleCount = 10,
@@ -77,36 +79,15 @@ class TopProductsCard extends StatelessWidget {
           ),
           const Gap(16),
 
-          // ── Tab row ──────────────────────────────────────────────────────
-          // Scrollable so the four chips never overflow on narrow screens.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _TabChip(
-                  label: 'Today',
-                  selected: period == TopProductsPeriod.today,
-                  onTap: () => onPeriodChanged(TopProductsPeriod.today),
-                ),
-                const Gap(8),
-                _TabChip(
-                  label: 'Last Week',
-                  selected: period == TopProductsPeriod.lastWeek,
-                  onTap: () => onPeriodChanged(TopProductsPeriod.lastWeek),
-                ),
-                const Gap(8),
-                _TabChip(
-                  label: 'Last Month',
-                  selected: period == TopProductsPeriod.lastMonth,
-                  onTap: () => onPeriodChanged(TopProductsPeriod.lastMonth),
-                ),
-                const Gap(8),
-                _TabChip(
-                  label: 'Last Year',
-                  selected: period == TopProductsPeriod.lastYear,
-                  onTap: () => onPeriodChanged(TopProductsPeriod.lastYear),
-                ),
-              ],
+          // ── Date filter ──────────────────────────────────────────────────
+          // The shared pill replaces four chips: it carries the same presets,
+          // adds the ones the rest of the app has, and can express a custom
+          // range — which no number of chips could.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DateFilterPill(
+              selected: window,
+              onChanged: onWindowChanged,
             ),
           ),
           const Gap(20),
@@ -190,42 +171,6 @@ class _LoadMoreButton extends StatelessWidget {
 
 // ── Helper widgets ──────────────────────────────────────────────────────────
 
-class _TabChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _TabChip(
-      {required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary
-              : AppColors.backgroundDark,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Shown while a product thumbnail is still downloading.
 class _ThumbPlaceholder extends StatelessWidget {

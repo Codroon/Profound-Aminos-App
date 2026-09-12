@@ -1,9 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 
-/// Period options for the bottom "Top Products" ranking card.
-enum TopProductsPeriod { today, lastWeek, lastMonth, lastYear }
-
 abstract class ProductPerformanceEvent extends Equatable {
   const ProductPerformanceEvent();
   @override
@@ -18,12 +15,12 @@ class LoadProductChart extends ProductPerformanceEvent {
   List<Object?> get props => [window];
 }
 
-/// Load the top-products ranking for the given [period].
+/// Load the top-products ranking for the given [window].
 class LoadTopProducts extends ProductPerformanceEvent {
-  final TopProductsPeriod period;
-  const LoadTopProducts(this.period);
+  final DateWindow window;
+  const LoadTopProducts(this.window);
   @override
-  List<Object?> get props => [period];
+  List<Object?> get props => [window];
 }
 
 /// Reveal the next page of the already-loaded top-products list (the list is

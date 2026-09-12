@@ -25,7 +25,7 @@ class _WooProductPerformancePageState
     final bloc = context.read<ProductPerformanceBloc>();
     final state = bloc.state;
     bloc.add(LoadProductChart(state.chartWindow));
-    bloc.add(LoadTopProducts(state.topPeriod));
+    bloc.add(LoadTopProducts(state.topWindow));
   }
 
   @override
@@ -60,11 +60,11 @@ class _WooProductPerformancePageState
                 ),
                 const SizedBox(height: 16),
                 TopProductsCard(
-                  period: state.topPeriod,
+                  window: state.topWindow,
                   products: state.topProducts,
                   visibleCount: state.topVisibleCount,
                   isLoading: state.topLoading,
-                  onPeriodChanged: (p) => bloc.add(LoadTopProducts(p)),
+                  onWindowChanged: (w) => bloc.add(LoadTopProducts(w)),
                   onLoadMore: () => bloc.add(const ShowMoreTopProducts()),
                   onViewAll: () {
                     Navigator.pushNamed(context, RouteNames.wooAllProduct);

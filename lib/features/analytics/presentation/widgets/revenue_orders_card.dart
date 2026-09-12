@@ -6,8 +6,8 @@ import 'package:woo_management_app/core/utils/store_time.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/widgets/animated_dots.dart';
 import '../../bloc/analytics_bloc.dart';
-
-enum RevenueOrdersPeriod { today, lastWeek, lastMonth, lastYear }
+import 'package:woo_management_app/core/domain/date_window.dart';
+import 'package:woo_management_app/widgets/date_filter_pill.dart';
 
 class RevenueOrdersCard extends StatefulWidget {
   const RevenueOrdersCard({super.key});
@@ -17,121 +17,105 @@ class RevenueOrdersCard extends StatefulWidget {
 }
 
 class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
-  RevenueOrdersPeriod _period = RevenueOrdersPeriod.today;
+  DateWindow _window = const DateWindow.of(DatePreset.today);
 
-  final Map<RevenueOrdersPeriod, List<dynamic>> _ordersMap = {
-    for (final p in RevenueOrdersPeriod.values) p: <dynamic>[],
-  };
-  final Map<RevenueOrdersPeriod, int> _pageMap = {
-    for (final p in RevenueOrdersPeriod.values) p: 1,
-  };
-  final Map<RevenueOrdersPeriod, bool> _loadingMap = {
-    for (final p in RevenueOrdersPeriod.values) p: false,
-  };
-  final Map<RevenueOrdersPeriod, bool> _hasMoreMap = {
-    for (final p in RevenueOrdersPeriod.values) p: true,
-  };
+  // Keyed by window instead of by a fixed enum, so these can no longer be
+  // seeded up front: a custom range is a key nobody knew about at build time.
+  final Map<DateWindow, List<dynamic>> _ordersMap = {};
+  final Map<DateWindow, int> _pageMap = {};
+  final Map<DateWindow, bool> _loadingMap = {};
+  final Map<DateWindow, bool> _hasMoreMap = {};
+
+  List<dynamic> _ordersFor(DateWindow w) => _ordersMap[w] ??= <dynamic>[];
+  int _pageFor(DateWindow w) => _pageMap[w] ?? 1;
+  bool _loadingFor(DateWindow w) => _loadingMap[w] ?? false;
+  bool _hasMoreFor(DateWindow w) => _hasMoreMap[w] ?? true;
 
   @override
   void initState() {
     super.initState();
-    // Load the default period (today) up front; the other periods fetch the
-    // first time their chip is tapped.
+    // Load today up front; other windows fetch the first time they're picked.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh(_period);
+      _refresh(_window);
     });
   }
 
   /// Switch to [p] and reload its latest orders from scratch (resets the
   /// pagination cursor). Called on every chip tap so the list always reflects
   /// fresh data for the selected filter.
-  void _selectPeriod(RevenueOrdersPeriod p) {
-    if (_period == p) return;
-    setState(() => _period = p);
-    _refresh(p);
+  void _selectWindow(DateWindow w) {
+    if (_window == w) return;
+    setState(() => _window = w);
+    _refresh(w);
   }
 
   /// Clear the cached page for [p] and fetch the first page again.
-  Future<void> _refresh(RevenueOrdersPeriod p) async {
+  Future<void> _refresh(DateWindow w) async {
     setState(() {
-      _ordersMap[p]!.clear();
-      _pageMap[p] = 1;
-      _hasMoreMap[p] = true;
-      _loadingMap[p] = false;
+      _ordersFor(w).clear();
+      _pageMap[w] = 1;
+      _hasMoreMap[w] = true;
+      _loadingMap[w] = false;
     });
-    await _fetchOrders(p);
+    await _fetchOrders(w);
   }
 
   // ── Date Range ────────────────────────────────────────────────────────────
 
-  (String after, String before) _getRange(RevenueOrdersPeriod p) {
-    // Use the store's wall-clock + offset so day boundaries match how
-    // WooCommerce evaluates `after`/`before` (otherwise "today" is off by the
-    // device-vs-store timezone gap). Mirrors the analytics chart logic.
+  (String after, String before) _getRange(DateWindow w) {
+    // Store wall-clock + offset so day boundaries match how WooCommerce
+    // evaluates `after`/`before`. The window resolves its own bounds on read,
+    // so a preset held across midnight still means what it says.
     final now = StoreTime.now();
     final tz = StoreTime.offsetSuffix;
     final pad = (int v) => v.toString().padLeft(2, '0');
-    final iso =
-        (DateTime d) => "${d.year}-${pad(d.month)}-${pad(d.day)}T00:00:00$tz";
 
+    final start = w.after ?? DateTime(now.year - 15, 1, 1);
+    final end = w.before ?? now;
+    final afterStr =
+        "${start.year}-${pad(start.month)}-${pad(start.day)}T00:00:00$tz";
     final beforeStr =
-        "${now.year}-${pad(now.month)}-${pad(now.day)}T23:59:59$tz";
-    String afterStr;
-    
-    switch (p) {
-      case RevenueOrdersPeriod.today:
-        afterStr = iso(now);
-        break;
-      case RevenueOrdersPeriod.lastWeek:
-        afterStr = iso(now.subtract(const Duration(days: 7)));
-        break;
-      case RevenueOrdersPeriod.lastMonth:
-        afterStr = iso(now.subtract(const Duration(days: 30)));
-        break;
-      case RevenueOrdersPeriod.lastYear:
-        afterStr = iso(now.subtract(const Duration(days: 365)));
-        break;
-    }
+        "${end.year}-${pad(end.month)}-${pad(end.day)}T23:59:59$tz";
     return (afterStr, beforeStr);
   }
 
   // ── Fetch Logic ──────────────────────────────────────────────────────────
 
-  Future<void> _fetchOrders(RevenueOrdersPeriod p) async {
-    if (_loadingMap[p]! || !_hasMoreMap[p]!) return;
+  Future<void> _fetchOrders(DateWindow w) async {
+    if (_loadingFor(w) || !_hasMoreFor(w)) return;
 
-    setState(() => _loadingMap[p] = true);
+    setState(() => _loadingMap[w] = true);
 
     try {
       // Capture the repository before awaiting so we don't touch `context`
       // across an async gap.
       final repo = context.read<AnalyticsBloc>().repository;
       await StoreTime.ensureLoaded();
-      final (after, before) = _getRange(p);
+      final (after, before) = _getRange(w);
 
       final results = await repo.getOrdersByDateRange(
         after: after,
         before: before,
-        page: _pageMap[p]!,
+        page: _pageFor(w),
         perPage: 10,
       );
 
       if (mounted) {
         setState(() {
-          _ordersMap[p]!.addAll(results);
-          _loadingMap[p] = false;
+          _ordersFor(w).addAll(results);
+          _loadingMap[w] = false;
           if (results.length < 10) {
-            _hasMoreMap[p] = false;
+            _hasMoreMap[w] = false;
           } else {
-            _pageMap[p] = _pageMap[p]! + 1;
+            _pageMap[w] = _pageFor(w) + 1;
           }
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _loadingMap[p] = false;
-          _hasMoreMap[p] = false; 
+          _loadingMap[w] = false;
+          _hasMoreMap[w] = false;
         });
       }
     }
@@ -139,9 +123,9 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
 
   @override
   Widget build(BuildContext context) {
-    final orders = _ordersMap[_period]!;
-    final isLoading = _loadingMap[_period]!;
-    final hasMore = _hasMoreMap[_period]!;
+    final orders = _ordersFor(_window);
+    final isLoading = _loadingFor(_window);
+    final hasMore = _hasMoreFor(_window);
 
     return Container(
       width: double.infinity,
@@ -168,39 +152,14 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
           ),
           const Gap(16),
 
-          // ── Tab chips (single row, scrolls horizontally if cramped) ────────
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            // Trailing room so the last chip never sits flush against the screen
-            // edge. Without it "Last Year" reads as clipped rather than as the
-            // end of a scrollable row, and people don't try to scroll it.
-            padding: const EdgeInsets.only(right: 20),
-            child: Row(
-              children: [
-                _Chip(
-                  label: 'Today',
-                  selected: _period == RevenueOrdersPeriod.today,
-                  onTap: () => _selectPeriod(RevenueOrdersPeriod.today),
-                ),
-                const Gap(8),
-                _Chip(
-                  label: 'Last Week',
-                  selected: _period == RevenueOrdersPeriod.lastWeek,
-                  onTap: () => _selectPeriod(RevenueOrdersPeriod.lastWeek),
-                ),
-                const Gap(8),
-                _Chip(
-                  label: 'Last Month',
-                  selected: _period == RevenueOrdersPeriod.lastMonth,
-                  onTap: () => _selectPeriod(RevenueOrdersPeriod.lastMonth),
-                ),
-                const Gap(8),
-                _Chip(
-                  label: 'Last Year',
-                  selected: _period == RevenueOrdersPeriod.lastYear,
-                  onTap: () => _selectPeriod(RevenueOrdersPeriod.lastYear),
-                ),
-              ],
+          // ── Date filter ───────────────────────────────────────────────────
+          // The shared pill in place of four chips: same presets, plus the rest
+          // of the app's, plus custom ranges.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DateFilterPill(
+              selected: _window,
+              onChanged: _selectWindow,
             ),
           ),
           const Gap(20),
@@ -241,7 +200,7 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
               )
             else if (hasMore)
               GestureDetector(
-                onTap: () => _fetchOrders(_period),
+                onTap: () => _fetchOrders(_window),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -386,36 +345,3 @@ class _OrderRow extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Chip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.backgroundDark,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}

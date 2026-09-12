@@ -100,6 +100,36 @@ void main() {
     expect(window.label, '28 Dec ${year - 1} – 3 Jan $year');
   });
 
+  test('trailing presets run from midnight up to now', () {
+    StoreTime.setOffset(const Duration(hours: -5));
+    final now = StoreTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+
+    // These carry the Top Products / orders-card vocabulary into the shared
+    // set. They end at "now", so the upper bound stays open.
+    expect(const DateWindow.of(DatePreset.lastWeek).after,
+        midnight.subtract(const Duration(days: 7)));
+    expect(const DateWindow.of(DatePreset.lastWeek).before, isNull);
+
+    expect(const DateWindow.of(DatePreset.lastMonth).after,
+        DateTime(now.year, now.month - 1, now.day));
+    expect(const DateWindow.of(DatePreset.lastYear).after,
+        DateTime(now.year - 1, now.month, now.day));
+  });
+
+  test('this-week and last-week are different windows', () {
+    StoreTime.setOffset(const Duration(hours: -5));
+    // "This Week" runs from Monday; "Last Week" is the trailing seven days.
+    // Conflating them was the change this vocabulary exists to avoid.
+    expect(
+      const DateWindow.of(DatePreset.thisWeek).after,
+      isNot(const DateWindow.of(DatePreset.lastWeek).after),
+      skip: StoreTime.now().weekday == DateTime.monday
+          ? 'on a Monday the two windows legitimately coincide'
+          : null,
+    );
+  });
+
   test('presets compare equal so a re-pick is a no-op', () {
     expect(
       const DateWindow.of(DatePreset.today),
