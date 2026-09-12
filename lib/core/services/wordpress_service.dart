@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import '../error/error_handler.dart';
 import './crediential_storage_service.dart';
+import 'package:woo_management_app/core/utils/app_logger.dart';
 
 class WordpressService {
   final Dio _dio = Dio();
@@ -47,7 +48,7 @@ class WordpressService {
       );
       return response.data as List<dynamic>;
     } on DioException catch (e) {
-      log('getPosts DioException: ${e.response?.statusCode} ${e.response?.data}', name: 'WordpressService');
+      AppLog.error('WordPress', 'getPosts → ${e.response?.statusCode} ${e.response?.data}');
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ErrorHandler.handleError(e);
@@ -78,7 +79,7 @@ class WordpressService {
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
-      log('createPost DioException: ${e.response?.statusCode} ${e.response?.data}', name: 'WordpressService');
+      AppLog.error('WordPress', 'createPost → ${e.response?.statusCode} ${e.response?.data}');
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ErrorHandler.handleError(e);
@@ -110,7 +111,7 @@ class WordpressService {
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
-      log('updatePost DioException: ${e.response?.statusCode} ${e.response?.data}', name: 'WordpressService');
+      AppLog.error('WordPress', 'updatePost → ${e.response?.statusCode} ${e.response?.data}');
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ErrorHandler.handleError(e);
@@ -125,7 +126,7 @@ class WordpressService {
         options: Options(headers: _wpAuthHeader()),
       );
     } on DioException catch (e) {
-      log('deletePost DioException: ${e.response?.statusCode} ${e.response?.data}', name: 'WordpressService');
+      AppLog.error('WordPress', 'deletePost → ${e.response?.statusCode} ${e.response?.data}');
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ErrorHandler.handleError(e);
@@ -185,7 +186,7 @@ class WordpressService {
         }
       } on DioException catch (e) {
         log('Upload DioException: ${e.response?.statusCode}', name: 'WordpressService');
-        log('Upload error response: ${e.response?.data}', name: 'WordpressService');
+        AppLog.error('WordPress', 'upload → ${e.response?.data}');
         throw ErrorHandler.handleDioError(e);
       } catch (e) {
         log('Upload unexpected error: $e', name: 'WordpressService');

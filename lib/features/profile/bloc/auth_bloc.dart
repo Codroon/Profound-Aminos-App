@@ -77,7 +77,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final creds = await _storageService.getCredentials();
-      print('[AuthBloc] Credentials loaded: ${creds.toString()}');
+      // Field names and whether each is set — never the values. This printed
+      // the whole credentials object, so the store's consumer key and secret
+      // and the support API key went to the device log verbatim on every
+      // load, where any log-capture tool or crash reporter would collect them.
+      final summary = creds.entries
+          .map((e) => '${e.key}=${(e.value?.isEmpty ?? true) ? 'empty' : 'set'}')
+          .join(', ');
+      print('[AuthBloc] Credentials loaded: {$summary}');
       emit(CredentialsLoaded(creds));
     } catch (e) {
       print('[AuthBloc] Failed to load credentials: ${e.toString()}');
