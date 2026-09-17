@@ -141,6 +141,69 @@ enum MessageKind {
   system,
 }
 
+/// One line of the key/value dump Richpanel's contact widget sends as a
+/// conversation's opening message (`fullName: … / subject1: … / email: …`).
+class ContactFormField extends Equatable {
+  const ContactFormField(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  List<Object?> get props => [label, value];
+}
+
+final RegExp _formLine = RegExp(r'^([A-Za-z][A-Za-z0-9_ ]{0,30}):\s*(.+)$');
+
+const Map<String, String> _formLabels = {
+  'fullname': 'Name',
+  'name': 'Name',
+  'firstname': 'First name',
+  'lastname': 'Last name',
+  'subject1': 'Topic',
+  'subject': 'Topic',
+  'email': 'Email',
+  'phone': 'Phone',
+  'phonenumber': 'Phone',
+  'orderid': 'Order',
+  'ordernumber': 'Order',
+  'order': 'Order',
+  'message': 'Message',
+};
+
+/// Recognises the widget's form dump so it can be drawn as a card instead of
+/// a wall of `key: value` text. Null for anything that reads like prose.
+List<ContactFormField>? parseContactForm(String text) {
+  final lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
+  if (lines.length < 2) return null;
+
+  final fields = <ContactFormField>[];
+  var known = 0;
+  for (final line in lines) {
+    final m = _formLine.firstMatch(line);
+    if (m == null) return null;
+    final key = m[1]!.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toLowerCase();
+    final label = _formLabels[key];
+    if (label != null) known++;
+    fields.add(ContactFormField(label ?? _humanise(m[1]!), m[2]!.trim()));
+  }
+  return known == 0 ? null : fields;
+}
+
+/// `orderNumber` → `Order number`, `some_key` → `Some key`.
+String _humanise(String key) {
+  final spaced = key
+      .replaceAll(RegExp(r'[_\s]+'), ' ')
+      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .trim()
+      .toLowerCase();
+  return spaced.isEmpty ? key : spaced[0].toUpperCase() + spaced.substring(1);
+}
+
 class TicketMessage extends Equatable {
   const TicketMessage({
     required this.id,
@@ -151,6 +214,7 @@ class TicketMessage extends Equatable {
     this.attachments = const [],
     this.channel = TicketChannel.unknown,
     this.createdAt,
+    this.formFields,
   });
 
   final String id;
@@ -172,9 +236,22 @@ class TicketMessage extends Equatable {
   final TicketChannel channel;
   final DateTime? createdAt;
 
+  /// Set when the message is the contact widget's form dump; see
+  /// [parseContactForm].
+  final List<ContactFormField>? formFields;
+
   bool get isFromCustomer => kind == MessageKind.customer;
   bool get isPrivate => kind == MessageKind.note;
   bool get hasAttachments => attachments.isNotEmpty;
+  bool get isContactForm => formFields != null;
+
+  /// The form's "Topic" (the widget's `subject1`), when this is a form.
+  String? get formTopic {
+    for (final f in formFields ?? const <ContactFormField>[]) {
+      if (f.label == 'Topic') return f.value;
+    }
+    return null;
+  }
 
   /// Returns null when the row has no id, so a caller can skip it.
   static TicketMessage? tryParse(Map<String, dynamic> json) {
@@ -206,10 +283,11 @@ class TicketMessage extends Equatable {
         ((body != null && looksLikeHtml(body)) ? body : null) ??
         ((plain != null && looksLikeHtml(plain)) ? plain : null);
 
+    final text = htmlToPlainText(source);
     return TicketMessage(
       id: id,
       kind: kind,
-      text: htmlToPlainText(source),
+      text: text,
       html: html,
       authorId: kind == MessageKind.system ? null : authorId,
       attachments: _attachmentUrls(json['attachments']),
@@ -217,6 +295,9 @@ class TicketMessage extends Equatable {
         readString(readMap(json['via'])?['channel']) ?? '',
       ),
       createdAt: readDate(json['created_at']),
+      // Only the customer's side sends the form; an agent's "Name: …" line
+      // is prose.
+      formFields: kind == MessageKind.customer ? parseContactForm(text) : null,
     );
   }
 
@@ -235,8 +316,17 @@ class TicketMessage extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, kind, text, html, authorId, attachments, channel, createdAt];
+  List<Object?> get props => [
+        id,
+        kind,
+        text,
+        html,
+        authorId,
+        attachments,
+        channel,
+        createdAt,
+        formFields,
+      ];
 }
 
 class Ticket extends Equatable {
@@ -324,11 +414,24 @@ class Ticket extends Equatable {
   TicketMessage? get lastMessage =>
       messages.isEmpty ? null : messages.last;
 
-  /// One line for the inbox: the latest message, or the subject when there is
-  /// nothing else to say.
+  /// One line for the inbox: the latest thing somebody actually said.
+  ///
+  /// The contact widget's form dump is skipped — "fullName: … email: …" tells
+  /// an agent nothing at a glance. When that is all there is, the form's topic
+  /// stands in for it.
   String get preview {
-    final last = lastMessage;
-    if (last == null) return subject;
+    if (messages.isEmpty) return subject;
+    TicketMessage? last;
+    for (final m in messages.reversed) {
+      if (!m.isContactForm) {
+        last = m;
+        break;
+      }
+    }
+    if (last == null) {
+      final topic = messages.last.formTopic;
+      return topic == null ? 'Contact form' : 'Contact form · $topic';
+    }
     final text = previewText(last.text, maxLength: 160);
     if (text.isEmpty) {
       return last.hasAttachments ? 'Sent an attachment' : subject;

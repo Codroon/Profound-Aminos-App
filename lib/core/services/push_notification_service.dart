@@ -51,7 +51,7 @@ class PushNotificationService {
       AndroidNotificationChannel(
         'support_channel',
         'Support Tickets',
-        description: 'Notifications for Gorgias support tickets and messages.',
+        description: 'Notifications for support tickets and messages.',
         importance: Importance.high,
         playSound: true,
       );
@@ -347,7 +347,7 @@ class PushNotificationService {
       );
     } else if (type.startsWith('ticket') || type.startsWith('message')) {
       AppRouter.navigatorKey.currentState?.pushNamed(
-        RouteNames.gorgiasDashboard,
+        RouteNames.supportInbox,
         arguments: ticketId,
       );
     } else if (type.startsWith('shipment') ||
@@ -366,7 +366,7 @@ class PushNotificationService {
         );
       } else if (channelId == 'support_channel') {
         AppRouter.navigatorKey.currentState?.pushNamed(
-          RouteNames.gorgiasDashboard,
+          RouteNames.supportInbox,
           arguments: ticketId,
         );
       } else if (channelId == 'shipping_channel') {

@@ -257,6 +257,68 @@ void main() {
     });
   });
 
+  group('contact form dumps', () {
+    const dump = 'fullName: Brianna Martin \nsubject1: Feedback\n'
+        'email: brianna@example.com\nphone: 15302289023';
+
+    test('are recognised and labelled, in order', () {
+      final fields = parseContactForm(dump)!;
+      expect(fields.map((f) => f.label), ['Name', 'Topic', 'Email', 'Phone']);
+      expect(fields[1].value, 'Feedback');
+      expect(fields[0].value, 'Brianna Martin');
+    });
+
+    test('prose is left alone, even with a colon in it', () {
+      expect(parseContactForm('Note: it arrived cloudy.\nThanks'), isNull);
+      expect(parseContactForm('Hi there'), isNull);
+      expect(parseContactForm('a: 1\nb: 2'), isNull); // no known key
+    });
+
+    test('known keys get their label, unknown keys are humanised', () {
+      final fields = parseContactForm(
+        'email: a@b.c\norderNumber: 276775\nshippingAddress: 1 Main St',
+      )!;
+      expect(fields[1].label, 'Order');
+      expect(fields[2].label, 'Shipping address');
+    });
+
+    test('only a customer message can be a form', () {
+      final customer = TicketMessage.tryParse({
+        'id': 'f1',
+        'body': dump,
+        'is_operator': false,
+      })!;
+      expect(customer.isContactForm, isTrue);
+      expect(customer.formTopic, 'Feedback');
+
+      final agent = TicketMessage.tryParse({
+        'id': 'f2',
+        'body': dump,
+        'is_operator': true,
+        'author_id': 'agent-1',
+      })!;
+      expect(agent.isContactForm, isFalse);
+    });
+
+    test('the preview skips the form and names its topic when nothing else exists',
+        () {
+      final onlyForm = Ticket.tryParse(liveTicket(comments: [
+        {
+          'id': 'f',
+          'body': dump,
+          'is_operator': false,
+          'created_at': '2026-09-17T04:05:54.913Z',
+        },
+      ]))!;
+      expect(onlyForm.preview, 'Contact form · Feedback');
+
+      // The live ticket's first message is a form; its preview is the reply.
+      final t = Ticket.tryParse(liveTicket())!;
+      expect(t.messages.first.isContactForm, isTrue);
+      expect(t.preview, 'Hello Harold, Thanks for reaching out.');
+    });
+  });
+
   group('preview edge cases', () {
     test('a private note is labelled, an attachment-only message is described',
         () {

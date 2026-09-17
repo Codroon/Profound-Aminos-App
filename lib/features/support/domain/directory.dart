@@ -82,7 +82,15 @@ class Tag extends Equatable {
     final id = _str(json['id']);
     final name = _str(json['name']);
     if (id == null || name == null) return null;
-    return Tag(id: id, name: name, description: _str(json['description']));
+    var description = _str(json['description']);
+    // Richpanel fills the blank with the literal "Not Available", which reads
+    // as if the tag were somehow unusable. Treat it as no description.
+    if (description != null &&
+        RegExp(r'^(not available|n/?a|none)$', caseSensitive: false)
+            .hasMatch(description.trim())) {
+      description = null;
+    }
+    return Tag(id: id, name: name, description: description);
   }
 
   @override

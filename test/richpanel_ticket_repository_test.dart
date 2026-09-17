@@ -106,6 +106,15 @@ void main() {
       expect(rec.requests.single.url.toString(), contains('%3CMW5PR08MB8%40example.com%3E'));
     });
 
+    test('a bare number is looked up by conversation number', () async {
+      final rec = RecordingClient({
+        'GET /v1/tickets/number/7757': {'ticket': ticketJson('uuid-7757')},
+      });
+      final t = await repoWith(rec).fetchTicket('7757');
+      expect(t.id, 'uuid-7757');
+      expect(rec.requests.single.url.path, '/v1/tickets/number/7757');
+    });
+
     test('a 404 surfaces as notFound', () async {
       final rec = RecordingClient({});
       expect(

@@ -82,7 +82,12 @@ class RichpanelTicketRepository implements SupportTicketRepository {
 
   @override
   Future<Ticket> fetchTicket(String id) async {
-    final json = await _api.get(_ticketPath(id));
+    // A push notification may carry the conversation's number rather than
+    // its id — Richpanel's webhook form calls both "Ticket ID". Numbers have
+    // their own endpoint.
+    final number = int.tryParse(id.trim());
+    final path = number != null ? '/tickets/number/$number' : _ticketPath(id);
+    final json = await _api.get(path);
     final raw = readMap(json['ticket']);
     final ticket = raw == null ? null : Ticket.tryParse(raw);
     if (ticket == null) {

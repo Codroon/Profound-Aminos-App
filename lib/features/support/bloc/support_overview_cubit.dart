@@ -65,6 +65,14 @@ class SupportOverviewCubit extends Cubit<SupportOverviewState> {
   int _retries = 0;
   int _seq = 0;
 
+  /// Paints last session's numbers before the first fetch, so the dashboard
+  /// tile doesn't sit on a skeleton while every tile around it has figures.
+  /// Ignored once anything fresher is known; [load] still refreshes it.
+  void seed(SupportOverview cached) {
+    if (isClosed || state.overview != null) return;
+    emit(state.copyWith(overview: cached));
+  }
+
   /// Loads unless the numbers are recent. [force] reloads regardless — for
   /// pull-to-refresh and the manual retry.
   Future<void> load({bool force = false}) async {
