@@ -1,19 +1,14 @@
 import 'package:equatable/equatable.dart';
 
+import 'json_read.dart';
+
 /// Shapes here were taken from live Richpanel responses during the API probe,
 /// not from documentation. Every field is parsed defensively: a single malformed
 /// row should drop that row, never fail the whole list.
 
-String? _str(dynamic v) {
-  if (v == null) return null;
-  final s = v.toString().trim();
-  return s.isEmpty ? null : s;
-}
+String? _str(dynamic v) => readString(v);
 
-DateTime? _date(dynamic v) {
-  final s = _str(v);
-  return s == null ? null : DateTime.tryParse(s);
-}
+DateTime? _date(dynamic v) => readDate(v);
 
 /// Strips the literal "undefined" that Richpanel splices into names when a user
 /// has no surname — the live directory contains entries like "Michael undefined".

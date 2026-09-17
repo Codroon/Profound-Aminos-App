@@ -58,6 +58,22 @@ class StoreTime {
     return '$sign$h:$m';
   }
 
+  /// The store's offset as an IANA zone name, for APIs that take one.
+  ///
+  /// WordPress only tells us the numeric offset (the REST root that carries
+  /// `timezone_string` is locked down on this store), so this is the fixed
+  /// `Etc/GMT` zone for it — note the inverted sign: `Etc/GMT+5` is UTC−5.
+  /// Null until the offset has loaded, or for a half-hour offset those zones
+  /// can't express; callers fall back to UTC.
+  static String? get ianaName {
+    final off = _offset;
+    if (off == null) return null;
+    if (off == Duration.zero) return 'UTC';
+    if (off.inMinutes % 60 != 0) return null;
+    final hours = off.abs().inHours;
+    return 'Etc/GMT${off.isNegative ? '+' : '-'}$hours';
+  }
+
   /// Serialise a store-wall [DateTime] to a full WooCommerce date string with
   /// the store offset stamped on, e.g. `2026-06-10T00:00:00-07:00`. Used for
   /// the shipping filter, which passes [DateTime] objects rather than strings.

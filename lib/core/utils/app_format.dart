@@ -86,6 +86,22 @@ class AppFormat {
     return date(local);
   }
 
+  /// Tight relative time for list rows, where "Yesterday at 4:05 PM" would
+  /// wrap: `now` · `5m` · `3h` · `2d` · `12 Sep` · `12 Sep 25`.
+  static String relativeCompact(DateTime? d) {
+    if (d == null) return '';
+    final local = d.toLocal();
+    final now = DateTime.now();
+    final diff = now.difference(local);
+
+    if (diff.isNegative || diff.inMinutes < 1) return 'now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24) return '${diff.inHours}h';
+    if (diff.inDays < 7) return '${diff.inDays}d';
+    if (local.year == now.year) return DateFormat('d MMM').format(local);
+    return DateFormat('d MMM yy').format(local);
+  }
+
   /// Safe parse for the ISO strings both WooCommerce and Richpanel return.
   static DateTime? parseDate(dynamic raw) {
     if (raw == null) return null;

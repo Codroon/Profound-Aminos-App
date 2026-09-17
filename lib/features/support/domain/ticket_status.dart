@@ -1,3 +1,5 @@
+import '../../../core/domain/order_status.dart' show StatusTone;
+
 /// The lifecycle state of a support ticket.
 ///
 /// Richpanel exposes three states — OPEN, SNOOZED and CLOSED. Everything in the
@@ -72,6 +74,21 @@ enum TicketStatus {
         return 'Closed';
       case TicketStatus.unknown:
         return 'Unknown';
+    }
+  }
+
+  /// Visual weight for the shared status pill. Open is the state that wants
+  /// attention, snoozed is parked, closed is done.
+  StatusTone get tone {
+    switch (this) {
+      case TicketStatus.open:
+        return StatusTone.progress;
+      case TicketStatus.snoozed:
+        return StatusTone.waiting;
+      case TicketStatus.closed:
+        return StatusTone.positive;
+      case TicketStatus.unknown:
+        return StatusTone.neutral;
     }
   }
 
