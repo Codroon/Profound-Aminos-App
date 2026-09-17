@@ -35,7 +35,7 @@ class WooApiException implements Exception {
     WooApiErrorKind.unauthorized =>
       'WooCommerce rejected the API keys. Check them in Settings.',
     WooApiErrorKind.forbidden =>
-      'The WooCommerce key is read-only. It needs Read/Write to change this.',
+      'The WooCommerce key is read only. It needs read and write access to change this.',
     WooApiErrorKind.notFound => 'That no longer exists on the store.',
     WooApiErrorKind.timeout =>
       'The store took too long to respond. Check the connection and retry.',

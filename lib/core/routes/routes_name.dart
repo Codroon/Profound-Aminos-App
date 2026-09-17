@@ -12,7 +12,6 @@ class RouteNames {
   static const String analytics = '/analytics';
   static const String ordersDetails = '/orders-details';
   static const String supportInbox = '/support';
-  static const String reviews = '/reviews';
   static const String profile = '/profile';
 
   // Product Routes

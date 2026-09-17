@@ -3,10 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:woo_management_app/features/reviews/data/reviews_repository.dart';
-import 'package:woo_management_app/features/reviews/data/store_notice_repository.dart';
-import 'package:woo_management_app/features/reviews/data/woo_api_client.dart';
-import 'package:woo_management_app/features/reviews/domain/product_review.dart';
+import 'package:woo_management_app/features/store/data/store_notice_repository.dart';
+import 'package:woo_management_app/features/store/data/woo_api_client.dart';
 
 /// Answers requests by "METHOD /path" and records what was sent.
 class FakeStore {
@@ -43,26 +41,6 @@ WooApiClient apiFor(FakeStore store) => WooApiClient(
       ),
   client: store.client,
 );
-
-Map<String, dynamic> review({
-  int id = 1,
-  String status = 'hold',
-  int rating = 5,
-  String text = '<p>Great <strong>stuff</strong>.</p>',
-}) => {
-  'id': id,
-  'date_created_gmt': '2026-09-17T14:05:00',
-  'product_id': 69,
-  'product_name': 'GLP/GIP-Tz',
-  'product_permalink': 'https://shop.example.com/product/glp',
-  'status': status,
-  'reviewer': 'Sarah Kim',
-  'reviewer_email': 'sarah@example.com',
-  'review': text,
-  'rating': rating,
-  'verified': true,
-  'reviewer_avatar_urls': {'48': 'https://g/48', '96': 'https://g/96'},
-};
 
 void main() {
   group('WooApiClient', () {
@@ -118,100 +96,6 @@ void main() {
           ),
         ),
       );
-    });
-  });
-
-  group('WooReviewsRepository', () {
-    test(
-      'lists pending reviews newest first with paging from the headers',
-      () async {
-        final store = FakeStore(
-          {
-            'GET /wp-json/wc/v3/products/reviews': [
-              review(id: 2),
-              review(id: 1, rating: 0),
-            ],
-          },
-          headers: {
-            'GET /wp-json/wc/v3/products/reviews': {
-              'x-wp-total': '7',
-              'x-wp-totalpages': '4',
-            },
-          },
-        );
-        final page = await WooReviewsRepository(
-          apiFor(store),
-        ).fetchPage(status: ReviewStatus.hold, perPage: 2);
-
-        final q = store.requests.single.url.queryParameters;
-        expect(q['status'], 'hold');
-        expect(q['orderby'], 'date');
-        expect(q['order'], 'desc');
-        expect(q['per_page'], '2');
-
-        expect(page.total, 7);
-        expect(page.totalPages, 4);
-        expect(page.hasMore, isTrue);
-        expect(page.items.map((r) => r.id), [2, 1]);
-        final first = page.items.first;
-        expect(first.text, 'Great stuff.');
-        expect(first.status, ReviewStatus.hold);
-        expect(first.productName, 'GLP/GIP-Tz');
-        expect(first.initials, 'SK');
-        expect(first.avatarUrl, 'https://g/96');
-        expect(first.createdAt, DateTime.utc(2026, 9, 17, 14, 5));
-        expect(page.items.last.rating, 0);
-      },
-    );
-
-    test('the unfiltered list hides trashed reviews', () async {
-      final store = FakeStore({
-        'GET /wp-json/wc/v3/products/reviews': [
-          review(id: 3, status: 'approved'),
-          review(id: 4, status: 'trash'),
-        ],
-      });
-      final page = await WooReviewsRepository(apiFor(store)).fetchPage();
-      expect(page.items.map((r) => r.id), [3]);
-      expect(
-        page.hasMore,
-        isTrue,
-      ); // no headers → falls back to "page not empty"
-    });
-
-    test(
-      'countPending reads the total header from a one-item request',
-      () async {
-        final store = FakeStore(
-          {
-            'GET /wp-json/wc/v3/products/reviews': [review()],
-          },
-          headers: {
-            'GET /wp-json/wc/v3/products/reviews': {'x-wp-total': '12'},
-          },
-        );
-        expect(await WooReviewsRepository(apiFor(store)).countPending(), 12);
-        expect(store.requests.single.url.queryParameters['per_page'], '1');
-      },
-    );
-
-    test('approve sends the status and returns the updated review', () async {
-      final store = FakeStore({
-        'PUT /wp-json/wc/v3/products/reviews/1': review(status: 'approved'),
-      });
-      final updated = await WooReviewsRepository(
-        apiFor(store),
-      ).setStatus(1, ReviewStatus.approved);
-      expect(jsonDecode(store.requests.single.body), {'status': 'approved'});
-      expect(updated.status, ReviewStatus.approved);
-    });
-
-    test('delete forces a permanent delete', () async {
-      final store = FakeStore({
-        'DELETE /wp-json/wc/v3/products/reviews/1': review(status: 'trash'),
-      });
-      await WooReviewsRepository(apiFor(store)).delete(1);
-      expect(store.requests.single.url.queryParameters['force'], 'true');
     });
   });
 

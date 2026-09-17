@@ -19,10 +19,8 @@ import 'package:woo_management_app/features/support/data/ticket_repository.dart'
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'package:woo_management_app/features/notifications/repository/notification_repository.dart';
 import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
-import 'package:woo_management_app/features/reviews/bloc/reviews_cubit.dart';
-import 'package:woo_management_app/features/reviews/data/reviews_repository.dart';
-import 'package:woo_management_app/features/reviews/data/store_notice_repository.dart';
-import 'package:woo_management_app/features/reviews/data/woo_api_client.dart';
+import 'package:woo_management_app/features/store/data/store_notice_repository.dart';
+import 'package:woo_management_app/features/store/data/woo_api_client.dart';
 
 final sl = GetIt.instance;
 
@@ -72,23 +70,6 @@ Future<void> init() async {
   sl.registerLazySingleton<ReplyIdentityStore>(() => ReplyIdentityStore(sl()));
   sl.registerLazySingleton<TourStore>(() => TourStore(sl()));
 
-  // WooCommerce REST for reviews and the store notice. Credentials are read
-  // per request so a change in Settings takes effect without a restart.
-  sl.registerLazySingleton<WooApiClient>(
-    () => WooApiClient(
-      credentials: () async {
-        final c = await sl<CredentialStorageService>().getCredentials();
-        return (
-          baseUrl: c['wooUrl'] ?? '',
-          key: c['wooKey'] ?? '',
-          secret: c['wooSecret'] ?? '',
-        );
-      },
-    ),
-  );
-  sl.registerLazySingleton<ReviewsRepository>(
-    () => WooReviewsRepository(sl<WooApiClient>()),
-  );
   // The store notice lives in WordPress core settings, behind the
   // application password rather than the WooCommerce keys.
   sl.registerLazySingleton<StoreNoticeRepository>(
@@ -106,11 +87,6 @@ Future<void> init() async {
       ),
     ),
   );
-  // One pending count shared by the dashboard tile and the reviews screen.
-  sl.registerLazySingleton<PendingReviewsCubit>(
-    () => PendingReviewsCubit(sl<ReviewsRepository>()),
-  );
-  sl.registerFactory(() => ReviewsCubit(sl<ReviewsRepository>()));
   // One overview for the dashboard card and the Support tab's header, so the
   // two never show different numbers and one fetch serves both.
   sl.registerLazySingleton<SupportOverviewCubit>(

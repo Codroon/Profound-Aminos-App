@@ -20,7 +20,6 @@ import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_event.dart';
 import '../../../analytics/bloc/analytics_state.dart';
 import '../../../support/bloc/support_overview_cubit.dart';
-import '../../../reviews/bloc/reviews_cubit.dart';
 import '../../../support/domain/support_overview.dart';
 import '../../../shipping/bloc/shipping_bloc.dart';
 import '../../../shipping/bloc/shipping_event.dart';
@@ -57,7 +56,6 @@ class _HomePageState extends State<HomePage>
 
   /// App-wide singleton; never closed here.
   final SupportOverviewCubit _supportCubit = sl<SupportOverviewCubit>();
-  final PendingReviewsCubit _reviewsCubit = sl<PendingReviewsCubit>();
 
   AnalyticsLoaded? _analyticsData;
   bool _analyticsLoaded = false;
@@ -116,7 +114,6 @@ class _HomePageState extends State<HomePage>
       final cachedSupport = cache?.supportOverview;
       if (cachedSupport != null) _supportCubit.seed(cachedSupport);
       _supportCubit.load();
-      _reviewsCubit.load();
 
       // Shipping is the only one of the three that filters by a date window —
       // see _fetchTodayShippingStats for why that needs care.
@@ -217,7 +214,6 @@ class _HomePageState extends State<HomePage>
       FetchAnalytics(0, force: true, silent: silent, withReport: false),
     );
     _supportCubit.load(force: true);
-    _reviewsCubit.load();
     // Not awaited: the refresh spinner tracks analytics, as before.
     _fetchTodayShippingStats();
     await analyticsBloc.stream
@@ -464,27 +460,7 @@ class _HomePageState extends State<HomePage>
                           ),
                         ),
                         const Gap(12),
-                        enter(
-                          6,
-                          BlocBuilder<PendingReviewsCubit, PendingReviewsState>(
-                            bloc: _reviewsCubit,
-                            builder:
-                                (context, reviews) => ReviewsTile(
-                                  pending: reviews.count,
-                                  isLoading: reviews.loading,
-                                  hasFailed: reviews.failed,
-                                  countFrom: countFrom,
-                                  onTap:
-                                      () => Navigator.pushNamed(
-                                        context,
-                                        RouteNames.reviews,
-                                      ),
-                                  onRetry: _reviewsCubit.load,
-                                ),
-                          ),
-                        ),
-                        const Gap(12),
-                        enter(7, CurrentOrdersWidget(cachedOrders: orders)),
+                        enter(6, CurrentOrdersWidget(cachedOrders: orders)),
                       ],
                     ),
                   ),

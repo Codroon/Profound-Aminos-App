@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/core/di/injection_container.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/features/support/presentation/pages/support_inbox_page.dart';
-import 'package:woo_management_app/features/reviews/bloc/reviews_cubit.dart';
-import 'package:woo_management_app/features/reviews/presentation/pages/reviews_page.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_all_products_page.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_product_performance_page.dart';
@@ -57,14 +55,6 @@ class AppRouter {
         final ticketId = settings.arguments as String?;
         return MaterialPageRoute(
           builder: (_) => SupportInboxPage(openTicketId: ticketId),
-        );
-      case RouteNames.reviews:
-        return MaterialPageRoute(
-          builder:
-              (_) => BlocProvider(
-                create: (_) => sl<ReviewsCubit>()..load(),
-                child: const ReviewsPage(),
-              ),
         );
       case RouteNames.wooAllOrders:
         final orderId = settings.arguments as String?;
