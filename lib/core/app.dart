@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -40,15 +41,22 @@ class _AppState extends State<App> {
           .read(key: 'wooKey')
           .timeout(const Duration(seconds: 3));
 
-      if (wooKey == null || wooKey.isEmpty) {
-        debugPrint('[App] No credentials found — showing login.');
+      // Two things make a session: the store keys on the phone and a
+      // Firebase sign-in. Log out ends the second and keeps the first, so
+      // checking only the keys (as this once did) sent a signed-out phone
+      // straight back to the dashboard.
+      final signedIn = FirebaseAuth.instance.currentUser != null;
+      if (wooKey == null || wooKey.isEmpty || !signedIn) {
+        debugPrint(
+          '[App] ${signedIn ? 'No credentials' : 'Not signed in'}, showing login.',
+        );
         if (mounted) setState(() => _isLoading = false);
         return;
       }
 
       // Every service reads its credentials from secure storage on demand;
       // there is no longer a pre-loaded credential object to initialise.
-      debugPrint('[App] Credentials restored — navigating to home.');
+      debugPrint('[App] Credentials restored, navigating to home.');
       if (mounted) {
         setState(() {
           _isLoading = false;

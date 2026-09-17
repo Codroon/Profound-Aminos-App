@@ -5,7 +5,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/services/crediential_storage_service.dart';
-import '../../../../core/services/woocommerce_service.dart';
 import '../../../../core/theme/app_colors.dart' show ThemeManager;
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/store_time.dart';
@@ -15,9 +14,7 @@ import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_state.dart';
 import '../../../auth/presentation/pages/admin_login_screen.dart';
 import '../../../onboarding/presentation/pages/intro_tour_page.dart';
-import '../../../reviews/presentation/widgets/store_notice_sheet.dart';
-import '../../../../core/routes/routes_name.dart';
-import '../../../shipping/data/services/woocommerce_shipping_service.dart';
+import '../../../store/presentation/widgets/store_notice_sheet.dart';
 import '../../../support/bloc/support_overview_cubit.dart';
 import '../../../support/data/reply_identity_store.dart';
 import '../../../support/data/richpanel_repository.dart';
@@ -102,8 +99,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final agent = _replyAs;
     if (agent != null) return agent.name;
     if (_agentsLoading) return 'Loading agents…';
-    if (_agents.isEmpty) return 'Agents unavailable — check Richpanel';
-    return 'Not chosen — pick who replies from this phone';
+    if (_agents.isEmpty) return 'Agents unavailable. Check Richpanel';
+    return 'Not chosen yet. Pick who replies from this phone';
   }
 
   void _openCredentials() {
@@ -136,9 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final confirmed = await ConfirmSheet.show(
       context,
       title: 'Log out?',
-      message:
-          'You\'ll need your email and password to sign in again. Store '
-          'credentials are removed from this phone until you do.',
+      message: 'You\'ll need your email and password to sign in again.',
       confirmLabel: 'Log out',
       destructive: true,
       icon: Icons.logout_rounded,
@@ -149,14 +144,9 @@ class _SettingsPageState extends State<SettingsPage> {
     // replaces the shell.
     final navigator = Navigator.of(context, rootNavigator: true);
     try {
+      // The store keys stay on the phone; the app decides "signed in" by the
+      // Firebase session, so the next launch still lands on sign-in.
       await FirebaseAuth.instance.signOut();
-      // Logging out used to leave the store keys in secure storage, so the
-      // next cold start skipped the login page — "log out" didn't. Clear
-      // them and the caches built from them; sign-in fetches a fresh set.
-      await sl<CredentialStorageService>().clearAll();
-      WooCommerceService.clearCredentialCache();
-      WooCommerceShippingService.clearCredentialCache();
-      WooCommerceShippingService.clearStatsCache();
       StoreTime.reset();
       // pushAndRemoveUntil drops every route behind the login page, so back
       // after logout exits the app rather than re-entering it.
@@ -237,13 +227,6 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingsGroup(
               title: 'Store',
               children: [
-                SettingsTile(
-                  icon: Icons.rate_review_outlined,
-                  title: 'Product reviews',
-                  subtitle: 'Approve, spam or delete what customers wrote',
-                  onTap:
-                      () => Navigator.of(context).pushNamed(RouteNames.reviews),
-                ),
                 SettingsTile(
                   icon: Icons.campaign_outlined,
                   title: 'Store notice',
