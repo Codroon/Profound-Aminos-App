@@ -18,6 +18,7 @@ import '../../../../core/utils/store_time.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 import 'package:woo_management_app/widgets/date_filter_sheet.dart';
 import 'package:woo_management_app/widgets/status_view.dart';
+import 'package:woo_management_app/widgets/auto_refresh.dart';
 
 class ShippingDashboardPage extends StatefulWidget {
   const ShippingDashboardPage({super.key});
@@ -45,8 +46,8 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
 
   void _fetchForPeriod() {
     context.read<ShippingBloc>().add(
-          FetchShipments(after: _window.after, before: _window.before),
-        );
+      FetchShipments(after: _window.after, before: _window.before),
+    );
   }
 
   void _onPeriodChanged(DateWindow window) {
@@ -64,6 +65,7 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
     final selected = await DateFilterSheet.show(context, current: _window);
     if (selected != null) _onPeriodChanged(selected);
   }
+
   Future<void> _onRefresh() async {
     final bloc = context.read<ShippingBloc>();
     bloc.add(const RefreshShipments());
@@ -72,33 +74,46 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
         .timeout(const Duration(seconds: 35), onTimeout: () => bloc.state);
   }
 
+  /// The automatic refresh: same as a pull, but only once figures are on
+  /// screen (the bloc keeps them there while it reloads) and never while a
+  /// filter change is already updating them.
+  Future<void> _autoRefresh() async {
+    final bloc = context.read<ShippingBloc>();
+    if (bloc.state is! ShipmentsLoaded || _isUpdating) return;
+    await _onRefresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
       body: SafeArea(
-        child: BlocConsumer<ShippingBloc, ShippingState>(
-          listener: (context, state) {
-            if (_isUpdating &&
-                (state is ShipmentsLoaded || state is ShippingError)) {
-              setState(() => _isUpdating = false);
-            }
-          },
-          builder: (context, state) {
-            if (state is ShippingLoading) {
+        child: AutoRefresh(
+          tag: 'Shipping',
+          onRefresh: _autoRefresh,
+          child: BlocConsumer<ShippingBloc, ShippingState>(
+            listener: (context, state) {
+              if (_isUpdating &&
+                  (state is ShipmentsLoaded || state is ShippingError)) {
+                setState(() => _isUpdating = false);
+              }
+            },
+            builder: (context, state) {
+              if (state is ShippingLoading) {
+                return _buildShimmerLoading();
+              }
+
+              if (state is ShippingError) {
+                return _buildErrorState(state.message);
+              }
+
+              if (state is ShipmentsLoaded) {
+                return _buildDashboardWithData(state);
+              }
+
               return _buildShimmerLoading();
-            }
-
-            if (state is ShippingError) {
-              return _buildErrorState(state.message);
-            }
-
-            if (state is ShipmentsLoaded) {
-              return _buildDashboardWithData(state);
-            }
-
-            return _buildShimmerLoading();
-          },
+            },
+          ),
         ),
       ),
     );
@@ -113,114 +128,112 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
       color: AppColors.primary,
       backgroundColor: AppColors.cardDark,
       child: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              AppReusableText(
-                text: 'Shipping',
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
-              const Spacer(),
-              if (_isUpdating)
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.primary,
+        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              children: [
+                AppReusableText(
+                  text: 'Shipping',
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+                const Spacer(),
+                if (_isUpdating)
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+              ],
+            ),
+            const Gap(24),
+
+            // Stats Cards Grid — Total Shipments card carries the period selector
+            _buildTotalShipmentsCard(stats.total),
+            const Gap(12),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    title: 'Pending',
+                    count: stats.pending,
+                    icon: Icons.timer_outlined,
+                    color: Colors.orange,
                   ),
                 ),
-            ],
-          ),
-          const Gap(24),
-
-          // Stats Cards Grid — Total Shipments card carries the period selector
-          _buildTotalShipmentsCard(stats.total),
-          const Gap(12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Pending',
-                  count: stats.pending,
-                  icon: Icons.timer_outlined,
-                  color: Colors.orange,
+                const Gap(12),
+                Expanded(
+                  child: _buildStatCard(
+                    title: 'Fulfilled',
+                    count: stats.delivered,
+                    icon: Icons.check_circle_outline,
+                    color: Colors.green,
+                  ),
                 ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Fulfilled',
-                  count: stats.delivered,
-                  icon: Icons.check_circle_outline,
-                  color: Colors.green,
-                ),
-              ),
-            ],
-          ),
-          const Gap(24),
-
-          // Recent Shipments Header
-          AppReusableText(
-            text: 'Recent Shipments',
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-          const Gap(16),
-
-          // Recent Shipments List
-          if (recentShipments.isEmpty)
-            _buildEmptyShipments()
-          else
-            Column(
-              children: recentShipments.map((shipment) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _buildRecentShipmentItem(shipment),
-                );
-              }).toList(),
+              ],
             ),
+            const Gap(24),
 
-          const Gap(24),
+            // Recent Shipments Header
+            AppReusableText(
+              text: 'Recent Shipments',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+            const Gap(16),
 
-          // View All Shipments Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pushNamed(
-                  context,
-                  RouteNames.shipments,
-                  arguments: _window,
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            // Recent Shipments List
+            if (recentShipments.isEmpty)
+              _buildEmptyShipments()
+            else
+              Column(
+                children:
+                    recentShipments.map((shipment) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildRecentShipmentItem(shipment),
+                      );
+                    }).toList(),
               ),
-              child: const Text(
-                'View All Shipments',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+
+            const Gap(24),
+
+            // View All Shipments Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pushNamed(
+                    context,
+                    RouteNames.shipments,
+                    arguments: _window,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'View All Shipments',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -242,8 +255,11 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.inventory_2_outlined,
-                        color: Colors.grey, size: 20),
+                    const Icon(
+                      Icons.inventory_2_outlined,
+                      color: Colors.grey,
+                      size: 20,
+                    ),
                     const Gap(8),
                     AppReusableText(
                       text: 'Total Shipments',
@@ -292,8 +308,11 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
                 color: AppColors.primary,
               ),
               const Gap(4),
-              Icon(Icons.keyboard_arrow_down,
-                  color: AppColors.primary, size: 18),
+              Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.primary,
+                size: 18,
+              ),
             ],
           ),
         ),
@@ -362,7 +381,8 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
                   ),
                   const Gap(4),
                   AppReusableText(
-                    text: '${shipment.customerName} • ${shipment.toAddress.city}, ${shipment.toAddress.state}',
+                    text:
+                        '${shipment.customerName} • ${shipment.toAddress.city}, ${shipment.toAddress.state}',
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -387,15 +407,17 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.85,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (context, scrollController) => _ShipmentDetailBottomSheet(
-          shipment: shipment,
-          scrollController: scrollController,
-        ),
-      ),
+      builder:
+          (context) => DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            builder:
+                (context, scrollController) => _ShipmentDetailBottomSheet(
+                  shipment: shipment,
+                  scrollController: scrollController,
+                ),
+          ),
     );
   }
 
@@ -559,7 +581,8 @@ class _ShipmentDetailBottomSheetState
   /// A shipment here is a WooCommerce order, so changing its status is the same
   /// write the orders list performs — one mechanism covers both screens.
   Future<void> _changeStatus() async {
-    final id = int.tryParse(shipment.displayId.replaceAll('#', '').trim()) ??
+    final id =
+        int.tryParse(shipment.displayId.replaceAll('#', '').trim()) ??
         int.tryParse(shipment.id.toString());
     if (id == null || _saving) return;
 
@@ -585,8 +608,10 @@ class _ShipmentDetailBottomSheetState
         _saving = false;
       });
       if (confirmed != picked) {
-        _toast('Store saved this as ${confirmed.label.toLowerCase()}',
-            isError: false);
+        _toast(
+          'Store saved this as ${confirmed.label.toLowerCase()}',
+          isError: false,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -692,19 +717,26 @@ class _ShipmentDetailBottomSheetState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppReusableText(
-                          text: shipment.customerName.isNotEmpty ? shipment.customerName : '-',
+                          text:
+                              shipment.customerName.isNotEmpty
+                                  ? shipment.customerName
+                                  : '-',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                         const Gap(4),
                         AppReusableText(
-                          text: shipment.toAddress.street1.isNotEmpty ? shipment.toAddress.street1 : '-',
+                          text:
+                              shipment.toAddress.street1.isNotEmpty
+                                  ? shipment.toAddress.street1
+                                  : '-',
                           fontSize: 13,
                           color: AppColors.textSecondary,
                         ),
                         AppReusableText(
-                          text: '${shipment.toAddress.city}, ${shipment.toAddress.state} ${shipment.toAddress.postalCode}',
+                          text:
+                              '${shipment.toAddress.city}, ${shipment.toAddress.state} ${shipment.toAddress.postalCode}',
                           fontSize: 13,
                           color: AppColors.textSecondary,
                         ),
@@ -718,53 +750,56 @@ class _ShipmentDetailBottomSheetState
                   const Gap(12),
                   _buildInfoCard(
                     child: Column(
-                      children: shipment.items.map((item) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundDark,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  Icons.inventory_2_outlined,
-                                  color: AppColors.textSecondary,
-                                  size: 20,
-                                ),
-                              ),
-                              const Gap(12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    AppReusableText(
-                                      text: item.name,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                      children:
+                          shipment.items.map((item) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.backgroundDark,
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                    AppReusableText(
-                                      text: 'Qty: ${item.quantity}',
-                                      fontSize: 12,
+                                    child: Icon(
+                                      Icons.inventory_2_outlined,
                                       color: AppColors.textSecondary,
+                                      size: 20,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  const Gap(12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        AppReusableText(
+                                          text: item.name,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                        AppReusableText(
+                                          text: 'Qty: ${item.quantity}',
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  AppReusableText(
+                                    text:
+                                        '\$${(item.price * item.quantity).toStringAsFixed(2)}',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ],
                               ),
-                              AppReusableText(
-                                text: '\$${(item.price * item.quantity).toStringAsFixed(2)}',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                            );
+                          }).toList(),
                     ),
                   ),
                   const Gap(20),
@@ -775,15 +810,23 @@ class _ShipmentDetailBottomSheetState
                   _buildInfoCard(
                     child: Column(
                       children: [
-                        _buildTotalRow('Subtotal', '\$${_calculateSubtotal().toStringAsFixed(2)}'),
+                        _buildTotalRow(
+                          'Subtotal',
+                          '\$${_calculateSubtotal().toStringAsFixed(2)}',
+                        ),
                         const Gap(8),
-                        _buildTotalRow('Shipping', '\$${shipment.shippingCost.toStringAsFixed(2)}'),
+                        _buildTotalRow(
+                          'Shipping',
+                          '\$${shipment.shippingCost.toStringAsFixed(2)}',
+                        ),
                         const Gap(12),
                         Container(
                           padding: const EdgeInsets.only(top: 12),
                           decoration: BoxDecoration(
                             border: Border(
-                              top: BorderSide(color: AppColors.textSecondary.withOpacity(0.1)),
+                              top: BorderSide(
+                                color: AppColors.textSecondary.withOpacity(0.1),
+                              ),
                             ),
                           ),
                           child: _buildTotalRow(
@@ -863,7 +906,11 @@ class _ShipmentDetailBottomSheetState
     );
   }
 
-  Widget _buildShipmentInfoRow(String label, String value, {bool isLink = false}) {
+  Widget _buildShipmentInfoRow(
+    String label,
+    String value, {
+    bool isLink = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -873,7 +920,7 @@ class _ShipmentDetailBottomSheetState
           color: AppColors.textSecondary,
         ),
         isLink && value != '-'
-          ? Row(
+            ? Row(
               children: [
                 AppReusableText(
                   text: value,
@@ -885,7 +932,7 @@ class _ShipmentDetailBottomSheetState
                 Icon(Icons.open_in_new, color: AppColors.primary, size: 14),
               ],
             )
-          : AppReusableText(
+            : AppReusableText(
               text: value,
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -896,7 +943,10 @@ class _ShipmentDetailBottomSheetState
   }
 
   double _calculateSubtotal() {
-    return shipment.items.fold(0, (sum, item) => sum + (item.price * item.quantity));
+    return shipment.items.fold(
+      0,
+      (sum, item) => sum + (item.price * item.quantity),
+    );
   }
 
   String _formatDate(DateTime date) {
@@ -904,12 +954,26 @@ class _ShipmentDetailBottomSheetState
   }
 
   String _formatDateTime(DateTime date) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     return '${months[date.month - 1]} ${date.day}, ${date.year} at ${_formatTime(date)}';
   }
 
   String _formatTime(DateTime date) {
-    final hour = date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
+    final hour =
+        date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
     final minute = date.minute.toString().padLeft(2, '0');
     final period = date.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';

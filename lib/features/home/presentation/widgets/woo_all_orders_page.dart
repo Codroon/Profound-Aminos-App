@@ -13,7 +13,7 @@ import '../../../../core/services/woocommerce_service.dart';
 import 'package:woo_management_app/widgets/highlight_container.dart';
 import 'package:woo_management_app/core/error/failure_kind.dart';
 import 'package:woo_management_app/widgets/status_view.dart';
-
+import 'package:woo_management_app/widgets/auto_refresh.dart';
 
 class WooAllOrdersPage extends StatefulWidget {
   final String? highlightOrderId;
@@ -100,6 +100,24 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
     }
   }
 
+  /// The automatic refresh: the first page only, replaced in place. Someone
+  /// on page three is reading history, and it shouldn't move under them.
+  Future<void> _refreshInPlace() async {
+    if (_currentPage != 1 || _isLoading || _failure != null) return;
+    if (_scrollController.hasClients && _scrollController.offset > 80) return;
+    try {
+      final orders = await _wooService.getOrders(page: 1, perPage: _perPage);
+      if (!mounted || _currentPage != 1) return;
+      _pageCache[1] = orders;
+      setState(() {
+        _orders = orders;
+        _hasNextPage = orders.length >= _perPage;
+      });
+    } catch (_) {
+      // The page already shows what it has; a background miss stays silent.
+    }
+  }
+
   void _goToNextPage() {
     if (_hasNextPage && !_isLoading) {
       setState(() => _currentPage++);
@@ -127,7 +145,8 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
               _highlightKey.currentContext!,
               duration: const Duration(milliseconds: 1000),
               curve: Curves.easeInOutCubic,
-              alignment: 0.35, // Centers the item beautifully in the visible viewport
+              alignment:
+                  0.35, // Centers the item beautifully in the visible viewport
             );
             // Auto-clear highlight state after 3 seconds
             Future.delayed(const Duration(seconds: 3), () {
@@ -147,23 +166,26 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const SharedAppbar(title: 'All Orders'),
-      body: Column(
-        children: [
-          // Content area — only this part shows shimmer during loading
-          Expanded(
-            child: _buildContent(),
-          ),
+      body: AutoRefresh(
+        tag: 'Orders',
+        onRefresh: _refreshInPlace,
+        child: Column(
+          children: [
+            // Content area — only this part shows shimmer during loading
+            Expanded(child: _buildContent()),
 
-          // Pagination controls pinned at the bottom (always visible after first load)
-          if (_failure == null && (_orders.isNotEmpty || _pageCache.isNotEmpty))
-            PaginationControls(
-              currentPage: _currentPage,
-              hasNextPage: _hasNextPage,
-              isLoading: _isLoading,
-              onPrevious: _goToPreviousPage,
-              onNext: _goToNextPage,
-            ),
-        ],
+            // Pagination controls pinned at the bottom (always visible after first load)
+            if (_failure == null &&
+                (_orders.isNotEmpty || _pageCache.isNotEmpty))
+              PaginationControls(
+                currentPage: _currentPage,
+                hasNextPage: _hasNextPage,
+                isLoading: _isLoading,
+                onPrevious: _goToPreviousPage,
+                onNext: _goToNextPage,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -177,19 +199,19 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
     if (_failure != null) {
       return switch (_failure!) {
         FailureKind.offline => StatusView.offline(
-            actionLabel: 'Try again',
-            onAction: _fetchOrders,
-          ),
+          actionLabel: 'Try again',
+          onAction: _fetchOrders,
+        ),
         FailureKind.unauthorized => const StatusView.failed(
-            title: 'Your store credentials were rejected',
-            detail: 'Check them in Settings, then reload.',
-          ),
+          title: 'Your store credentials were rejected',
+          detail: 'Check them in Settings, then reload.',
+        ),
         FailureKind.failed => StatusView.failed(
-            title: 'Couldn\'t load orders',
-            detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
-            actionLabel: 'Try again',
-            onAction: _fetchOrders,
-          ),
+          title: 'Couldn\'t load orders',
+          detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
+          actionLabel: 'Try again',
+          onAction: _fetchOrders,
+        ),
       };
     }
 
@@ -208,7 +230,8 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
       itemCount: _orders.length,
       itemBuilder: (context, index) {
         final order = _orders[index];
-        final isHighlighted = _currentHighlightId != null &&
+        final isHighlighted =
+            _currentHighlightId != null &&
             order['id']?.toString() == _currentHighlightId;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -364,9 +387,13 @@ class _OrderItemState extends State<_OrderItem> {
         _optimistic = confirmed;
         _saving = false;
       });
-      order['status'] = confirmed.canBeSet ? confirmed.apiValue : order['status'];
+      order['status'] =
+          confirmed.canBeSet ? confirmed.apiValue : order['status'];
       if (confirmed != picked) {
-        _toast('Store saved this as ${confirmed.label.toLowerCase()}', isError: false);
+        _toast(
+          'Store saved this as ${confirmed.label.toLowerCase()}',
+          isError: false,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -396,9 +423,10 @@ class _OrderItemState extends State<_OrderItem> {
     final total = order['total']?.toString() ?? '0';
     // String form for the legacy colour/icon helpers, derived from the current
     // (possibly optimistic) status so the icon moves with the pill.
-    final status = _status.canBeSet
-        ? _status.apiValue
-        : (order['status']?.toString() ?? 'unknown');
+    final status =
+        _status.canBeSet
+            ? _status.apiValue
+            : (order['status']?.toString() ?? 'unknown');
     final dateCreated = order['date_created']?.toString() ?? '';
     final lineItems = order['line_items'] as List? ?? [];
 
@@ -469,20 +497,20 @@ class _OrderItemState extends State<_OrderItem> {
                     // flight the pill is inert but already shows the new value.
                     _saving
                         ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 11,
-                                height: 11,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.6,
-                                  color: AppColors.primary,
-                                ),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 11,
+                              height: 11,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.6,
+                                color: AppColors.primary,
                               ),
-                              const Gap(6),
-                              StatusPill.order(_status, dense: true),
-                            ],
-                          )
+                            ),
+                            const Gap(6),
+                            StatusPill.order(_status, dense: true),
+                          ],
+                        )
                         : StatusPill.order(_status, onTap: _changeStatus),
                   ],
                 ),

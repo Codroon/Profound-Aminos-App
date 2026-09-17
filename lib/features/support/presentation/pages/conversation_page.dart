@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/error/failure_kind.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../widgets/auto_refresh.dart';
 import '../../../../widgets/status_view.dart';
 import '../../bloc/conversation_bloc.dart';
 import '../../data/reply_identity_store.dart';
@@ -142,10 +143,12 @@ class _ConversationPageState extends State<ConversationPage> {
       selected: current,
     );
     if (chosen == null) return;
-    _bloc.add(ConversationTagsChanged(
-      added: chosen.difference(current).toList(),
-      removed: current.difference(chosen).toList(),
-    ));
+    _bloc.add(
+      ConversationTagsChanged(
+        added: chosen.difference(current).toList(),
+        removed: current.difference(chosen).toList(),
+      ),
+    );
   }
 
   /// Picks the reply identity; returns the chosen id, or null if dismissed.
@@ -173,12 +176,24 @@ class _ConversationPageState extends State<ConversationPage> {
       authorId = await _chooseIdentity();
       if (authorId == null) return;
     }
-    _bloc.add(ConversationReplySent(
-      body: body,
-      authorId: authorId,
-      privateNote: privateNote,
-    ));
+    _bloc.add(
+      ConversationReplySent(
+        body: body,
+        authorId: authorId,
+        privateNote: privateNote,
+      ),
+    );
     _scrollToLatest();
+  }
+
+  /// The automatic refresh: picks up the customer's next message without a
+  /// tap, but never in the middle of a write of our own.
+  Future<void> _autoRefresh() async {
+    final s = _bloc.state;
+    if (s.status != ConversationStatus.ready || s.isBusy || s.hasPendingSends) {
+      return;
+    }
+    _bloc.add(const ConversationRefreshed());
   }
 
   void _scrollToLatest() {
@@ -202,16 +217,15 @@ class _ConversationPageState extends State<ConversationPage> {
   void _snack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ));
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
   }
 
   String _subtitle(Ticket t) => [
-        if (t.displayNumber.isNotEmpty) t.displayNumber,
-        t.channel.label,
-      ].join(' · ');
+    if (t.displayNumber.isNotEmpty) t.displayNumber,
+    t.channel.label,
+  ].join(' · ');
 
   // ---- build ---------------------------------------------------------------
 
@@ -221,8 +235,9 @@ class _ConversationPageState extends State<ConversationPage> {
     return BlocProvider.value(
       value: _bloc,
       child: BlocListener<ConversationBloc, ConversationState>(
-        listenWhen: (a, b) =>
-            b.actionErrorSeq != a.actionErrorSeq && b.actionError != null,
+        listenWhen:
+            (a, b) =>
+                b.actionErrorSeq != a.actionErrorSeq && b.actionError != null,
         listener: (context, state) => _snack(state.actionError!),
         child: Scaffold(
           backgroundColor: t.background,
@@ -231,39 +246,48 @@ class _ConversationPageState extends State<ConversationPage> {
             child: BlocBuilder<ConversationBloc, ConversationState>(
               builder: (context, state) {
                 final ticket = state.ticket;
-                return Column(
-                  children: [
-                    _TopBar(
-                      ticket: ticket,
-                      subtitle: ticket == null ? '' : _subtitle(ticket),
-                      onRefresh: () => _bloc.add(const ConversationRefreshed()),
-                      onOpenExternal:
-                          ticket?.url == null ? null : () => _openInRichpanel(ticket!),
-                    ),
-                    if (ticket != null)
-                      _ContextStrip(
+                return AutoRefresh(
+                  tag: 'Conversation',
+                  onRefresh: _autoRefresh,
+                  child: Column(
+                    children: [
+                      _TopBar(
                         ticket: ticket,
-                        action: state.action,
-                        assigneeName: ticket.assigneeId == null
-                            ? null
-                            : _names[ticket.assigneeId],
-                        tagNames: [
-                          for (final id in ticket.tagIds) _names[id],
-                        ],
-                        onStatus: () => _changeStatus(ticket),
-                        onAssignee: () => _changeAssignee(ticket),
-                        onTags: () => _editTags(ticket),
+                        subtitle: ticket == null ? '' : _subtitle(ticket),
+                        onRefresh:
+                            () => _bloc.add(const ConversationRefreshed()),
+                        onOpenExternal:
+                            ticket?.url == null
+                                ? null
+                                : () => _openInRichpanel(ticket!),
                       ),
-                    Expanded(child: _thread(state)),
-                    if (ticket != null)
-                      ReplyComposer(
-                        customerName: ticket.customer.name?.split(' ').first ??
-                            ticket.customerName,
-                        replyAsName: _replyAsName,
-                        onSend: _send,
-                        onChangeIdentity: _chooseIdentity,
-                      ),
-                  ],
+                      if (ticket != null)
+                        _ContextStrip(
+                          ticket: ticket,
+                          action: state.action,
+                          assigneeName:
+                              ticket.assigneeId == null
+                                  ? null
+                                  : _names[ticket.assigneeId],
+                          tagNames: [
+                            for (final id in ticket.tagIds) _names[id],
+                          ],
+                          onStatus: () => _changeStatus(ticket),
+                          onAssignee: () => _changeAssignee(ticket),
+                          onTags: () => _editTags(ticket),
+                        ),
+                      Expanded(child: _thread(state)),
+                      if (ticket != null)
+                        ReplyComposer(
+                          customerName:
+                              ticket.customer.name?.split(' ').first ??
+                              ticket.customerName,
+                          replyAsName: _replyAsName,
+                          onSend: _send,
+                          onChangeIdentity: _chooseIdentity,
+                        ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -283,19 +307,19 @@ class _ConversationPageState extends State<ConversationPage> {
         void retry() => _bloc.add(const ConversationRefreshed());
         return switch (failure?.kind ?? FailureKind.failed) {
           FailureKind.offline => StatusView.offline(
-              actionLabel: 'Try again',
-              onAction: retry,
-            ),
+            actionLabel: 'Try again',
+            onAction: retry,
+          ),
           FailureKind.unauthorized => StatusView.failed(
-              title: 'Richpanel rejected the API key',
-              detail: failure?.message,
-            ),
+            title: 'Richpanel rejected the API key',
+            detail: failure?.message,
+          ),
           FailureKind.failed => StatusView.failed(
-              title: 'Couldn\'t open this conversation',
-              detail: failure?.message,
-              actionLabel: 'Try again',
-              onAction: retry,
-            ),
+            title: 'Couldn\'t open this conversation',
+            detail: failure?.message,
+            actionLabel: 'Try again',
+            onAction: retry,
+          ),
         };
       }
       return Center(
@@ -330,19 +354,19 @@ class _ConversationPageState extends State<ConversationPage> {
         return switch (row) {
           _DayRow(:final day) => DaySeparator(day),
           _MessageRow(:final message, :final showAuthor) => MessageBubble(
-              key: ValueKey(message.id),
-              message: message,
-              authorName: _authorName(ticket, message),
-              showAuthor: showAuthor,
-            ),
+            key: ValueKey(message.id),
+            message: message,
+            authorName: _authorName(ticket, message),
+            showAuthor: showAuthor,
+          ),
           _OutboxRow(:final message) => OutboxBubble(
-              key: ValueKey(message.localId),
-              message: message,
-              onRetry: () =>
-                  _bloc.add(ConversationOutboxRetried(message.localId)),
-              onDiscard: () =>
-                  _bloc.add(ConversationOutboxDiscarded(message.localId)),
-            ),
+            key: ValueKey(message.localId),
+            message: message,
+            onRetry:
+                () => _bloc.add(ConversationOutboxRetried(message.localId)),
+            onDiscard:
+                () => _bloc.add(ConversationOutboxDiscarded(message.localId)),
+          ),
         };
       },
     );
@@ -374,7 +398,8 @@ class _ConversationPageState extends State<ConversationPage> {
         lastDay = at;
       }
       // Name the customer once per run of their messages, not on every bubble.
-      final showAuthor = m.kind == MessageKind.customer &&
+      final showAuthor =
+          m.kind == MessageKind.customer &&
           (lastKind != MessageKind.customer || lastAuthor != m.authorId);
       rows.add(_MessageRow(m, showAuthor: showAuthor));
       lastKind = m.kind;
@@ -436,7 +461,11 @@ class _TopBar extends StatelessWidget {
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: t.textPrimary),
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: t.textPrimary,
+            ),
             tooltip: 'Back',
           ),
           if (ticket != null) ...[
@@ -494,7 +523,11 @@ class _TopBar extends StatelessWidget {
           if (onOpenExternal != null)
             IconButton(
               onPressed: onOpenExternal,
-              icon: Icon(Icons.open_in_new_rounded, size: 20, color: t.textSecondary),
+              icon: Icon(
+                Icons.open_in_new_rounded,
+                size: 20,
+                color: t.textSecondary,
+              ),
               tooltip: 'Open in Richpanel',
             ),
         ],
@@ -542,7 +575,9 @@ class _ContextStrip extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         border: Border(
-          bottom: BorderSide(color: t.border.withValues(alpha: dark ? 0.55 : 0.8)),
+          bottom: BorderSide(
+            color: t.border.withValues(alpha: dark ? 0.55 : 0.8),
+          ),
         ),
       ),
       child: Column(
@@ -589,12 +624,15 @@ class _ContextStrip extends StatelessWidget {
             children: [
               for (final name in tagNames.whereType<String>()) _TagChip(name),
               if (unnamed > 0)
-                _TagChip(unnamed == tagNames.length
-                    ? '$unnamed tag${unnamed == 1 ? '' : 's'}'
-                    : '+$unnamed'),
+                _TagChip(
+                  unnamed == tagNames.length
+                      ? '$unnamed tag${unnamed == 1 ? '' : 's'}'
+                      : '+$unnamed',
+                ),
               _TagChip(
                 tagNames.isEmpty ? 'Add tag' : 'Edit',
-                icon: tagNames.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                icon:
+                    tagNames.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
                 outlined: true,
                 busy: action == ConversationAction.tags,
                 onTap: busy ? null : onTags,
@@ -624,12 +662,13 @@ class _OwnerButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap == null
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  onTap!();
-                },
+          onTap:
+              onTap == null
+                  ? null
+                  : () {
+                    HapticFeedback.selectionClick();
+                    onTap!();
+                  },
           borderRadius: BorderRadius.circular(999),
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 150),
@@ -679,7 +718,11 @@ class _OwnerButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.expand_more_rounded, size: 16, color: t.textSecondary),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 16,
+                    color: t.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -714,9 +757,13 @@ class _TagChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: outlined ? Colors.transparent : t.border.withValues(alpha: 0.35),
+          color:
+              outlined ? Colors.transparent : t.border.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(999),
-          border: outlined ? Border.all(color: t.primary.withValues(alpha: 0.5)) : null,
+          border:
+              outlined
+                  ? Border.all(color: t.primary.withValues(alpha: 0.5))
+                  : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

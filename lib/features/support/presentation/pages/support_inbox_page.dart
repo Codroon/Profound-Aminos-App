@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/error/failure_kind.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../widgets/auto_refresh.dart';
 import '../../../../widgets/status_view.dart';
 import '../../bloc/support_overview_cubit.dart';
 import '../../bloc/ticket_list_bloc.dart';
@@ -99,14 +100,23 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
         .timeout(const Duration(seconds: 30), onTimeout: () => _bloc.state);
   }
 
+  /// The automatic refresh: only while the list is at the top (so nobody's
+  /// place in it jumps) and only once it has loaded.
+  Future<void> _autoRefresh() async {
+    if (_scroll.hasClients && _scroll.offset > 80) return;
+    if (_bloc.state.status != TicketListStatus.ready) return;
+    await _refresh();
+  }
+
   void _openConversation(Ticket ticket) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ConversationPage(
-          ticketId: ticket.id,
-          initial: ticket,
-          onTicketChanged: (t) => _bloc.add(TicketListTicketChanged(t)),
-        ),
+        builder:
+            (_) => ConversationPage(
+              ticketId: ticket.id,
+              initial: ticket,
+              onTicketChanged: (t) => _bloc.add(TicketListTicketChanged(t)),
+            ),
       ),
     );
   }
@@ -116,10 +126,11 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
   void _openDeepLink(String ticketId) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ConversationPage(
-          ticketId: ticketId,
-          onTicketChanged: (t) => _bloc.add(TicketListTicketChanged(t)),
-        ),
+        builder:
+            (_) => ConversationPage(
+              ticketId: ticketId,
+              onTicketChanged: (t) => _bloc.add(TicketListTicketChanged(t)),
+            ),
       ),
     );
   }
@@ -138,54 +149,67 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
         backgroundColor: t.background,
         body: SafeArea(
           bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(showBack: canPop),
-              const SizedBox(height: 12),
-              BlocBuilder<TicketListBloc, TicketListState>(
-                buildWhen: (a, b) => a.filter != b.filter,
-                builder: (context, list) {
-                  return BlocBuilder<SupportOverviewCubit, SupportOverviewState>(
-                    builder: (context, overview) {
-                      final o = overview.overview;
-                      return TicketFilterBar(
-                        selected: list.filter,
-                        counts: o == null
-                            ? const {}
-                            : {
-                                TicketStatus.open: o.open,
-                                TicketStatus.snoozed: o.snoozed,
-                              },
-                        onChanged: (status) =>
-                            _bloc.add(TicketListRequested(status: status)),
-                      );
-                    },
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: BlocConsumer<TicketListBloc, TicketListState>(
-                  listenWhen: (a, b) =>
-                      b.status == TicketListStatus.failure &&
-                      a.status != TicketListStatus.failure &&
-                      b.tickets.isNotEmpty,
-                  listener: (context, state) {
-                    // The list is still there; just say the refresh failed.
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(
-                        content: Text(
-                          'Couldn\'t refresh — ${state.failure?.message ?? 'try again'}',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ));
+          child: AutoRefresh(
+            tag: 'Support',
+            onRefresh: _autoRefresh,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(showBack: canPop),
+                const SizedBox(height: 12),
+                BlocBuilder<TicketListBloc, TicketListState>(
+                  buildWhen: (a, b) => a.filter != b.filter,
+                  builder: (context, list) {
+                    return BlocBuilder<
+                      SupportOverviewCubit,
+                      SupportOverviewState
+                    >(
+                      builder: (context, overview) {
+                        final o = overview.overview;
+                        return TicketFilterBar(
+                          selected: list.filter,
+                          counts:
+                              o == null
+                                  ? const {}
+                                  : {
+                                    TicketStatus.open: o.open,
+                                    TicketStatus.snoozed: o.snoozed,
+                                  },
+                          onChanged:
+                              (status) => _bloc.add(
+                                TicketListRequested(status: status),
+                              ),
+                        );
+                      },
+                    );
                   },
-                  builder: (context, state) => _body(context, state),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Expanded(
+                  child: BlocConsumer<TicketListBloc, TicketListState>(
+                    listenWhen:
+                        (a, b) =>
+                            b.status == TicketListStatus.failure &&
+                            a.status != TicketListStatus.failure &&
+                            b.tickets.isNotEmpty,
+                    listener: (context, state) {
+                      // The list is still there; just say the refresh failed.
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Couldn\'t refresh — ${state.failure?.message ?? 'try again'}',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                    },
+                    builder: (context, state) => _body(context, state),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -278,48 +302,49 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
 
     return switch (kind) {
       FailureKind.offline => StatusView.offline(
-          actionLabel: 'Try again',
-          onAction: retry,
-        ),
+        actionLabel: 'Try again',
+        onAction: retry,
+      ),
       FailureKind.unauthorized => StatusView.failed(
-          title: failure?.needsSetup == true
-              ? 'Richpanel isn\'t connected'
-              : 'Richpanel rejected the API key',
-          detail: failure?.message,
-          actionLabel: 'Try again',
-          onAction: retry,
-        ),
+        title:
+            failure?.needsSetup == true
+                ? 'Richpanel isn\'t connected'
+                : 'Richpanel rejected the API key',
+        detail: failure?.message,
+        actionLabel: 'Try again',
+        onAction: retry,
+      ),
       FailureKind.failed => StatusView.failed(
-          title: 'Couldn\'t load conversations',
-          detail: failure?.message,
-          actionLabel: 'Try again',
-          onAction: retry,
-        ),
+        title: 'Couldn\'t load conversations',
+        detail: failure?.message,
+        actionLabel: 'Try again',
+        onAction: retry,
+      ),
     };
   }
 
   Widget _empty(TicketStatus? filter) {
     return switch (filter) {
       TicketStatus.open => const StatusView.empty(
-          icon: Icons.inbox_outlined,
-          title: 'Inbox zero',
-          detail: 'No open conversations. Every customer has an answer.',
-        ),
+        icon: Icons.inbox_outlined,
+        title: 'Inbox zero',
+        detail: 'No open conversations. Every customer has an answer.',
+      ),
       TicketStatus.snoozed => const StatusView.empty(
-          icon: Icons.snooze_rounded,
-          title: 'Nothing snoozed',
-          detail: 'Snoozed conversations come back here until they wake.',
-        ),
+        icon: Icons.snooze_rounded,
+        title: 'Nothing snoozed',
+        detail: 'Snoozed conversations come back here until they wake.',
+      ),
       TicketStatus.closed => const StatusView.empty(
-          icon: Icons.check_circle_outline_rounded,
-          title: 'No closed conversations',
-          detail: 'Closed conversations will appear here.',
-        ),
+        icon: Icons.check_circle_outline_rounded,
+        title: 'No closed conversations',
+        detail: 'Closed conversations will appear here.',
+      ),
       _ => const StatusView.empty(
-          icon: Icons.support_agent_outlined,
-          title: 'No conversations yet',
-          detail: 'Conversations from every channel will appear here.',
-        ),
+        icon: Icons.support_agent_outlined,
+        title: 'No conversations yet',
+        detail: 'Conversations from every channel will appear here.',
+      ),
     };
   }
 }
@@ -366,10 +391,11 @@ class _Header extends StatelessWidget {
                 BlocBuilder<SupportOverviewCubit, SupportOverviewState>(
                   builder: (context, state) {
                     final o = state.overview;
-                    final text = o == null
-                        ? 'Conversations across every channel'
-                        : '${o.open} open · ${o.snoozed} snoozed · '
-                            '${o.newToday} new today';
+                    final text =
+                        o == null
+                            ? 'Conversations across every channel'
+                            : '${o.open} open · ${o.snoozed} snoozed · '
+                                '${o.newToday} new today';
                     return AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       child: Text(

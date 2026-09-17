@@ -5,6 +5,7 @@ import 'package:woo_management_app/features/support/presentation/pages/support_i
 import 'package:woo_management_app/features/shipping/bloc/shipping_bloc.dart';
 import 'package:woo_management_app/features/shipping/presentation/pages/shipping_dashboard_page.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/widgets/auto_refresh.dart';
 
 import '../../../profile/presentation/pages/profile_page.dart';
 import 'package:woo_management_app/features/notifications/presentation/pages/notifications_screen.dart';
@@ -22,12 +23,16 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
   int _currentIndex = 0;
   bool _badgeCleared = false;
 
+  /// Which tab is on screen, for the tabs themselves: every tab stays alive
+  /// in the IndexedStack, and only the visible one should be refreshing.
+  final ValueNotifier<int> _visibleTab = ValueNotifier<int>(0);
+
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
-    _screens = [
+    final tabs = <Widget>[
       const HomePage(),
       // The Shipping tab gets its own ShippingBloc, deliberately separate from
       // the dashboard's. They answer different questions — the dashboard shows
@@ -44,6 +49,16 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
       const NotificationsScreen(),
       const ProfilePage(),
     ];
+    _screens = [
+      for (var i = 0; i < tabs.length; i++)
+        TabSlot(index: i, current: _visibleTab, child: tabs[i]),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _visibleTab.dispose();
+    super.dispose();
   }
 
   @override
@@ -118,12 +133,14 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
             _badgeCleared = true;
           }
         });
+        _visibleTab.value = index;
 
         // Mark all as read ONLY when leaving the Alerts tab
         if (previousIndex == 3 && index != 3) {
           context.read<NotificationsBloc>().add(MarkAllNotificationsAsRead());
           setState(() {
-            _badgeCleared = false; // Reset badge state for new future notifications
+            _badgeCleared =
+                false; // Reset badge state for new future notifications
           });
         }
       },
@@ -139,19 +156,20 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
                 duration: const Duration(milliseconds: 300),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary.withOpacity(0.2) : Colors.transparent,
+                  color:
+                      isSelected
+                          ? AppColors.primary.withOpacity(0.2)
+                          : Colors.transparent,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 24,
-                ),
+                child: Icon(icon, color: color, size: 24),
               ),
               if (isNotification)
                 BlocBuilder<NotificationsBloc, NotificationsState>(
                   builder: (context, state) {
-                    if (state is NotificationsLoaded && state.unreadCount > 0 && !_badgeCleared) {
+                    if (state is NotificationsLoaded &&
+                        state.unreadCount > 0 &&
+                        !_badgeCleared) {
                       return Positioned(
                         top: 4,
                         right: 4,

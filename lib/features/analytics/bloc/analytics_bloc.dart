@@ -55,55 +55,77 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
   // ── Fetch Global Dashboard Data ───────────────────────────────────────────
   Future<void> _onFetchAnalytics(
-      FetchAnalytics event, Emitter<AnalyticsState> emit) async {
+    FetchAnalytics event,
+    Emitter<AnalyticsState> emit,
+  ) async {
     // Make sure the store's timezone offset is loaded before we build any
     // "today/this week" date window — otherwise we'd query the device's day.
     await StoreTime.ensureLoaded();
     final now = DateTime.now();
 
-    if (_tabDataCache[event.tabIndex] != null &&
-        now
-                .difference(_tabDataCache[event.tabIndex]!.lastUpdated)
-                .inMinutes <
+    if (!event.force &&
+        _tabDataCache[event.tabIndex] != null &&
+        now.difference(_tabDataCache[event.tabIndex]!.lastUpdated).inMinutes <
             5 &&
         _sharedCacheValid) {
-      AppLog.cache('Analytics',
-          'tab ${event.tabIndex} → serving in-memory cache (instant)');
+      AppLog.cache(
+        'Analytics',
+        'tab ${event.tabIndex} → serving in-memory cache (instant)',
+      );
       final cached = _tabDataCache[event.tabIndex]!;
-      emit(AnalyticsLoaded(
-        cached.totalOrders,
-        revenue: _allTimeRevenueCache!,
-        netSales: cached.netSales,
-        percentageChange: cached.percentageChange,
-        chartData: cached.chartData,
-        products: cached.products,
-        orders: cached.orders,
-        allOrders: _ordersCache!,
-        totalOrderCount: _ordersTotalCache!,
-        thisMonthOrderCount: _thisMonthOrdersCache!,
-        totalProductCount: _totalProductCountCache!,
-        itemsSoldToday: _itemsSoldTodayCache!,
-        tabIndex: event.tabIndex,
-        tabDataCache: Map.from(_tabDataCache),
-        isRevenueLoading: true,
-      ));
+      emit(
+        _carryReport(
+          AnalyticsLoaded(
+            cached.totalOrders,
+            todayHourlySpots: _todayHourlyCache,
+            revenue: _allTimeRevenueCache!,
+            netSales: cached.netSales,
+            percentageChange: cached.percentageChange,
+            chartData: cached.chartData,
+            products: cached.products,
+            orders: cached.orders,
+            allOrders: _ordersCache!,
+            totalOrderCount: _ordersTotalCache!,
+            thisMonthOrderCount: _thisMonthOrdersCache!,
+            totalProductCount: _totalProductCountCache!,
+            itemsSoldToday: _itemsSoldTodayCache!,
+            tabIndex: event.tabIndex,
+            tabDataCache: Map.from(_tabDataCache),
+            isRevenueLoading: event.withReport,
+          ),
+        ),
+      );
       // Trigger revenue fetch after cache hit
-      add(FetchRevenueReport(event.initialWindow));
+      if (event.withReport) add(FetchRevenueReport(event.initialWindow));
       return;
     }
 
     if (_isFetching) {
-      AppLog.cache('Analytics',
-          'tab ${event.tabIndex} → fetch already in flight, skipping duplicate');
+      AppLog.cache(
+        'Analytics',
+        'tab ${event.tabIndex} → fetch already in flight, skipping duplicate',
+      );
       return;
     }
     _isFetching = true;
 
-    emit(AnalyticsLoading(tabIndex: event.tabIndex));
+    // A silent refresh keeps the figures on screen; only a first load, or a
+    // refresh with nothing to show, gets the shimmer.
+    if (!(event.silent && state is AnalyticsLoaded)) {
+      emit(AnalyticsLoading(tabIndex: event.tabIndex));
+    }
+
+    // Two cadences of data. The all-time totals and the product count move
+    // slowly and stay on the five-minute cache; today's figures are what a
+    // forced refresh is for.
+    final refreshShared = !_sharedCacheValid;
+    final refreshToday = refreshShared || event.force;
 
     final sw = Stopwatch()..start();
-    AppLog.net('Analytics',
-        'tab ${event.tabIndex} → background refresh START (fetching from network)');
+    AppLog.net(
+      'Analytics',
+      'tab ${event.tabIndex} → background refresh START (fetching from network)',
+    );
 
     try {
       // Date windows are built from the store's wall-clock time so "today"
@@ -132,7 +154,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         ),
         repository.getOrders(page: 1, perPage: perPage),
         repository.getProducts(page: 1, perPage: perPage),
-        if (_sharedCacheValid)
+        if (!refreshShared)
           Future.value(<String, dynamic>{})
         else
           repository.getRevenueStats(
@@ -141,7 +163,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
             interval: 'year',
           ),
         Future<dynamic>.value(0), // Placeholder to maintain indexes
-        if (_sharedCacheValid)
+        if (!refreshToday)
           Future.value(<String, dynamic>{})
         else
           repository.getRevenueStats(
@@ -152,7 +174,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
             interval: 'hour',
             perPage: 100,
           ),
-        if (_sharedCacheValid)
+        if (!refreshShared)
           Future<dynamic>.value(0)
         else
           repository.getProductsTotalCount(),
@@ -162,20 +184,35 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       _ordersCache = results[1] as List<dynamic>;
       final products = results[2] as List<dynamic>;
 
-      if (!_sharedCacheValid) {
+      if (refreshShared) {
         final allTimeStats = results[3] as Map<String, dynamic>;
-        final allTimeTotals = allTimeStats['totals'] as Map<String, dynamic>? ?? {};
-        
-        _allTimeRevenueCache = double.tryParse(allTimeTotals['net_revenue']?.toString() ?? '0') ?? 0.0;
-        _ordersTotalCache = int.tryParse(allTimeTotals['orders_count']?.toString() ?? '0') ?? 0;
-        
+        final allTimeTotals =
+            allTimeStats['totals'] as Map<String, dynamic>? ?? {};
+
+        _allTimeRevenueCache =
+            double.tryParse(allTimeTotals['net_revenue']?.toString() ?? '0') ??
+            0.0;
+        _ordersTotalCache =
+            int.tryParse(allTimeTotals['orders_count']?.toString() ?? '0') ?? 0;
+        _totalProductCountCache = results[6] as int;
+        _sharedCacheUpdated = now;
+      }
+
+      if (refreshToday) {
         // results[5] is the store-local "today" window, so both the order
         // count and items-sold count below are for today in the store's
         // timezone (not the device's).
         final thisMonthStats = results[5] as Map<String, dynamic>;
-        final thisMonthTotals = thisMonthStats['totals'] as Map<String, dynamic>? ?? {};
-        _thisMonthOrdersCache = int.tryParse(thisMonthTotals['orders_count']?.toString() ?? '0') ?? 0;
-        _itemsSoldTodayCache = int.tryParse(thisMonthTotals['num_items_sold']?.toString() ?? '0') ?? 0;
+        final thisMonthTotals =
+            thisMonthStats['totals'] as Map<String, dynamic>? ?? {};
+        _thisMonthOrdersCache =
+            int.tryParse(thisMonthTotals['orders_count']?.toString() ?? '0') ??
+            0;
+        _itemsSoldTodayCache =
+            int.tryParse(
+              thisMonthTotals['num_items_sold']?.toString() ?? '0',
+            ) ??
+            0;
 
         // Same 8 x 3h buckets the charts use, so the sparkline and the revenue
         // screen tell the same story about the day.
@@ -188,74 +225,111 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           todayBuckets[(d.hour ~/ 3).clamp(0, 7)] += _revenueOf(iv);
         }
         _todayHourlyCache = _spots(todayBuckets);
-
-        _totalProductCountCache = results[6] as int;
-        _sharedCacheUpdated = now;
       }
 
-      final filteredOrders = _ordersCache!.where((o) {
-        final date = DateTime.tryParse(o['date_created'] ?? '') ?? storeNow;
-        return date.isAfter(start);
-      }).toList();
+      final filteredOrders =
+          _ordersCache!.where((o) {
+            final date = DateTime.tryParse(o['date_created'] ?? '') ?? storeNow;
+            return date.isAfter(start);
+          }).toList();
 
-      final tabTotals = tabRevenueStats['totals'] as Map<String, dynamic>? ?? {};
-      final double netSales = double.tryParse(tabTotals['net_revenue']?.toString() ?? '0') ?? 0.0;
+      final tabTotals =
+          tabRevenueStats['totals'] as Map<String, dynamic>? ?? {};
+      final double netSales =
+          double.tryParse(tabTotals['net_revenue']?.toString() ?? '0') ?? 0.0;
 
-      AppLog.ok('Analytics',
-          'tab ${event.tabIndex} → refresh DONE in ${sw.elapsedMilliseconds}ms '
-          '(revenue:\$${_allTimeRevenueCache?.toStringAsFixed(0)}, '
-          'itemsSoldToday:$_itemsSoldTodayCache, orders:$_ordersTotalCache)');
+      AppLog.ok(
+        'Analytics',
+        'tab ${event.tabIndex} → refresh DONE in ${sw.elapsedMilliseconds}ms '
+            '(revenue:\$${_allTimeRevenueCache?.toStringAsFixed(0)}, '
+            'itemsSoldToday:$_itemsSoldTodayCache, orders:$_ordersTotalCache)',
+      );
 
-      emit(AnalyticsLoaded(
-        0,
-        todayHourlySpots: _todayHourlyCache,
-        revenue: _allTimeRevenueCache!,
-        netSales: netSales,
-        percentageChange: 0,
-        chartData: const [],
-        products: products,
-        orders: filteredOrders,
-        allOrders: _ordersCache!,
-        totalOrderCount: _ordersTotalCache!,
-        thisMonthOrderCount: _thisMonthOrdersCache!,
-        totalProductCount: _totalProductCountCache!,
-        itemsSoldToday: _itemsSoldTodayCache!,
-        tabIndex: event.tabIndex,
-        tabDataCache: Map.from(_tabDataCache),
-        // Mark revenue as loading — bloc will trigger fetch next
-        isRevenueLoading: true,
-      ));
+      emit(
+        _carryReport(
+          AnalyticsLoaded(
+            0,
+            todayHourlySpots: _todayHourlyCache,
+            revenue: _allTimeRevenueCache!,
+            netSales: netSales,
+            percentageChange: 0,
+            chartData: const [],
+            products: products,
+            orders: filteredOrders,
+            allOrders: _ordersCache!,
+            totalOrderCount: _ordersTotalCache!,
+            thisMonthOrderCount: _thisMonthOrdersCache!,
+            totalProductCount: _totalProductCountCache!,
+            itemsSoldToday: _itemsSoldTodayCache!,
+            tabIndex: event.tabIndex,
+            tabDataCache: Map.from(_tabDataCache),
+            // Mark revenue as loading — bloc will trigger fetch next
+            isRevenueLoading: event.withReport,
+          ),
+        ),
+      );
 
       // Trigger revenue fetch automatically after initial load
       // so there is no race condition from initState
-      add(FetchRevenueReport(event.initialWindow));
+      if (event.withReport) add(FetchRevenueReport(event.initialWindow));
     } catch (e) {
-      AppLog.error('Analytics',
-          'tab ${event.tabIndex} → refresh FAILED in ${sw.elapsedMilliseconds}ms: $e');
-      emit(AnalyticsError('Failed to fetch analytics.',
-          tabIndex: event.tabIndex));
+      AppLog.error(
+        'Analytics',
+        'tab ${event.tabIndex} → refresh FAILED in ${sw.elapsedMilliseconds}ms: $e',
+      );
+      emit(
+        AnalyticsError('Failed to fetch analytics.', tabIndex: event.tabIndex),
+      );
     } finally {
       _isFetching = false;
     }
   }
 
+  /// A fresh base-data state built from scratch would drop the chart report
+  /// the Revenue or Orders screen is showing. A dashboard refresh mustn't do
+  /// that to a screen underneath it, so the report fields ride along.
+  AnalyticsLoaded _carryReport(AnalyticsLoaded fresh) {
+    final previous = state;
+    if (previous is! AnalyticsLoaded) return fresh;
+    return fresh.copyWith(
+      isRevenueLoading: fresh.isRevenueLoading || previous.isRevenueLoading,
+      selectedWindow: Nullable<DateWindow?>(previous.selectedWindow),
+      revenueReport: Nullable<SalesReportModel?>(previous.revenueReport),
+      reportChartSpots: Nullable<List<FlSpot>?>(previous.reportChartSpots),
+      reportOrderSpots: Nullable<List<FlSpot>?>(previous.reportOrderSpots),
+      reportXLabels: Nullable<List<String>?>(previous.reportXLabels),
+      reportComparisonSpots: Nullable<List<FlSpot>?>(
+        previous.reportComparisonSpots,
+      ),
+      reportComparisonOrderSpots: Nullable<List<FlSpot>?>(
+        previous.reportComparisonOrderSpots,
+      ),
+    );
+  }
+
   // ── Fetch Specific Revenue Report ─────────────────────────────────────────
   Future<void> _onFetchRevenueReport(
-      FetchRevenueReport event, Emitter<AnalyticsState> emit) async {
+    FetchRevenueReport event,
+    Emitter<AnalyticsState> emit,
+  ) async {
     final currentState = state;
 
     if (currentState is! AnalyticsLoaded) return;
 
-    emit(currentState.copyWith(
-      isRevenueLoading: true,
-      selectedWindow: Nullable<DateWindow?>(event.window),
-      revenueReport: const Nullable<SalesReportModel?>(null),
-      reportChartSpots: const Nullable<List<FlSpot>?>(null),
-      reportOrderSpots: const Nullable<List<FlSpot>?>(null),
-      reportXLabels: const Nullable<List<String>?>(null),
-      reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
-      reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
-    ));
+    if (!event.silent) {
+      emit(
+        currentState.copyWith(
+          isRevenueLoading: true,
+          selectedWindow: Nullable<DateWindow?>(event.window),
+          revenueReport: const Nullable<SalesReportModel?>(null),
+          reportChartSpots: const Nullable<List<FlSpot>?>(null),
+          reportOrderSpots: const Nullable<List<FlSpot>?>(null),
+          reportXLabels: const Nullable<List<String>?>(null),
+          reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
+          reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
+        ),
+      );
+    }
 
     try {
       await StoreTime.ensureLoaded();
@@ -279,34 +353,52 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       final intervals = reportMap['intervals'] as List<dynamic>? ?? const [];
       // Fixed time buckets (same approach as the product-performance chart) so
       // today/this-week/this-month always render the full detailed range.
-      final (spots, orderSpots, labels) =
-          _buildChart(event.window, intervals, now);
+      final (spots, orderSpots, labels) = _buildChart(
+        event.window,
+        intervals,
+        now,
+      );
 
-      final (comparisonSpots, comparisonOrderSpots) =
-          await _fetchComparison(event.window, interval, now, tz);
+      final (comparisonSpots, comparisonOrderSpots) = await _fetchComparison(
+        event.window,
+        interval,
+        now,
+        tz,
+      );
 
-      emit(currentState.copyWith(
-        isRevenueLoading: false,
-        revenueReport: Nullable<SalesReportModel?>(combinedReport),
-        reportChartSpots: Nullable<List<FlSpot>?>(spots),
-        reportOrderSpots: Nullable<List<FlSpot>?>(orderSpots),
-        reportXLabels: Nullable<List<String>?>(labels),
-        reportComparisonSpots: Nullable<List<FlSpot>?>(comparisonSpots),
-        reportComparisonOrderSpots:
-            Nullable<List<FlSpot>?>(comparisonOrderSpots),
-        selectedWindow: Nullable<DateWindow?>(event.window),
-      ));
+      // Build on whatever is current now, not on the state captured before
+      // the awaits: a background base-data refresh may have landed meanwhile.
+      final base =
+          state is AnalyticsLoaded ? state as AnalyticsLoaded : currentState;
+      emit(
+        base.copyWith(
+          isRevenueLoading: false,
+          revenueReport: Nullable<SalesReportModel?>(combinedReport),
+          reportChartSpots: Nullable<List<FlSpot>?>(spots),
+          reportOrderSpots: Nullable<List<FlSpot>?>(orderSpots),
+          reportXLabels: Nullable<List<String>?>(labels),
+          reportComparisonSpots: Nullable<List<FlSpot>?>(comparisonSpots),
+          reportComparisonOrderSpots: Nullable<List<FlSpot>?>(
+            comparisonOrderSpots,
+          ),
+          selectedWindow: Nullable<DateWindow?>(event.window),
+        ),
+      );
     } catch (_) {
+      // A silent refresh that fails keeps the chart it was replacing.
+      if (event.silent) return;
       // On error, stop spinner and show empty — don't crash to full error screen
-      emit(currentState.copyWith(
-        isRevenueLoading: false,
-        revenueReport: const Nullable<SalesReportModel?>(null),
-        reportChartSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
-        reportOrderSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
-        reportXLabels: Nullable<List<String>?>(<String>[]),
-        reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
-        reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
-      ));
+      emit(
+        currentState.copyWith(
+          isRevenueLoading: false,
+          revenueReport: const Nullable<SalesReportModel?>(null),
+          reportChartSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
+          reportOrderSpots: Nullable<List<FlSpot>?>(<FlSpot>[]),
+          reportXLabels: Nullable<List<String>?>(<String>[]),
+          reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
+          reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
+        ),
+      );
     }
   }
 
@@ -344,13 +436,17 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       // bounds, so those must use the previous window or every point clamps
       // into the first bucket and draws as a flat line at the left edge.
       final preset = window.preset;
-      final spanDriven = preset == null ||
+      final spanDriven =
+          preset == null ||
           preset == DatePreset.lastWeek ||
           preset == DatePreset.lastMonth ||
           preset == DatePreset.lastYear;
 
-      final (revenue, orders, _) =
-          _buildChart(spanDriven ? previous : window, intervals, now);
+      final (revenue, orders, _) = _buildChart(
+        spanDriven ? previous : window,
+        intervals,
+        now,
+      );
       return (revenue, orders);
     } catch (e) {
       AppLog.error('Analytics', 'comparison series failed: $e');
@@ -399,7 +495,8 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
 
   double _ordersOf(dynamic interval) {
     final sub = (interval as Map)['subtotals'] as Map? ?? const {};
-    return (int.tryParse(sub['orders_count']?.toString() ?? '0') ?? 0).toDouble();
+    return (int.tryParse(sub['orders_count']?.toString() ?? '0') ?? 0)
+        .toDouble();
   }
 
   DateTime? _intervalDate(dynamic interval) {
@@ -411,7 +508,10 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   /// Builds revenue spots, order spots, and shared x-axis labels using fixed
   /// buckets so each period renders its full range even when data is sparse.
   (List<FlSpot>, List<FlSpot>, List<String>) _buildChart(
-      DateWindow window, List<dynamic> intervals, DateTime now) {
+    DateWindow window,
+    List<dynamic> intervals,
+    DateTime now,
+  ) {
     switch (window.preset) {
       // A range the user picked can be any length, so its buckets are derived
       // from the span instead of laid out by hand like the presets below.
@@ -509,8 +609,18 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           _spots(rev),
           _spots(ord),
           const [
-            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
           ],
         );
 
@@ -528,16 +638,18 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         if (years.isEmpty) {
           return (const <FlSpot>[], const <FlSpot>[], const <String>[]);
         }
-        final revSpots = years
-            .asMap()
-            .entries
-            .map((e) => FlSpot(e.key.toDouble(), revByYear[e.value] ?? 0))
-            .toList();
-        final ordSpots = years
-            .asMap()
-            .entries
-            .map((e) => FlSpot(e.key.toDouble(), ordByYear[e.value] ?? 0))
-            .toList();
+        final revSpots =
+            years
+                .asMap()
+                .entries
+                .map((e) => FlSpot(e.key.toDouble(), revByYear[e.value] ?? 0))
+                .toList();
+        final ordSpots =
+            years
+                .asMap()
+                .entries
+                .map((e) => FlSpot(e.key.toDouble(), ordByYear[e.value] ?? 0))
+                .toList();
         final labels = years.map((y) => y.toString()).toList();
         // fl_chart needs maxX > minX — pad a single-point series.
         if (revSpots.length == 1) {
@@ -549,9 +661,10 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     }
   }
 
-  List<FlSpot> _spots(List<double> buckets) => buckets
-      .asMap()
-      .entries
-      .map((e) => FlSpot(e.key.toDouble(), e.value))
-      .toList();
+  List<FlSpot> _spots(List<double> buckets) =>
+      buckets
+          .asMap()
+          .entries
+          .map((e) => FlSpot(e.key.toDouble(), e.value))
+          .toList();
 }
