@@ -47,18 +47,19 @@ class _RevenueProductsCardState extends State<RevenueProductsCard> {
                   selectedTabIndex = index;
                 });
                 // Dispatch analytics event with the new tab index
-                context.read<AnalyticsBloc>().add(FetchAnalytics( index));
+                context.read<AnalyticsBloc>().add(FetchAnalytics(index));
               },
             ),
             Gap(24),
             BlocBuilder<AnalyticsBloc, AnalyticsState>(
               builder: (context, state) {
-                if (state is AnalyticsLoading && state.tabIndex == selectedTabIndex) {
+                if (state is AnalyticsLoading &&
+                    state.tabIndex == selectedTabIndex) {
                   return Center(child: CustomLoadingWidget(text: 'Loading...'));
                 } else if (state is AnalyticsLoaded) {
                   // Check if we have data for the current tab
                   final currentTabData = state.tabDataCache[selectedTabIndex];
-                  
+
                   if (currentTabData != null) {
                     final now = DateTime.now();
                     DateTime start, prevStart, prevEnd;
@@ -80,23 +81,23 @@ class _RevenueProductsCardState extends State<RevenueProductsCard> {
                     }
                     // Current period products
                     final filteredProducts =
-                        List<Map<String, dynamic>>.from(currentTabData.products).where((
-                          p,
-                        ) {
+                        List<Map<String, dynamic>>.from(
+                          currentTabData.products,
+                        ).where((p) {
                           final dateStr = p['date_created'] ?? '';
                           final date = DateTime.tryParse(dateStr);
                           if (date == null) return false;
                           return date.isAfter(start);
                         }).toList();
                     filteredProducts.sort(
-                      (a, b) =>
-                          (int.tryParse(b['total_sales']?.toString() ?? '0') ?? 0)
-                              .compareTo(
-                                int.tryParse(
-                                      a['total_sales']?.toString() ?? '0',
-                                    ) ??
-                                    0,
-                              ),
+                      (a, b) => (int.tryParse(
+                                b['total_sales']?.toString() ?? '0',
+                              ) ??
+                              0)
+                          .compareTo(
+                            int.tryParse(a['total_sales']?.toString() ?? '0') ??
+                                0,
+                          ),
                     );
                     final topProducts =
                         filteredProducts
@@ -125,9 +126,9 @@ class _RevenueProductsCardState extends State<RevenueProductsCard> {
                     );
                     // Previous period products
                     final prevProducts =
-                        List<Map<String, dynamic>>.from(currentTabData.products).where((
-                          p,
-                        ) {
+                        List<Map<String, dynamic>>.from(
+                          currentTabData.products,
+                        ).where((p) {
                           final dateStr = p['date_created'] ?? '';
                           final date = DateTime.tryParse(dateStr);
                           if (date == null) return false;
@@ -205,12 +206,15 @@ class _RevenueProductsCardState extends State<RevenueProductsCard> {
                     );
                   } else {
                     // No data for current tab, show loading
-                    return Center(child: CustomLoadingWidget(text: 'Loading...'));
+                    return Center(
+                      child: CustomLoadingWidget(text: 'Loading...'),
+                    );
                   }
-                } else if (state is AnalyticsError && state.tabIndex == selectedTabIndex) {
+                } else if (state is AnalyticsError &&
+                    state.tabIndex == selectedTabIndex) {
                   return Center(child: Text(state.message));
                 }
-                
+
                 // For other states or when data is not available, show empty state
                 return _buildEmptyOrPreviousState();
               },
@@ -260,10 +264,7 @@ class _RevenueProductsCardState extends State<RevenueProductsCard> {
         _itemSoldWidget(0, 0.0),
         Gap(35),
         Container(
-          constraints: const BoxConstraints(
-            maxHeight: 300,
-            minHeight: 100,
-          ),
+          constraints: const BoxConstraints(maxHeight: 300, minHeight: 100),
           child: const Center(
             child: Text(
               'No products data available',

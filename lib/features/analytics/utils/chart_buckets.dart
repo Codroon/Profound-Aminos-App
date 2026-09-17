@@ -81,8 +81,7 @@ List<DateTime> chartBucketStarts(DateWindow window, DateTime fallbackEnd) {
   // Up to a few years: whole months, grouped the same way.
   if (span.inDays <= 1100) {
     final first = DateTime(start.year, start.month);
-    final months =
-        (end.year - first.year) * 12 + (end.month - first.month) + 1;
+    final months = (end.year - first.year) * 12 + (end.month - first.month) + 1;
     final step = (months / maxBuckets).ceil();
     final starts = <DateTime>[];
     for (var m = 0; m < months; m += step) {
@@ -137,15 +136,12 @@ List<DateTime> chartBucketStarts(DateWindow window, DateTime fallbackEnd) {
     orders[index] += ordersOf(interval);
   }
 
-  return (
-    _spots(revenue),
-    _spots(orders),
-    starts.map(format.format).toList(),
-  );
+  return (_spots(revenue), _spots(orders), starts.map(format.format).toList());
 }
 
-List<FlSpot> _spots(List<double> buckets) => buckets
-    .asMap()
-    .entries
-    .map((e) => FlSpot(e.key.toDouble(), e.value))
-    .toList();
+List<FlSpot> _spots(List<double> buckets) =>
+    buckets
+        .asMap()
+        .entries
+        .map((e) => FlSpot(e.key.toDouble(), e.value))
+        .toList();

@@ -48,7 +48,8 @@ class SalesOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color effectivePercentageChangeBgColor = percentageChangeBackgroundColor ?? AppColors.chartRed;
+    Color effectivePercentageChangeBgColor =
+        percentageChangeBackgroundColor ?? AppColors.chartRed;
     // You could add logic here to change color based on positive/negative change
     // For now, based on image, it's red.
     // if (percentageChange > 0) {
@@ -99,9 +100,13 @@ class SalesOverviewCard extends StatelessWidget {
                       borderData: FlBorderData(show: false), // Hide border
                       lineBarsData: [
                         LineChartBarData(
-                          spots: chartData.isNotEmpty 
-                              ? chartData 
-                              : [const FlSpot(0, 0), const FlSpot(1, 0)], // Show flat line when no data
+                          spots:
+                              chartData.isNotEmpty
+                                  ? chartData
+                                  : [
+                                    const FlSpot(0, 0),
+                                    const FlSpot(1, 0),
+                                  ], // Show flat line when no data
                           isCurved: false,
                           barWidth: 3,
                           color: chartLineColor ?? AppColors.chartRed,
@@ -112,8 +117,10 @@ class SalesOverviewCard extends StatelessWidget {
                             show: true,
                             gradient: LinearGradient(
                               colors: [
-                                (chartAreaColor ?? AppColors.chartRed).withOpacity(0.5),
-                                (chartAreaColor ?? AppColors.chartRed).withOpacity(0.1),
+                                (chartAreaColor ?? AppColors.chartRed)
+                                    .withOpacity(0.5),
+                                (chartAreaColor ?? AppColors.chartRed)
+                                    .withOpacity(0.1),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -122,15 +129,23 @@ class SalesOverviewCard extends StatelessWidget {
                         ),
                       ],
                       minX: 0,
-                      maxX: chartData.length <= 1 
-                          ? 1.0 
-                          : chartData.length.toDouble() - 1,
-                      minY: chartData.isNotEmpty 
-                          ? chartData.map((e) => e.y).reduce((a, b) => a < b ? a : b) 
-                          : 0, // Dynamic min Y
-                      maxY: chartData.isNotEmpty 
-                          ? chartData.map((e) => e.y).reduce((a, b) => a > b ? a : b) * 1.1 
-                          : 1, // Dynamic max Y with some buffer
+                      maxX:
+                          chartData.length <= 1
+                              ? 1.0
+                              : chartData.length.toDouble() - 1,
+                      minY:
+                          chartData.isNotEmpty
+                              ? chartData
+                                  .map((e) => e.y)
+                                  .reduce((a, b) => a < b ? a : b)
+                              : 0, // Dynamic min Y
+                      maxY:
+                          chartData.isNotEmpty
+                              ? chartData
+                                      .map((e) => e.y)
+                                      .reduce((a, b) => a > b ? a : b) *
+                                  1.1
+                              : 1, // Dynamic max Y with some buffer
                     ),
                   ),
                 ),

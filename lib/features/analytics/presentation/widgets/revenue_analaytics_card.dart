@@ -28,7 +28,7 @@ class _RevenueAnalyticsCardState extends State<RevenueAnalyticsCard> {
   void initState() {
     super.initState();
     // Load initial analytics data for the default tab (Today)
-    context.read<AnalyticsBloc>().add(FetchAnalytics( selectedTabIndex));
+    context.read<AnalyticsBloc>().add(FetchAnalytics(selectedTabIndex));
   }
 
   @override
@@ -51,7 +51,7 @@ class _RevenueAnalyticsCardState extends State<RevenueAnalyticsCard> {
                   selectedTabIndex = index;
                 });
                 // Dispatch analytics event with the new tab index
-                context.read<AnalyticsBloc>().add(FetchAnalytics( index));
+                context.read<AnalyticsBloc>().add(FetchAnalytics(index));
               },
             ),
             Gap(24),
@@ -60,31 +60,39 @@ class _RevenueAnalyticsCardState extends State<RevenueAnalyticsCard> {
                 if (state is AnalyticsLoading) {
                   // Only show loading if it's for the current selected tab
                   if (state.tabIndex == selectedTabIndex) {
-                    return Center(child: CustomLoadingWidget(text: 'Loading...'));
+                    return Center(
+                      child: CustomLoadingWidget(text: 'Loading...'),
+                    );
                   } else {
                     // Show previous data or empty state while other tab is loading
                     return _buildEmptyOrPreviousState();
                   }
                 } else if (state is AnalyticsLoaded) {
                   // Check if we have data for the current tab (either current or cached)
-                  final currentTabData = state.tabIndex == selectedTabIndex 
-                      ? state 
-                      : state.tabDataCache[selectedTabIndex];
-                      
+                  final currentTabData =
+                      state.tabIndex == selectedTabIndex
+                          ? state
+                          : state.tabDataCache[selectedTabIndex];
+
                   if (currentTabData != null) {
-                    final revenue = currentTabData is AnalyticsLoaded 
-                        ? currentTabData.revenue 
-                        : (currentTabData as AnalyticsTabData).revenue;
-                    final netSales = currentTabData is AnalyticsLoaded 
-                        ? currentTabData.netSales 
-                        : (currentTabData as AnalyticsTabData).netSales;
-                    final percentageChange = currentTabData is AnalyticsLoaded 
-                        ? currentTabData.percentageChange 
-                        : (currentTabData as AnalyticsTabData).percentageChange;
-                    final chartData = currentTabData is AnalyticsLoaded 
-                        ? currentTabData.chartData 
-                        : (currentTabData as AnalyticsTabData).chartData;
-                        
+                    final revenue =
+                        currentTabData is AnalyticsLoaded
+                            ? currentTabData.revenue
+                            : (currentTabData as AnalyticsTabData).revenue;
+                    final netSales =
+                        currentTabData is AnalyticsLoaded
+                            ? currentTabData.netSales
+                            : (currentTabData as AnalyticsTabData).netSales;
+                    final percentageChange =
+                        currentTabData is AnalyticsLoaded
+                            ? currentTabData.percentageChange
+                            : (currentTabData as AnalyticsTabData)
+                                .percentageChange;
+                    final chartData =
+                        currentTabData is AnalyticsLoaded
+                            ? currentTabData.chartData
+                            : (currentTabData as AnalyticsTabData).chartData;
+
                     return Row(
                       children: [
                         Expanded(
@@ -118,7 +126,9 @@ class _RevenueAnalyticsCardState extends State<RevenueAnalyticsCard> {
                     );
                   } else {
                     // No data for current tab, show loading
-                    return Center(child: CustomLoadingWidget(text: 'Loading...'));
+                    return Center(
+                      child: CustomLoadingWidget(text: 'Loading...'),
+                    );
                   }
                 } else if (state is AnalyticsError) {
                   return Center(child: Text(state.message));
@@ -158,9 +168,7 @@ class _RevenueAnalyticsCardState extends State<RevenueAnalyticsCard> {
               chartData: const [],
               chartLineColor: const Color(0xff5D2DE6),
               chartAreaColor: const Color(0xff5D2DE6),
-              percentageChangeBackgroundColor: const Color(
-                0xff5D2DE6,
-              ),
+              percentageChangeBackgroundColor: const Color(0xff5D2DE6),
             ),
           ),
         ),

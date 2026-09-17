@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../models/revenue_metrics.dart';
 import '../models/sales_report_model.dart';
 import '../../../core/domain/date_window.dart';
 import '../utils/nullable.dart'; // adjust path to wherever you put nullable.dart
@@ -51,6 +52,11 @@ class AnalyticsLoaded extends AnalyticsState {
   final List<FlSpot>? reportComparisonSpots;
   final List<FlSpot>? reportComparisonOrderSpots;
 
+  /// The figures under the revenue chart: breakdown, KPIs against the
+  /// previous window, customer split and top products. Null while loading
+  /// or when the report failed.
+  final RevenueMetrics? reportMetrics;
+
   /// Today's revenue in three-hour buckets, for the dashboard's sparkline.
   ///
   /// Separate from [reportChartSpots] on purpose: that one belongs to whichever
@@ -84,6 +90,7 @@ class AnalyticsLoaded extends AnalyticsState {
     this.reportXLabels,
     this.reportComparisonSpots,
     this.reportComparisonOrderSpots,
+    this.reportMetrics,
     this.todayHourlySpots,
     this.selectedWindow,
     this.isRevenueLoading = false,
@@ -111,6 +118,7 @@ class AnalyticsLoaded extends AnalyticsState {
     Nullable<List<String>?>? reportXLabels,
     Nullable<List<FlSpot>?>? reportComparisonSpots,
     Nullable<List<FlSpot>?>? reportComparisonOrderSpots,
+    Nullable<RevenueMetrics?>? reportMetrics,
     Nullable<List<FlSpot>?>? todayHourlySpots,
     Nullable<DateWindow?>? selectedWindow,
     bool? isRevenueLoading,
@@ -142,15 +150,20 @@ class AnalyticsLoaded extends AnalyticsState {
               : this.reportOrderSpots,
       reportXLabels:
           reportXLabels != null ? reportXLabels.value : this.reportXLabels,
-      reportComparisonSpots: reportComparisonSpots != null
-          ? reportComparisonSpots.value
-          : this.reportComparisonSpots,
-      reportComparisonOrderSpots: reportComparisonOrderSpots != null
-          ? reportComparisonOrderSpots.value
-          : this.reportComparisonOrderSpots,
-      todayHourlySpots: todayHourlySpots != null
-          ? todayHourlySpots.value
-          : this.todayHourlySpots,
+      reportComparisonSpots:
+          reportComparisonSpots != null
+              ? reportComparisonSpots.value
+              : this.reportComparisonSpots,
+      reportComparisonOrderSpots:
+          reportComparisonOrderSpots != null
+              ? reportComparisonOrderSpots.value
+              : this.reportComparisonOrderSpots,
+      reportMetrics:
+          reportMetrics != null ? reportMetrics.value : this.reportMetrics,
+      todayHourlySpots:
+          todayHourlySpots != null
+              ? todayHourlySpots.value
+              : this.todayHourlySpots,
       selectedWindow:
           selectedWindow != null ? selectedWindow.value : this.selectedWindow,
       isRevenueLoading: isRevenueLoading ?? this.isRevenueLoading,
@@ -179,6 +192,7 @@ class AnalyticsLoaded extends AnalyticsState {
     reportXLabels,
     reportComparisonSpots,
     reportComparisonOrderSpots,
+    reportMetrics,
     todayHourlySpots,
     selectedWindow,
     isRevenueLoading,

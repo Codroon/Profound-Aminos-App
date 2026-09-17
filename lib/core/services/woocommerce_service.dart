@@ -36,6 +36,7 @@ class WooCommerceService {
     }
     return dio;
   }
+
   String _baseUrl = '';
   String _consumerKey = '';
   String _consumerSecret = '';
@@ -86,16 +87,22 @@ class WooCommerceService {
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.sendTimeout) {
-        AppLog.timeout('WooCommerce',
-            '$label → TIMEOUT after ${sw.elapsedMilliseconds}ms');
+        AppLog.timeout(
+          'WooCommerce',
+          '$label → TIMEOUT after ${sw.elapsedMilliseconds}ms',
+        );
       } else {
-        AppLog.error('WooCommerce',
-            '$label → FAILED in ${sw.elapsedMilliseconds}ms: ${e.message}');
+        AppLog.error(
+          'WooCommerce',
+          '$label → FAILED in ${sw.elapsedMilliseconds}ms: ${e.message}',
+        );
       }
       rethrow;
     } catch (e) {
       AppLog.error(
-          'WooCommerce', '$label → FAILED in ${sw.elapsedMilliseconds}ms: $e');
+        'WooCommerce',
+        '$label → FAILED in ${sw.elapsedMilliseconds}ms: $e',
+      );
       rethrow;
     }
   }
@@ -133,8 +140,10 @@ class WooCommerceService {
     } catch (e) {
       // Public root may be locked down by a security plugin — fall through to
       // deriving the offset from an order below.
-      AppLog.cache('WooCommerce',
-          'fetchStoreGmtOffset(/wp-json) failed ($e) → deriving from an order');
+      AppLog.cache(
+        'WooCommerce',
+        'fetchStoreGmtOffset(/wp-json) failed ($e) → deriving from an order',
+      );
     }
 
     // Fallback: every order exposes both store-local `date_created` and UTC
@@ -159,14 +168,18 @@ class WooCommerceService {
     }
   }
 
-  Future<List<dynamic>> getProducts({int page = 1, int perPage = 20, String? searchTerm}) async {
+  Future<List<dynamic>> getProducts({
+    int page = 1,
+    int perPage = 20,
+    String? searchTerm,
+  }) async {
     await _loadCredentials();
     try {
       final Map<String, dynamic> params = {'page': page, 'per_page': perPage};
       if (searchTerm != null && searchTerm.isNotEmpty) {
         params['search'] = searchTerm;
       }
-      
+
       final response = await _traced(
         'getProducts(page:$page)',
         () => _dio.get(
@@ -309,7 +322,10 @@ class WooCommerceService {
     }
   }
 
-  Future<Map<String, dynamic>> updateProduct(int id, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> updateProduct(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
     await _loadCredentials();
     try {
       final response = await _dio.put(
@@ -388,8 +404,10 @@ class WooCommerceService {
         if (slugs.isNotEmpty) return slugs;
       }
     } catch (e) {
-      AppLog.cache('WooCommerce',
-          'fetchOrderStatusSlugs failed ($e) → falling back to core statuses');
+      AppLog.cache(
+        'WooCommerce',
+        'fetchOrderStatusSlugs failed ($e) → falling back to core statuses',
+      );
     }
     return OrderStatus.selectable.map((s) => s.apiValue).toList();
   }
@@ -441,6 +459,38 @@ class WooCommerceService {
     }
   }
 
+  /// `wc-analytics/reports/orders/stats`: the same totals as the revenue
+  /// report plus, with [segmentBy], per-segment subtotals — `customer_type`
+  /// splits orders into first-time and returning buyers. Only the totals are
+  /// used, so the intervals list is kept to one row.
+  Future<Map<String, dynamic>> getOrdersStats({
+    String? after,
+    String? before,
+    String? segmentBy,
+  }) async {
+    await _loadCredentials();
+    try {
+      final Map<String, dynamic> params = {'per_page': 1};
+      if (after != null) params['after'] = after;
+      if (before != null) params['before'] = before;
+      if (segmentBy != null) params['segmentby'] = segmentBy;
+
+      final response = await _traced(
+        'getOrdersStats(segmentby:${segmentBy ?? '-'})',
+        () => _dio.get(
+          '$_baseUrl/wp-json/wc-analytics/reports/orders/stats',
+          queryParameters: _urlParams(params),
+          options: Options(headers: _basicAuthHeader()),
+        ),
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ErrorHandler.handleDioError(e);
+    } catch (e) {
+      throw ErrorHandler.handleError(e);
+    }
+  }
+
   /// Returns `{productId: firstImageUrl}` for the given [productIds], sourced
   /// from the products endpoint the same way the All Products screen is (i.e.
   /// `images[0].src`). Used to backfill Top Products thumbnails when the
@@ -453,9 +503,10 @@ class WooCommerceService {
     const batchSize = 100;
     try {
       for (var i = 0; i < productIds.length; i += batchSize) {
-        final end = (i + batchSize) > productIds.length
-            ? productIds.length
-            : (i + batchSize);
+        final end =
+            (i + batchSize) > productIds.length
+                ? productIds.length
+                : (i + batchSize);
         final batch = productIds.sublist(i, end);
         final response = await _traced(
           'getProductImages(${batch.length})',

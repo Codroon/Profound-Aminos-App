@@ -5,6 +5,7 @@ import 'package:woo_management_app/core/utils/store_time.dart';
 import 'analytics_event.dart';
 import 'analytics_state.dart';
 import '../repository/analytics_repository.dart';
+import '../models/revenue_metrics.dart';
 import '../models/sales_report_model.dart';
 import '../utils/nullable.dart'; // adjust path to wherever you put nullable.dart
 import '../../../core/domain/date_window.dart';
@@ -304,6 +305,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       reportComparisonOrderSpots: Nullable<List<FlSpot>?>(
         previous.reportComparisonOrderSpots,
       ),
+      reportMetrics: Nullable<RevenueMetrics?>(previous.reportMetrics),
     );
   }
 
@@ -327,6 +329,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           reportXLabels: const Nullable<List<String>?>(null),
           reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
           reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
+          reportMetrics: const Nullable<RevenueMetrics?>(null),
         ),
       );
     }
@@ -340,9 +343,11 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       final tz = StoreTime.offsetSuffix;
       final (start, end, interval) = _chartRange(event.window, now);
 
+      final after = '${_formatDate(start)}T00:00:00$tz';
+      final before = '${_formatDate(end)}T23:59:59$tz';
       final reportMap = await repository.getRevenueStats(
-        after: '${_formatDate(start)}T00:00:00$tz',
-        before: '${_formatDate(end)}T23:59:59$tz',
+        after: after,
+        before: before,
         interval: interval,
         // Cover the full window: 24 hours / 31 days / 12 months — the stats
         // intervals array defaults to only 10 rows otherwise (max is 100).
@@ -359,11 +364,33 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         now,
       );
 
-      final (comparisonSpots, comparisonOrderSpots) = await _fetchComparison(
-        event.window,
-        interval,
-        now,
-        tz,
+      // The comparison series, the customer split and the top products are
+      // independent of each other and of the chart; fetch them together, and
+      // let each fail on its own — the chart never waits on a footnote.
+      //
+      // The split and the products move slowly, so a background tick reuses
+      // them and only refetches every sixth time (about once a minute); the
+      // chart and the totals still refresh on every tick.
+      final held = _heldExtras(event);
+      final (comparison, customers, topProducts) =
+          await (
+            _fetchComparison(event.window, interval, now, tz),
+            held == null
+                ? _fetchCustomerSplit(after, before)
+                : Future.value(held.customers),
+            held == null
+                ? _fetchTopProducts(after, before)
+                : Future.value(held.topProducts),
+          ).wait;
+      final (comparisonSpots, comparisonOrderSpots, previousTotals) =
+          comparison;
+      final metrics = RevenueMetrics(
+        current: RevenueBreakdown.fromTotals(
+          reportMap['totals'] as Map<String, dynamic>?,
+        ),
+        previous: previousTotals,
+        customers: customers,
+        topProducts: topProducts,
       );
 
       // Build on whatever is current now, not on the state captured before
@@ -381,6 +408,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           reportComparisonOrderSpots: Nullable<List<FlSpot>?>(
             comparisonOrderSpots,
           ),
+          reportMetrics: Nullable<RevenueMetrics?>(metrics),
           selectedWindow: Nullable<DateWindow?>(event.window),
         ),
       );
@@ -397,8 +425,86 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
           reportXLabels: Nullable<List<String>?>(<String>[]),
           reportComparisonSpots: const Nullable<List<FlSpot>?>(null),
           reportComparisonOrderSpots: const Nullable<List<FlSpot>?>(null),
+          reportMetrics: const Nullable<RevenueMetrics?>(null),
         ),
       );
+    }
+  }
+
+  int _extrasTicks = 0;
+
+  /// The current metrics when a silent refresh of the same window may keep
+  /// their slow-moving parts; null when they must be fetched.
+  RevenueMetrics? _heldExtras(FetchRevenueReport event) {
+    final current = state;
+    if (!event.silent || current is! AnalyticsLoaded) {
+      _extrasTicks = 0;
+      return null;
+    }
+    final metrics = current.reportMetrics;
+    if (metrics == null || current.selectedWindow != event.window) {
+      _extrasTicks = 0;
+      return null;
+    }
+    _extrasTicks++;
+    if (_extrasTicks % 6 == 0) return null;
+    return metrics;
+  }
+
+  /// New against returning buyers for the window; null when the store
+  /// doesn't segment (older WooCommerce) or the call fails.
+  Future<CustomerSplit?> _fetchCustomerSplit(
+    String after,
+    String before,
+  ) async {
+    try {
+      final map = await repository.getOrdersStats(
+        after: after,
+        before: before,
+        segmentBy: 'customer_type',
+      );
+      final split = CustomerSplit.fromOrdersStats(map);
+      if (split == null) {
+        final totals = map['totals'];
+        final segments = totals is Map ? totals['segments'] : null;
+        AppLog.net(
+          'Analytics',
+          'customer split unavailable: totals keys '
+              '${totals is Map ? totals.keys.join(',') : totals.runtimeType}; '
+              'segments ${segments is List ? segments.map((s) => s is Map ? s['segment_id'] : s.runtimeType).join('|') : segments.runtimeType}',
+        );
+      }
+      return split;
+    } catch (e) {
+      AppLog.error('Analytics', 'customer split failed: $e');
+      return null;
+    }
+  }
+
+  /// The five products that earned the most in the window, with thumbnails
+  /// backfilled from the products endpoint when the report omits them.
+  Future<List<TopProduct>> _fetchTopProducts(
+    String after,
+    String before,
+  ) async {
+    try {
+      final rows = await repository.getProductsReport(
+        after: after,
+        before: before,
+        orderBy: 'net_revenue',
+        perPage: 5,
+      );
+      final products = TopProduct.listFrom(rows);
+      final missing = [
+        for (final p in products)
+          if (p.imageUrl == null) p.id,
+      ];
+      if (missing.isEmpty) return products;
+      final images = await repository.getProductImages(missing);
+      return [for (final p in products) p.withImage(images[p.id])];
+    } catch (e) {
+      AppLog.error('Analytics', 'top products failed: $e');
+      return const [];
     }
   }
 
@@ -408,14 +514,14 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   ///
   /// Deliberately swallows its own failures: a comparison is context, and
   /// losing it must never cost the user the report they actually asked for.
-  Future<(List<FlSpot>?, List<FlSpot>?)> _fetchComparison(
+  Future<(List<FlSpot>?, List<FlSpot>?, RevenueBreakdown?)> _fetchComparison(
     DateWindow window,
     String interval,
     DateTime now,
     String tz,
   ) async {
     final previous = window.previous;
-    if (previous == null) return (null, null);
+    if (previous == null) return (null, null, null);
 
     try {
       final start = previous.after!;
@@ -447,10 +553,13 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         intervals,
         now,
       );
-      return (revenue, orders);
+      final totals = RevenueBreakdown.fromTotals(
+        map['totals'] as Map<String, dynamic>?,
+      );
+      return (revenue, orders, totals);
     } catch (e) {
       AppLog.error('Analytics', 'comparison series failed: $e');
-      return (null, null);
+      return (null, null, null);
     }
   }
 

@@ -140,7 +140,11 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
           // ── Header ─────────────────────────────────────────────────────────
           Row(
             children: [
-              Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 20),
+              Icon(
+                Icons.shopping_bag_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const Gap(8),
               AppReusableText(
                 text: 'Orders',
@@ -157,10 +161,7 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
           // of the app's, plus custom ranges.
           Align(
             alignment: Alignment.centerLeft,
-            child: DateFilterPill(
-              selected: _window,
-              onChanged: _selectWindow,
-            ),
+            child: DateFilterPill(selected: _window, onChanged: _selectWindow),
           ),
           const Gap(20),
 
@@ -221,8 +222,11 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
                         color: AppColors.primary,
                       ),
                       const Gap(6),
-                      Icon(Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.primary, size: 18),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
                     ],
                   ),
                 ),
@@ -264,13 +268,11 @@ class _OrderRow extends StatelessWidget {
         '\$${double.tryParse(order['total']?.toString() ?? '0')?.toStringAsFixed(2) ?? '0.00'}';
     final dateStr = order['date_created'] as String? ?? '';
     final date = DateTime.tryParse(dateStr);
-    final dateLabel = date != null
-        ? '${date.day}/${date.month}/${date.year}'
-        : '-';
+    final dateLabel =
+        date != null ? '${date.day}/${date.month}/${date.year}' : '-';
     final billing = order['billing'] as Map? ?? {};
     final name =
-        '${billing['first_name'] ?? ''} ${billing['last_name'] ?? ''}'
-            .trim();
+        '${billing['first_name'] ?? ''} ${billing['last_name'] ?? ''}'.trim();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -324,8 +326,7 @@ class _OrderRow extends StatelessWidget {
               ),
               const Gap(3),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: _statusColor(status).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
@@ -344,4 +345,3 @@ class _OrderRow extends StatelessWidget {
     );
   }
 }
-

@@ -44,25 +44,28 @@ class _OrderAnalyticsCardState extends State<OrderAnalyticsCard> {
                   selectedTabIndex = index;
                 });
                 // Dispatch analytics event with the new tab index
-                context.read<AnalyticsBloc>().add(FetchAnalytics( index));
+                context.read<AnalyticsBloc>().add(FetchAnalytics(index));
               },
             ),
             Gap(24),
             BlocBuilder<AnalyticsBloc, AnalyticsState>(
               builder: (context, state) {
-                if (state is AnalyticsLoading && state.tabIndex == selectedTabIndex) {
+                if (state is AnalyticsLoading &&
+                    state.tabIndex == selectedTabIndex) {
                   return Center(child: CustomLoadingWidget(text: 'Loading...'));
                 } else if (state is AnalyticsLoaded) {
                   // Check if we have data for the current tab
                   final currentTabData = state.tabDataCache[selectedTabIndex];
-                  
+
                   if (currentTabData != null) {
                     final totalOrders = currentTabData.chartData.fold<int>(
                       0,
                       (sum, spot) => sum + spot.y.toInt(),
                     );
                     final avgOrderValue =
-                        totalOrders > 0 ? currentTabData.revenue / totalOrders : 0.0;
+                        totalOrders > 0
+                            ? currentTabData.revenue / totalOrders
+                            : 0.0;
                     return Row(
                       children: [
                         Expanded(
@@ -96,12 +99,15 @@ class _OrderAnalyticsCardState extends State<OrderAnalyticsCard> {
                     );
                   } else {
                     // No data for current tab, show loading
-                    return Center(child: CustomLoadingWidget(text: 'Loading...'));
+                    return Center(
+                      child: CustomLoadingWidget(text: 'Loading...'),
+                    );
                   }
-                } else if (state is AnalyticsError && state.tabIndex == selectedTabIndex) {
+                } else if (state is AnalyticsError &&
+                    state.tabIndex == selectedTabIndex) {
                   return Center(child: Text(state.message));
                 }
-                
+
                 // For other states or when data is not available, show empty state
                 return _buildEmptyOrPreviousState();
               },
@@ -138,9 +144,7 @@ class _OrderAnalyticsCardState extends State<OrderAnalyticsCard> {
               chartData: const [],
               chartLineColor: const Color(0xff5D2DE6),
               chartAreaColor: const Color(0xff5D2DE6),
-              percentageChangeBackgroundColor: const Color(
-                0xff5D2DE6,
-              ),
+              percentageChangeBackgroundColor: const Color(0xff5D2DE6),
             ),
           ),
         ),

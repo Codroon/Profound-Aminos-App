@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_chart_card.dart';
+import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_metrics_cards.dart';
 import 'package:woo_management_app/features/analytics/presentation/widgets/revenue_performance_shimmer.dart';
 import 'package:woo_management_app/widgets/shared_appbar.dart';
 import '../../bloc/analytics_bloc.dart';
@@ -134,6 +135,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         comparisonLabel: displayWindow.previous?.label,
                         onWindowChanged: _onWindowChanged,
                         isLoadingRevenue: isLoadingRevenue,
+                      ),
+                      const SizedBox(height: 14),
+                      RevenueMetricsSection(
+                        metrics: state.reportMetrics,
+                        loading: isLoadingRevenue,
+                        comparisonLabel: displayWindow.previous?.label,
                       ),
                       const SizedBox(height: 24),
                     ],
