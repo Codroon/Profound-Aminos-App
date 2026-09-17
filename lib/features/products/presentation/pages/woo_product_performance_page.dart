@@ -17,8 +17,7 @@ class WooProductPerformancePage extends StatefulWidget {
       _WooProductPerformancePageState();
 }
 
-class _WooProductPerformancePageState
-    extends State<WooProductPerformancePage> {
+class _WooProductPerformancePageState extends State<WooProductPerformancePage> {
   @override
   void initState() {
     super.initState();
@@ -35,7 +34,8 @@ class _WooProductPerformancePageState
       body: BlocBuilder<ProductPerformanceBloc, ProductPerformanceState>(
         builder: (context, state) {
           // Full-page shimmer only on the very first load (nothing to show yet).
-          final firstLoad = state.chartLoading &&
+          final firstLoad =
+              state.chartLoading &&
               state.topLoading &&
               state.chartSpots.isEmpty &&
               state.topProducts.isEmpty;

@@ -27,5 +27,4 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       body: SafeArea(child: Center()),
     );
   }
-
 }

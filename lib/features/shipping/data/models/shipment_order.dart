@@ -61,7 +61,9 @@ class ShipmentOrder {
     // Parse shipping address
     final shipping = json['shipping'] as Map<String, dynamic>?;
     final toAddress = Address(
-      name: '${shipping?['first_name'] ?? ''} ${shipping?['last_name'] ?? ''}'.trim(),
+      name:
+          '${shipping?['first_name'] ?? ''} ${shipping?['last_name'] ?? ''}'
+              .trim(),
       street1: shipping?['address_1'] ?? '',
       street2: shipping?['address_2'],
       city: shipping?['city'] ?? '',
@@ -77,31 +79,46 @@ class ShipmentOrder {
 
     // Parse shipping cost
     final shippingLines = json['shipping_lines'] as List<dynamic>? ?? [];
-    final double shippingCost = shippingLines.isNotEmpty
-        ? (double.tryParse(shippingLines[0]['total']?.toString() ?? '0') ?? 0.0)
-        : 0.0;
+    final double shippingCost =
+        shippingLines.isNotEmpty
+            ? (double.tryParse(shippingLines[0]['total']?.toString() ?? '0') ??
+                0.0)
+            : 0.0;
 
     // Determine shipment status based on order status and tracking
     final orderStatus = json['status']?.toString() ?? 'pending';
-    final shipmentStatus = _determineShipmentStatus(orderStatus, trackingNumber, dateShipped);
+    final shipmentStatus = _determineShipmentStatus(
+      orderStatus,
+      trackingNumber,
+      dateShipped,
+    );
 
     return ShipmentOrder(
       id: json['id'] as int,
       status: shipmentStatus,
       dateCreated: DateTime.parse(json['date_created'] as String),
       dateShipped: dateShipped,
-      customerName: '${shipping?['first_name'] ?? ''} ${shipping?['last_name'] ?? ''}'.trim(),
+      customerName:
+          '${shipping?['first_name'] ?? ''} ${shipping?['last_name'] ?? ''}'
+              .trim(),
       toAddress: toAddress,
       items: items,
       trackingNumber: trackingNumber,
       carrier: carrier,
-      service: shippingLines.isNotEmpty ? shippingLines[0]['method_title']?.toString() : null,
+      service:
+          shippingLines.isNotEmpty
+              ? shippingLines[0]['method_title']?.toString()
+              : null,
       total: double.tryParse(json['total']?.toString() ?? '0') ?? 0,
       shippingCost: shippingCost,
     );
   }
 
-  static String _determineShipmentStatus(String orderStatus, String? trackingNumber, DateTime? dateShipped) {
+  static String _determineShipmentStatus(
+    String orderStatus,
+    String? trackingNumber,
+    DateTime? dateShipped,
+  ) {
     if (orderStatus == 'completed') return 'delivered';
     if (orderStatus == 'cancelled') return 'cancelled';
     if (trackingNumber != null && dateShipped != null) return 'in_transit';
@@ -135,20 +152,28 @@ class ShipmentOrder {
       id: json['id'] as int,
       status: json['status'] as String? ?? 'pending',
       dateCreated: DateTime.parse(json['date_created'] as String),
-      dateShipped: json['date_shipped'] != null
-          ? DateTime.tryParse(json['date_shipped'] as String)
-          : null,
+      dateShipped:
+          json['date_shipped'] != null
+              ? DateTime.tryParse(json['date_shipped'] as String)
+              : null,
       customerName: json['customer_name'] as String? ?? '',
       toAddress: Address.fromJson(
-          (json['to_address'] as Map?)?.cast<String, dynamic>() ?? {}),
-      fromAddress: json['from_address'] != null
-          ? Address.fromJson(
-              (json['from_address'] as Map).cast<String, dynamic>())
-          : null,
-      items: (json['items'] as List<dynamic>? ?? [])
-          .map((i) => ShipmentItem.fromCacheJson(
-              (i as Map).cast<String, dynamic>()))
-          .toList(),
+        (json['to_address'] as Map?)?.cast<String, dynamic>() ?? {},
+      ),
+      fromAddress:
+          json['from_address'] != null
+              ? Address.fromJson(
+                (json['from_address'] as Map).cast<String, dynamic>(),
+              )
+              : null,
+      items:
+          (json['items'] as List<dynamic>? ?? [])
+              .map(
+                (i) => ShipmentItem.fromCacheJson(
+                  (i as Map).cast<String, dynamic>(),
+                ),
+              )
+              .toList(),
       trackingNumber: json['tracking_number'] as String?,
       carrier: json['carrier'] as String?,
       service: json['service'] as String?,
@@ -198,12 +223,7 @@ class ShipmentItem {
   }
 
   Map<String, dynamic> toCacheJson() {
-    return {
-      'id': id,
-      'name': name,
-      'quantity': quantity,
-      'price': price,
-    };
+    return {'id': id, 'name': name, 'quantity': quantity, 'price': price};
   }
 
   factory ShipmentItem.fromCacheJson(Map<String, dynamic> json) {

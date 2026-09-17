@@ -42,15 +42,20 @@ class _WeeklyBarChartState extends State<WeeklyBarChart>
   @override
   Widget build(BuildContext context) {
     // Calculate dynamic maxY based on actual data
-    final List<double> actualData = widget.data.isNotEmpty ? widget.data : [3, 5, 8, 6, 4, 2, 7];
-    final double maxValue = actualData.isNotEmpty ? actualData.reduce((a, b) => a > b ? a : b) : 10;
-    final double dynamicMaxY = maxValue > 0 ? (maxValue * 1.2).ceilToDouble() : 10; // Add 20% padding and round up
-    
+    final List<double> actualData =
+        widget.data.isNotEmpty ? widget.data : [3, 5, 8, 6, 4, 2, 7];
+    final double maxValue =
+        actualData.isNotEmpty ? actualData.reduce((a, b) => a > b ? a : b) : 10;
+    final double dynamicMaxY =
+        maxValue > 0
+            ? (maxValue * 1.2).ceilToDouble()
+            : 10; // Add 20% padding and round up
+
     // Debug information
     print('[WeeklyBarChart] Received data: ${widget.data}');
     print('[WeeklyBarChart] Using data: $actualData');
     print('[WeeklyBarChart] Max value: $maxValue, Dynamic maxY: $dynamicMaxY');
-    
+
     return Container(
       height: 317,
       padding: const EdgeInsets.all(20),
@@ -125,10 +130,11 @@ class _WeeklyBarChartState extends State<WeeklyBarChart>
 
   List<BarChartGroupData> _buildBarGroups() {
     final List<BarChartGroupData> groups = [];
-    
+
     // Use real data passed from parent, fallback to default if empty
-    final List<double> actualData = widget.data.isNotEmpty ? widget.data : [3, 5, 8, 6, 4, 2, 7];
-    
+    final List<double> actualData =
+        widget.data.isNotEmpty ? widget.data : [3, 5, 8, 6, 4, 2, 7];
+
     // Ensure we have exactly 7 days of data
     final List<double> weekData = List.generate(7, (index) {
       return index < actualData.length ? actualData[index] : 0.0;

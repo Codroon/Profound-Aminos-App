@@ -7,14 +7,17 @@ export 'app_palette.dart';
 export 'app_tokens.dart';
 
 class ThemeManager {
-  static final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(ThemeMode.dark);
+  static final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(
+    ThemeMode.dark,
+  );
 
   static bool get isDarkMode => themeModeNotifier.value == ThemeMode.dark;
 
   static Future<void> initialize() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final isDark = prefs.getBool('isDarkMode') ?? true; // Default to dark mode
+      final isDark =
+          prefs.getBool('isDarkMode') ?? true; // Default to dark mode
       themeModeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
     } catch (e) {
       debugPrint('[ThemeManager] Init failed: $e');

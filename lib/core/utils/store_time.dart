@@ -42,8 +42,15 @@ class StoreTime {
     final off = _offset;
     if (off == null) return DateTime.now();
     final wall = DateTime.now().toUtc().add(off);
-    return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute,
-        wall.second, wall.millisecond);
+    return DateTime(
+      wall.year,
+      wall.month,
+      wall.day,
+      wall.hour,
+      wall.minute,
+      wall.second,
+      wall.millisecond,
+    );
   }
 
   /// Offset suffix for ISO date strings, e.g. `-07:00` / `+05:30`. Empty while

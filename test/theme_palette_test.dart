@@ -46,8 +46,10 @@ void main() {
     const gradient = [Color(0xFF6C4CF1), Color(0xFF8E6BFF)];
     expect(AppColors.primaryGradient, gradient);
     expect(AppColors.secondaryGradient, gradient);
-    expect(AppColors.backgroundGradient,
-        const [Color(0xFF0F1220), Color(0xFF0F1220)]);
+    expect(AppColors.backgroundGradient, const [
+      Color(0xFF0F1220),
+      Color(0xFF0F1220),
+    ]);
   });
 
   test('light mode returns the pre-refactor values', () {
@@ -85,8 +87,10 @@ void main() {
     const gradient = [Color(0xFF6C3BFF), Color(0xFF6C3BFF)];
     expect(AppColors.primaryGradient, gradient);
     expect(AppColors.secondaryGradient, gradient);
-    expect(AppColors.backgroundGradient,
-        const [Color(0xFFF7F8FA), Color(0xFFF7F8FA)]);
+    expect(AppColors.backgroundGradient, const [
+      Color(0xFFF7F8FA),
+      Color(0xFFF7F8FA),
+    ]);
   });
 
   test('brightness-independent colours are identical in both modes', () {
@@ -101,25 +105,37 @@ void main() {
     }
   });
 
-  test('each theme is built from its own palette, whatever the current mode',
-      () {
-    inMode(ThemeMode.dark);
-    expect(AppTheme.lightTheme.scaffoldBackgroundColor, const Color(0xFFF7F8FA),
-        reason: 'before the refactor this came out dark while the app was dark');
-    expect(AppTheme.lightTheme.colorScheme.surface, const Color(0xFFFFFFFF));
-    expect(AppTheme.lightTheme.colorScheme.primary, const Color(0xFF6C3BFF));
+  test(
+    'each theme is built from its own palette, whatever the current mode',
+    () {
+      inMode(ThemeMode.dark);
+      expect(
+        AppTheme.lightTheme.scaffoldBackgroundColor,
+        const Color(0xFFF7F8FA),
+        reason: 'before the refactor this came out dark while the app was dark',
+      );
+      expect(AppTheme.lightTheme.colorScheme.surface, const Color(0xFFFFFFFF));
+      expect(AppTheme.lightTheme.colorScheme.primary, const Color(0xFF6C3BFF));
 
-    inMode(ThemeMode.light);
-    expect(AppTheme.darkTheme.scaffoldBackgroundColor, const Color(0xFF0F1220));
-    expect(AppTheme.darkTheme.cardTheme.color, const Color(0xFF15182B));
-    expect(AppTheme.darkTheme.colorScheme.primary, const Color(0xFF6C4CF1));
-  });
+      inMode(ThemeMode.light);
+      expect(
+        AppTheme.darkTheme.scaffoldBackgroundColor,
+        const Color(0xFF0F1220),
+      );
+      expect(AppTheme.darkTheme.cardTheme.color, const Color(0xFF15182B));
+      expect(AppTheme.darkTheme.colorScheme.primary, const Color(0xFF6C4CF1));
+    },
+  );
 
   test('both themes carry the tokens extension for their own palette', () {
-    expect(AppTheme.darkTheme.extension<AppTokens>()!.background,
-        const Color(0xFF0F1220));
-    expect(AppTheme.lightTheme.extension<AppTokens>()!.background,
-        const Color(0xFFF7F8FA));
+    expect(
+      AppTheme.darkTheme.extension<AppTokens>()!.background,
+      const Color(0xFF0F1220),
+    );
+    expect(
+      AppTheme.lightTheme.extension<AppTokens>()!.background,
+      const Color(0xFFF7F8FA),
+    );
   });
 
   test('tokens interpolate cleanly between the palettes', () {
@@ -128,37 +144,46 @@ void main() {
       mid.background,
       Color.lerp(const Color(0xFF0F1220), const Color(0xFFF7F8FA), 0.5),
     );
-    expect(AppTokens.dark.lerp(AppTokens.light, 0).primary,
-        AppTokens.dark.primary);
-    expect(AppTokens.dark.lerp(AppTokens.light, 1).primary,
-        AppTokens.light.primary);
+    expect(
+      AppTokens.dark.lerp(AppTokens.light, 0).primary,
+      AppTokens.dark.primary,
+    );
+    expect(
+      AppTokens.dark.lerp(AppTokens.light, 1).primary,
+      AppTokens.light.primary,
+    );
   });
 
-  testWidgets('context.tokens follows the theme in scope, including overrides',
-      (tester) async {
-    late AppTokens outer;
-    late AppTokens inner;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: Builder(
-          builder: (context) {
-            outer = context.tokens;
-            return Theme(
-              data: AppTheme.darkTheme,
-              child: Builder(
-                builder: (context) {
-                  inner = context.tokens;
-                  return const SizedBox();
-                },
-              ),
-            );
-          },
+  testWidgets(
+    'context.tokens follows the theme in scope, including overrides',
+    (tester) async {
+      late AppTokens outer;
+      late AppTokens inner;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) {
+              outer = context.tokens;
+              return Theme(
+                data: AppTheme.darkTheme,
+                child: Builder(
+                  builder: (context) {
+                    inner = context.tokens;
+                    return const SizedBox();
+                  },
+                ),
+              );
+            },
+          ),
         ),
-      ),
-    );
-    expect(outer.surface, const Color(0xFFFFFFFF));
-    expect(inner.surface, const Color(0xFF15182B),
-        reason: 'a forced-dark subtree must get dark tokens on a light app');
-  });
+      );
+      expect(outer.surface, const Color(0xFFFFFFFF));
+      expect(
+        inner.surface,
+        const Color(0xFF15182B),
+        reason: 'a forced-dark subtree must get dark tokens on a light app',
+      );
+    },
+  );
 }

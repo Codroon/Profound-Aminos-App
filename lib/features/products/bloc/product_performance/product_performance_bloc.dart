@@ -29,7 +29,7 @@ class ProductPerformanceBloc
   final Map<DateWindow, List<TopProductModel>> _topCache = {};
 
   ProductPerformanceBloc({required this.repository})
-      : super(const ProductPerformanceState()) {
+    : super(const ProductPerformanceState()) {
     on<LoadProductChart>(_onLoadChart);
     on<LoadTopProducts>(_onLoadTopProducts);
     on<ShowMoreTopProducts>(_onShowMoreTopProducts);
@@ -37,7 +37,9 @@ class ProductPerformanceBloc
 
   // Reveal the next page of the already-loaded ranking.
   void _onShowMoreTopProducts(
-      ShowMoreTopProducts event, Emitter<ProductPerformanceState> emit) {
+    ShowMoreTopProducts event,
+    Emitter<ProductPerformanceState> emit,
+  ) {
     final next = (state.topVisibleCount + ProductPerformanceState.topPageSize)
         .clamp(0, state.topProducts.length);
     if (next == state.topVisibleCount) return;
@@ -46,24 +48,33 @@ class ProductPerformanceBloc
 
   // ── Chart ───────────────────────────────────────────────────────────────
   Future<void> _onLoadChart(
-      LoadProductChart event, Emitter<ProductPerformanceState> emit) async {
+    LoadProductChart event,
+    Emitter<ProductPerformanceState> emit,
+  ) async {
     final window = event.window;
 
     final cached = _chartCache[window];
     if (cached != null) {
-      emit(state.copyWith(
-        chartWindow: window,
-        chartLoading: false,
-        soldCount: cached.soldCount,
-        chartSpots: cached.spots,
-        chartLabels: cached.labels,
-        clearChartError: true,
-      ));
+      emit(
+        state.copyWith(
+          chartWindow: window,
+          chartLoading: false,
+          soldCount: cached.soldCount,
+          chartSpots: cached.spots,
+          chartLabels: cached.labels,
+          clearChartError: true,
+        ),
+      );
       return;
     }
 
-    emit(state.copyWith(
-        chartWindow: window, chartLoading: true, clearChartError: true));
+    emit(
+      state.copyWith(
+        chartWindow: window,
+        chartLoading: true,
+        clearChartError: true,
+      ),
+    );
 
     try {
       await StoreTime.ensureLoaded();
@@ -91,46 +102,55 @@ class ProductPerformanceBloc
 
       _chartCache[window] = _ChartData(soldCount, spots, labels);
 
-      emit(state.copyWith(
-        chartWindow: window,
-        chartLoading: false,
-        soldCount: soldCount,
-        chartSpots: spots,
-        chartLabels: labels,
-        clearChartError: true,
-      ));
+      emit(
+        state.copyWith(
+          chartWindow: window,
+          chartLoading: false,
+          soldCount: soldCount,
+          chartSpots: spots,
+          chartLabels: labels,
+          clearChartError: true,
+        ),
+      );
     } catch (e) {
       AppLog.error('ProductPerformance', 'chart load failed: $e');
-      emit(state.copyWith(
-        chartWindow: window,
-        chartLoading: false,
-        soldCount: 0,
-        chartSpots: const [],
-        chartLabels: const [],
-        chartError: 'Failed to load chart.',
-      ));
+      emit(
+        state.copyWith(
+          chartWindow: window,
+          chartLoading: false,
+          soldCount: 0,
+          chartSpots: const [],
+          chartLabels: const [],
+          chartError: 'Failed to load chart.',
+        ),
+      );
     }
   }
 
   // ── Top products ──────────────────────────────────────────────────────────
   Future<void> _onLoadTopProducts(
-      LoadTopProducts event, Emitter<ProductPerformanceState> emit) async {
+    LoadTopProducts event,
+    Emitter<ProductPerformanceState> emit,
+  ) async {
     final window = event.window;
 
     final cached = _topCache[window];
     if (cached != null) {
-      emit(state.copyWith(
-        topWindow: window,
-        topLoading: false,
-        topProducts: cached,
-        topVisibleCount: ProductPerformanceState.topPageSize,
-        clearTopError: true,
-      ));
+      emit(
+        state.copyWith(
+          topWindow: window,
+          topLoading: false,
+          topProducts: cached,
+          topVisibleCount: ProductPerformanceState.topPageSize,
+          clearTopError: true,
+        ),
+      );
       return;
     }
 
-    emit(state.copyWith(
-        topWindow: window, topLoading: true, clearTopError: true));
+    emit(
+      state.copyWith(topWindow: window, topLoading: true, clearTopError: true),
+    );
 
     try {
       await StoreTime.ensureLoaded();
@@ -161,11 +181,15 @@ class ProductPerformanceBloc
           extendedInfo: true,
         );
 
-        final parsed = raw
-            .whereType<Map>()
-            .map((e) =>
-                TopProductModel.fromReportJson(Map<String, dynamic>.from(e)))
-            .toList();
+        final parsed =
+            raw
+                .whereType<Map>()
+                .map(
+                  (e) => TopProductModel.fromReportJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList();
 
         final sold = parsed.where((p) => p.itemsSold > 0).toList();
         list.addAll(sold);
@@ -183,7 +207,7 @@ class ProductPerformanceBloc
       // endpoint — the same source the All Products screen uses (`images[0]`).
       final missing = [
         for (final p in list)
-          if (p.imageUrl == null && p.productId > 0) p.productId
+          if (p.imageUrl == null && p.productId > 0) p.productId,
       ];
       if (missing.isNotEmpty) {
         try {
@@ -204,21 +228,25 @@ class ProductPerformanceBloc
 
       _topCache[window] = list;
 
-      emit(state.copyWith(
-        topWindow: window,
-        topLoading: false,
-        topProducts: list,
-        topVisibleCount: ProductPerformanceState.topPageSize,
-        clearTopError: true,
-      ));
+      emit(
+        state.copyWith(
+          topWindow: window,
+          topLoading: false,
+          topProducts: list,
+          topVisibleCount: ProductPerformanceState.topPageSize,
+          clearTopError: true,
+        ),
+      );
     } catch (e) {
       AppLog.error('ProductPerformance', 'top products load failed: $e');
-      emit(state.copyWith(
-        topWindow: window,
-        topLoading: false,
-        topProducts: const [],
-        topError: 'Failed to load products.',
-      ));
+      emit(
+        state.copyWith(
+          topWindow: window,
+          topLoading: false,
+          topProducts: const [],
+          topError: 'Failed to load products.',
+        ),
+      );
     }
   }
 
@@ -272,7 +300,10 @@ class ProductPerformanceBloc
   }
 
   (List<FlSpot>, List<String>) _buildChart(
-      DateWindow window, List<dynamic> intervals, DateTime now) {
+    DateWindow window,
+    List<dynamic> intervals,
+    DateTime now,
+  ) {
     switch (window.preset) {
       // A user-picked range can be any length, so its buckets are derived from
       // the span. Items sold ride in the revenue slot; this chart has no second
@@ -349,8 +380,18 @@ class ProductPerformanceBloc
         return (
           _spots(buckets),
           const [
-            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
           ],
         );
 
@@ -364,11 +405,17 @@ class ProductPerformanceBloc
         }
         final years = byYear.keys.toList()..sort();
         if (years.isEmpty) return (const <FlSpot>[], const <String>[]);
-        final spots = years
-            .asMap()
-            .entries
-            .map((e) => FlSpot(e.key.toDouble(), (byYear[e.value] ?? 0).toDouble()))
-            .toList();
+        final spots =
+            years
+                .asMap()
+                .entries
+                .map(
+                  (e) => FlSpot(
+                    e.key.toDouble(),
+                    (byYear[e.value] ?? 0).toDouble(),
+                  ),
+                )
+                .toList();
         final labels = years.map((y) => y.toString()).toList();
         // fl_chart needs maxX > minX — pad a single-point series.
         if (spots.length == 1) {
@@ -379,11 +426,12 @@ class ProductPerformanceBloc
     }
   }
 
-  List<FlSpot> _spots(List<int> buckets) => buckets
-      .asMap()
-      .entries
-      .map((e) => FlSpot(e.key.toDouble(), e.value.toDouble()))
-      .toList();
+  List<FlSpot> _spots(List<int> buckets) =>
+      buckets
+          .asMap()
+          .entries
+          .map((e) => FlSpot(e.key.toDouble(), e.value.toDouble()))
+          .toList();
 
   String _fmt(DateTime d) {
     String two(int v) => v.toString().padLeft(2, '0');

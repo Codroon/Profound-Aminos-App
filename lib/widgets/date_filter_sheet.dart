@@ -39,12 +39,13 @@ class DateFilterSheet extends StatelessWidget {
       // be offered a day the store hasn't started yet.
       lastDate: storeToday,
       firstDate: DateTime(2018, 1, 1),
-      initialDateRange: current.after == null
-          ? null
-          : DateTimeRange(
-              start: current.after!,
-              end: current.before ?? storeToday,
-            ),
+      initialDateRange:
+          current.after == null
+              ? null
+              : DateTimeRange(
+                start: current.after!,
+                end: current.before ?? storeToday,
+              ),
       helpText: 'Select date range',
     );
 
@@ -100,8 +101,8 @@ class DateFilterSheet extends StatelessWidget {
                     ...DatePreset.values.map((preset) {
                       final isSelected = current.preset == preset;
                       return ListTile(
-                        onTap: () =>
-                            Navigator.pop(context, DateWindow.of(preset)),
+                        onTap:
+                            () => Navigator.pop(context, DateWindow.of(preset)),
                         title: Text(
                           preset.label,
                           style: TextStyle(
@@ -111,9 +112,10 @@ class DateFilterSheet extends StatelessWidget {
                             color: isSelected ? t.primary : t.textPrimary,
                           ),
                         ),
-                        trailing: isSelected
-                            ? Icon(Icons.check_circle, color: t.primary)
-                            : null,
+                        trailing:
+                            isSelected
+                                ? Icon(Icons.check_circle, color: t.primary)
+                                : null,
                       );
                     }),
                     Divider(color: t.border.withValues(alpha: 0.6), height: 1),
@@ -131,19 +133,20 @@ class DateFilterSheet extends StatelessWidget {
                         current.isCustom ? current.label : 'Custom range…',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: current.isCustom
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color:
-                              current.isCustom ? t.primary : t.textPrimary,
+                          fontWeight:
+                              current.isCustom
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                          color: current.isCustom ? t.primary : t.textPrimary,
                         ),
                       ),
-                      trailing: current.isCustom
-                          ? Icon(Icons.check_circle, color: t.primary)
-                          : Icon(
-                              Icons.chevron_right_rounded,
-                              color: t.textSecondary.withValues(alpha: 0.7),
-                            ),
+                      trailing:
+                          current.isCustom
+                              ? Icon(Icons.check_circle, color: t.primary)
+                              : Icon(
+                                Icons.chevron_right_rounded,
+                                color: t.textSecondary.withValues(alpha: 0.7),
+                              ),
                     ),
                     const SizedBox(height: 12),
                   ],

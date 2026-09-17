@@ -14,7 +14,12 @@ class FetchProducts extends ProductEvent {
   final String? searchTerm;
   final bool forceRefresh;
 
-  const FetchProducts({this.page = 1, this.perPage = 20, this.searchTerm, this.forceRefresh = false});
+  const FetchProducts({
+    this.page = 1,
+    this.perPage = 20,
+    this.searchTerm,
+    this.forceRefresh = false,
+  });
 
   @override
   List<Object?> get props => [page, perPage, searchTerm, forceRefresh];
@@ -23,9 +28,9 @@ class FetchProducts extends ProductEvent {
 class CreateProduct extends ProductEvent {
   final Map<String, dynamic> data;
   final List<File> images;
-  
+
   const CreateProduct(this.data, {required this.images});
-  
+
   @override
   List<Object?> get props => [data, images];
 }
@@ -43,7 +48,7 @@ class UpdateProduct extends ProductEvent {
   /// Whether the admin changed the image set at all. When false the request
   /// leaves `images` out entirely instead of rewriting it.
   final bool imagesChanged;
-  
+
   const UpdateProduct(
     this.id,
     this.data, {
@@ -51,7 +56,7 @@ class UpdateProduct extends ProductEvent {
     this.keptImages = const [],
     this.imagesChanged = false,
   });
-  
+
   @override
   List<Object?> get props => [id, data, newImages, keptImages, imagesChanged];
 }

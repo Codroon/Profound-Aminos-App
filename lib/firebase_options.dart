@@ -65,5 +65,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'profound-aminos-866c8.firebasestorage.app',
     iosBundleId: 'com.example.wooManagementApp',
   );
-
 }

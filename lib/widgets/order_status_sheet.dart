@@ -105,16 +105,17 @@ class OrderStatusSheet extends StatelessWidget {
   Widget _row(BuildContext context, OrderStatus status) {
     final isCurrent = status == current;
     return InkWell(
-      onTap: isCurrent
-          ? null
-          : () async {
-              HapticFeedback.selectionClick();
-              if (status.needsConfirmation) {
-                final ok = await _confirm(context, status);
-                if (!ok) return;
-              }
-              if (context.mounted) Navigator.of(context).pop(status);
-            },
+      onTap:
+          isCurrent
+              ? null
+              : () async {
+                HapticFeedback.selectionClick();
+                if (status.needsConfirmation) {
+                  final ok = await _confirm(context, status);
+                  if (!ok) return;
+                }
+                if (context.mounted) Navigator.of(context).pop(status);
+              },
       child: Opacity(
         opacity: isCurrent ? .55 : 1,
         child: Padding(
@@ -133,8 +134,11 @@ class OrderStatusSheet extends StatelessWidget {
                   ),
                 )
               else if (status.needsConfirmation)
-                Icon(Icons.warning_amber_rounded,
-                    size: 17, color: AppColors.warning),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 17,
+                  color: AppColors.warning,
+                ),
             ],
           ),
         ),
@@ -147,36 +151,39 @@ class OrderStatusSheet extends StatelessWidget {
   Future<bool> _confirm(BuildContext context, OrderStatus status) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardDark,
-        title: Text(
-          'Mark as ${status.label.toLowerCase()}?',
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 17),
-        ),
-        content: Text(
-          'Order #$orderId will be set to ${status.label.toLowerCase()}. '
-          'Depending on your store settings this may email the customer and '
-          'restore stock.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Cancel',
-                style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'Confirm',
-              style: TextStyle(
-                color: AppColors.error,
-                fontWeight: FontWeight.w700,
-              ),
+      builder:
+          (ctx) => AlertDialog(
+            backgroundColor: AppColors.cardDark,
+            title: Text(
+              'Mark as ${status.label.toLowerCase()}?',
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 17),
             ),
+            content: Text(
+              'Order #$orderId will be set to ${status.label.toLowerCase()}. '
+              'Depending on your store settings this may email the customer and '
+              'restore stock.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(
+                  'Confirm',
+                  style: TextStyle(
+                    color: AppColors.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
     return result ?? false;
   }

@@ -87,81 +87,87 @@ class InteractiveLineChart extends StatelessWidget {
           // near the line itself, and requiring precision would make the
           // feature feel broken rather than absent.
           touchSpotThreshold: 40,
-          getTouchedSpotIndicator: (barData, indexes) => indexes
-              .map(
-                (_) => TouchedSpotIndicatorData(
-                  FlLine(
-                    color: t.primary.withValues(alpha: 0.55),
-                    strokeWidth: 1.5,
-                    dashArray: const [4, 3],
-                  ),
-                  FlDotData(
-                    show: true,
-                    getDotPainter: (spot, percent, bar, index) =>
-                        FlDotCirclePainter(
-                      radius: 5,
-                      color: t.surface,
-                      strokeWidth: 2.5,
-                      strokeColor: t.primary,
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
+          getTouchedSpotIndicator:
+              (barData, indexes) =>
+                  indexes
+                      .map(
+                        (_) => TouchedSpotIndicatorData(
+                          FlLine(
+                            color: t.primary.withValues(alpha: 0.55),
+                            strokeWidth: 1.5,
+                            dashArray: const [4, 3],
+                          ),
+                          FlDotData(
+                            show: true,
+                            getDotPainter:
+                                (spot, percent, bar, index) =>
+                                    FlDotCirclePainter(
+                                      radius: 5,
+                                      color: t.surface,
+                                      strokeWidth: 2.5,
+                                      strokeColor: t.primary,
+                                    ),
+                          ),
+                        ),
+                      )
+                      .toList(),
           touchTooltipData: LineTouchTooltipData(
             // Tinted like the dashboard's hero tile rather than fl_chart's
             // default slab of grey.
-            getTooltipColor: (_) => Color.alphaBlend(
-              t.primary.withValues(alpha: 0.22),
-              t.surface,
+            getTooltipColor:
+                (_) => Color.alphaBlend(
+                  t.primary.withValues(alpha: 0.22),
+                  t.surface,
+                ),
+            tooltipBorder: BorderSide(color: t.primary.withValues(alpha: 0.45)),
+            tooltipPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 6,
             ),
-            tooltipBorder: BorderSide(
-              color: t.primary.withValues(alpha: 0.45),
-            ),
-            tooltipPadding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
-            getTooltipItems: (touched) => touched.map((spot) {
-              // The comparison line contributes a touched spot of its own;
-              // folding its value into the main item keeps one tooltip instead
-              // of two stacked boxes fighting for the same space.
-              if (_hasComparison && spot.barIndex == 0) return null;
+            getTooltipItems:
+                (touched) =>
+                    touched.map((spot) {
+                      // The comparison line contributes a touched spot of its own;
+                      // folding its value into the main item keeps one tooltip instead
+                      // of two stacked boxes fighting for the same space.
+                      if (_hasComparison && spot.barIndex == 0) return null;
 
-              final label = _labelAt(spot.spotIndex);
-              final previous = _comparisonAt(spot.spotIndex);
+                      final label = _labelAt(spot.spotIndex);
+                      final previous = _comparisonAt(spot.spotIndex);
 
-              return LineTooltipItem(
-                formatValue(spot.y),
-                TextStyle(
-                  color: t.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-                children: [
-                  if (label.isNotEmpty)
-                    TextSpan(
-                      text: '\n$label',
-                      style: TextStyle(
-                        color: t.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  if (previous != null)
-                    TextSpan(
-                      text:
-                          '\nvs ${formatValue(previous)}${comparisonLabel == null ? '' : ' · $comparisonLabel'}',
-                      style: TextStyle(
-                        color: t.textSecondary.withValues(alpha: 0.9),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                ],
-                textAlign: TextAlign.center,
-              );
-            }).toList(),
+                      return LineTooltipItem(
+                        formatValue(spot.y),
+                        TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        children: [
+                          if (label.isNotEmpty)
+                            TextSpan(
+                              text: '\n$label',
+                              style: TextStyle(
+                                color: t.textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          if (previous != null)
+                            TextSpan(
+                              text:
+                                  '\nvs ${formatValue(previous)}${comparisonLabel == null ? '' : ' · $comparisonLabel'}',
+                              style: TextStyle(
+                                color: t.textSecondary.withValues(alpha: 0.9),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                        ],
+                        textAlign: TextAlign.center,
+                      );
+                    }).toList(),
           ),
         ),
         lineBarsData: [
@@ -191,7 +197,9 @@ class InteractiveLineChart extends StatelessWidget {
               getDotPainter: (spot, percent, bar, index) {
                 // Only the peak carries a dot when nothing is being touched —
                 // the eye goes to the best hour of the day without being told.
-                final peak = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+                final peak = spots
+                    .map((s) => s.y)
+                    .reduce((a, b) => a > b ? a : b);
                 if (spot.y == peak) {
                   return FlDotCirclePainter(
                     radius: 4,
@@ -200,10 +208,7 @@ class InteractiveLineChart extends StatelessWidget {
                     strokeColor: t.primary,
                   );
                 }
-                return FlDotCirclePainter(
-                  radius: 0,
-                  color: Colors.transparent,
-                );
+                return FlDotCirclePainter(radius: 0, color: Colors.transparent);
               },
             ),
             belowBarData: BarAreaData(

@@ -17,19 +17,24 @@ void main() {
   Future<void> tearDownWidget(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
-  testWidgets('ticks once per interval, never twice while one is running',
-      (tester) async {
+  testWidgets('ticks once per interval, never twice while one is running', (
+    tester,
+  ) async {
     var ticks = 0;
     Completer<void>? running;
-    await tester.pumpWidget(host(AutoRefresh(
-      interval: interval,
-      onRefresh: () async {
-        ticks++;
-        running = Completer<void>();
-        await running!.future;
-      },
-      child: const SizedBox(),
-    )));
+    await tester.pumpWidget(
+      host(
+        AutoRefresh(
+          interval: interval,
+          onRefresh: () async {
+            ticks++;
+            running = Completer<void>();
+            await running!.future;
+          },
+          child: const SizedBox(),
+        ),
+      ),
+    );
 
     await tester.pump(interval);
     expect(ticks, 1);
@@ -50,30 +55,39 @@ void main() {
 
   testWidgets('does nothing when disabled', (tester) async {
     var ticks = 0;
-    await tester.pumpWidget(host(AutoRefresh(
-      interval: interval,
-      enabled: false,
-      onRefresh: () async => ticks++,
-      child: const SizedBox(),
-    )));
+    await tester.pumpWidget(
+      host(
+        AutoRefresh(
+          interval: interval,
+          enabled: false,
+          onRefresh: () async => ticks++,
+          child: const SizedBox(),
+        ),
+      ),
+    );
     await tester.pump(interval * 3);
     expect(ticks, 0);
     await tearDownWidget(tester);
   });
 
-  testWidgets('stays quiet on a hidden tab and catches up when it is shown',
-      (tester) async {
+  testWidgets('stays quiet on a hidden tab and catches up when it is shown', (
+    tester,
+  ) async {
     final current = ValueNotifier<int>(0);
     var ticks = 0;
-    await tester.pumpWidget(host(TabSlot(
-      index: 1,
-      current: current,
-      child: AutoRefresh(
-        interval: interval,
-        onRefresh: () async => ticks++,
-        child: const SizedBox(),
+    await tester.pumpWidget(
+      host(
+        TabSlot(
+          index: 1,
+          current: current,
+          child: AutoRefresh(
+            interval: interval,
+            onRefresh: () async => ticks++,
+            child: const SizedBox(),
+          ),
+        ),
       ),
-    )));
+    );
 
     await tester.pump(interval * 3);
     expect(ticks, 0, reason: 'tab 1 is not selected');
@@ -101,18 +115,22 @@ void main() {
   testWidgets('pauses while another route is on top', (tester) async {
     var ticks = 0;
     late BuildContext pageContext;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(builder: (context) {
-        pageContext = context;
-        return Scaffold(
-          body: AutoRefresh(
-            interval: interval,
-            onRefresh: () async => ticks++,
-            child: const SizedBox(),
-          ),
-        );
-      }),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            pageContext = context;
+            return Scaffold(
+              body: AutoRefresh(
+                interval: interval,
+                onRefresh: () async => ticks++,
+                child: const SizedBox(),
+              ),
+            );
+          },
+        ),
+      ),
+    );
 
     await tester.pump(interval);
     expect(ticks, 1);
@@ -126,7 +144,11 @@ void main() {
 
     Navigator.of(pageContext).pop();
     await tester.pumpAndSettle();
-    expect(ticks, 2, reason: 'ticks were missed underneath → catch up on return');
+    expect(
+      ticks,
+      2,
+      reason: 'ticks were missed underneath → catch up on return',
+    );
     await tester.pump(interval);
     expect(ticks, 3);
     await tearDownWidget(tester);

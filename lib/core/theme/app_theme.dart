@@ -67,7 +67,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surface,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: p.borderSubtle),
@@ -116,10 +119,7 @@ class AppTheme {
         labelLarge: AppTextStyles.buttonLarge,
         labelMedium: AppTextStyles.buttonMedium,
         labelSmall: AppTextStyles.buttonSmall,
-      ).apply(
-        bodyColor: p.textPrimary,
-        displayColor: p.textPrimary,
-      ),
+      ).apply(bodyColor: p.textPrimary, displayColor: p.textPrimary),
     );
   }
 
@@ -146,7 +146,9 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: p.primary,
           foregroundColor: p.textPrimary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           textStyle: AppTextStyles.buttonMedium,
         ),
       ),
@@ -169,7 +171,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surface,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: p.border),
@@ -195,11 +200,7 @@ class AppTheme {
         elevation: 1,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      dividerTheme: DividerThemeData(
-        color: p.border,
-        thickness: 1,
-        space: 24,
-      ),
+      dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 24),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: p.surface,
         selectedItemColor: p.primary,

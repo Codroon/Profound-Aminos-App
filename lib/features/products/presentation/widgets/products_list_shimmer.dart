@@ -12,7 +12,9 @@ class ProductsListShimmer extends StatelessWidget {
     final isDark = ThemeManager.isDarkMode;
     final baseColor = isDark ? AppColors.cardDark : Colors.grey[300]!;
     final highlightColor =
-        isDark ? AppColors.backgroundDark.withValues(alpha: 0.5) : Colors.grey[100]!;
+        isDark
+            ? AppColors.backgroundDark.withValues(alpha: 0.5)
+            : Colors.grey[100]!;
 
     // ExcludeSemantics prevents the shimmer from interfering with the semantics tree
     return ExcludeSemantics(
@@ -88,7 +90,9 @@ class ProductSearchShimmer extends StatelessWidget {
     final isDark = ThemeManager.isDarkMode;
     final baseColor = isDark ? AppColors.cardDark : Colors.grey[300]!;
     final highlightColor =
-        isDark ? AppColors.backgroundDark.withValues(alpha: 0.5) : Colors.grey[100]!;
+        isDark
+            ? AppColors.backgroundDark.withValues(alpha: 0.5)
+            : Colors.grey[100]!;
 
     return ExcludeSemantics(
       child: Shimmer.fromColors(
@@ -100,9 +104,7 @@ class ProductSearchShimmer extends StatelessWidget {
             children: [
               Icon(Icons.search, color: AppColors.primary),
               const Gap(8),
-              Expanded(
-                child: _box(w: double.infinity, h: 14, radius: 4),
-              ),
+              Expanded(child: _box(w: double.infinity, h: 14, radius: 4)),
               const Gap(8),
               _box(w: 20, h: 20, radius: 10),
             ],

@@ -31,16 +31,19 @@ Map<String, dynamic> liveTicket({
         'to': {'id': 'support@example.com'},
       },
     },
-    'comments': comments ??
+    'comments':
+        comments ??
         [
           {
             'attachments': [],
             'author_id': '601681ee-customer',
             'created_at': '2026-09-17T04:05:54.913Z',
-            'body': 'fullName: Harold K\nsubject1: Refund\nemail: harold@example.com',
+            'body':
+                'fullName: Harold K\nsubject1: Refund\nemail: harold@example.com',
             'html_body': '',
             'id': 'c1',
-            'plain_body': 'fullName: Harold K\nsubject1: Refund\nemail: harold@example.com',
+            'plain_body':
+                'fullName: Harold K\nsubject1: Refund\nemail: harold@example.com',
             'type': 'Comment',
             'via': {'channel': ''},
             'is_operator': false,
@@ -49,10 +52,12 @@ Map<String, dynamic> liveTicket({
             'attachments': [],
             'author_id': 'operator',
             'created_at': '2026-09-17T04:05:59.732Z',
-            'body': 'You’ll get replies here and in your email: <br/> ✉️ <b>harold@example.com</b>',
+            'body':
+                'You’ll get replies here and in your email: <br/> ✉️ <b>harold@example.com</b>',
             'html_body': '',
             'id': 'c2',
-            'plain_body': 'You’ll get replies here and in your email: <br/> ✉️ <b>harold@example.com</b>',
+            'plain_body':
+                'You’ll get replies here and in your email: <br/> ✉️ <b>harold@example.com</b>',
             'type': 'Comment',
             'via': {'channel': 'messenger'},
             'is_operator': true,
@@ -61,10 +66,13 @@ Map<String, dynamic> liveTicket({
             'attachments': [],
             'author_id': '9de103a8-agent',
             'created_at': '2026-09-17T04:26:06.989Z',
-            'body': '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
-            'html_body': '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
+            'body':
+                '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
+            'html_body':
+                '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
             'id': '<010101a0@us-west-2.amazonses.com>',
-            'plain_body': '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
+            'plain_body':
+                '<p style="margin: 0px;">Hello Harold,</p><p style="margin: 0px;"><br></p><p style="margin: 0px;">Thanks for reaching out.</p>',
             'type': 'Comment',
             'via': {'channel': ''},
             'is_operator': true,
@@ -78,7 +86,8 @@ Map<String, dynamic> liveTicket({
     'conversation_no': 7757,
     'app_client_id': 'app-1',
     'is_trashed': false,
-    'customer_profile': customer ??
+    'customer_profile':
+        customer ??
         {
           'id': '601681ee-customer',
           'name': 'Harold James Kilborn',
@@ -123,8 +132,10 @@ void main() {
       final t = Ticket.tryParse(liveTicket())!;
       expect(t.messages[2].text, 'Hello Harold,\n\nThanks for reaching out.');
       expect(t.messages[2].html, contains('<p'));
-      expect(t.messages[1].text,
-          'You’ll get replies here and in your email:\n✉️ harold@example.com');
+      expect(
+        t.messages[1].text,
+        'You’ll get replies here and in your email:\n✉️ harold@example.com',
+      );
       // A body with no markup carries no html.
       expect(t.messages[0].html, isNull);
     });
@@ -134,18 +145,25 @@ void main() {
       expect(t.preview, 'Hello Harold, Thanks for reaching out.');
     });
 
-    test('needsReply is true only for open tickets where the customer spoke last',
-        () {
-      expect(Ticket.tryParse(liveTicket(lastSender: 'customer'))!.needsReply,
-          isTrue);
-      expect(Ticket.tryParse(liveTicket(lastSender: 'operator'))!.needsReply,
-          isFalse);
-      expect(
-        Ticket.tryParse(liveTicket(status: 'CLOSED', lastSender: 'customer'))!
-            .needsReply,
-        isFalse,
-      );
-    });
+    test(
+      'needsReply is true only for open tickets where the customer spoke last',
+      () {
+        expect(
+          Ticket.tryParse(liveTicket(lastSender: 'customer'))!.needsReply,
+          isTrue,
+        );
+        expect(
+          Ticket.tryParse(liveTicket(lastSender: 'operator'))!.needsReply,
+          isFalse,
+        );
+        expect(
+          Ticket.tryParse(
+            liveTicket(status: 'CLOSED', lastSender: 'customer'),
+          )!.needsReply,
+          isFalse,
+        );
+      },
+    );
 
     test('"unassigned" becomes null', () {
       final t = Ticket.tryParse(liveTicket(assignee: 'unassigned'))!;
@@ -154,15 +172,19 @@ void main() {
     });
 
     test('falls back through email and sender before naming the channel', () {
-      final byEmail = Ticket.tryParse(liveTicket(
-        customer: {'id': 'x', 'name': '', 'email': 'jo@example.com'},
-      ))!;
+      final byEmail =
+          Ticket.tryParse(
+            liveTicket(
+              customer: {'id': 'x', 'name': '', 'email': 'jo@example.com'},
+            ),
+          )!;
       expect(byEmail.customerName, 'jo@example.com');
       expect(byEmail.customerInitials, 'JE');
 
-      final bySender = Ticket.tryParse(liveTicket(
-        customer: {'id': 'x', 'name': '', 'email': ''},
-      ))!;
+      final bySender =
+          Ticket.tryParse(
+            liveTicket(customer: {'id': 'x', 'name': '', 'email': ''}),
+          )!;
       expect(bySender.customerName, 'harold@example.com');
 
       final messenger = liveTicket(
@@ -179,11 +201,14 @@ void main() {
     test('tags may be null, ids, or objects', () {
       expect(Ticket.tryParse(liveTicket(tags: null))!.tagIds, isEmpty);
       expect(
-        Ticket.tryParse(liveTicket(tags: [
-          {'id': 'a', 'name': 'urgent'},
-          'b',
-        ]))!
-            .tagIds,
+        Ticket.tryParse(
+          liveTicket(
+            tags: [
+              {'id': 'a', 'name': 'urgent'},
+              'b',
+            ],
+          ),
+        )!.tagIds,
         ['a', 'b'],
       );
     });
@@ -219,46 +244,52 @@ void main() {
 
   group('TicketMessage', () {
     test('a Note, or a non-public comment, is a private note', () {
-      final byType = TicketMessage.tryParse({
-        'id': 'n1',
-        'type': 'Note',
-        'body': 'internal',
-        'is_operator': true,
-        'author_id': 'agent-1',
-      })!;
+      final byType =
+          TicketMessage.tryParse({
+            'id': 'n1',
+            'type': 'Note',
+            'body': 'internal',
+            'is_operator': true,
+            'author_id': 'agent-1',
+          })!;
       expect(byType.kind, MessageKind.note);
       expect(byType.isPrivate, isTrue);
 
-      final byFlag = TicketMessage.tryParse({
-        'id': 'n2',
-        'type': 'Comment',
-        'public': false,
-        'body': 'internal',
-        'is_operator': true,
-        'author_id': 'agent-1',
-      })!;
+      final byFlag =
+          TicketMessage.tryParse({
+            'id': 'n2',
+            'type': 'Comment',
+            'public': false,
+            'body': 'internal',
+            'is_operator': true,
+            'author_id': 'agent-1',
+          })!;
       expect(byFlag.kind, MessageKind.note);
     });
 
     test('attachments may be bare URLs or objects', () {
-      final m = TicketMessage.tryParse({
-        'id': 'a1',
-        'body': '',
-        'is_operator': false,
-        'attachments': [
-          'https://cdn.example.com/a.jpg',
-          {'url': 'https://cdn.example.com/b.pdf', 'name': 'b.pdf'},
-          '',
-        ],
-      })!;
-      expect(m.attachments,
-          ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.pdf']);
+      final m =
+          TicketMessage.tryParse({
+            'id': 'a1',
+            'body': '',
+            'is_operator': false,
+            'attachments': [
+              'https://cdn.example.com/a.jpg',
+              {'url': 'https://cdn.example.com/b.pdf', 'name': 'b.pdf'},
+              '',
+            ],
+          })!;
+      expect(m.attachments, [
+        'https://cdn.example.com/a.jpg',
+        'https://cdn.example.com/b.pdf',
+      ]);
       expect(m.hasAttachments, isTrue);
     });
   });
 
   group('contact form dumps', () {
-    const dump = 'fullName: Brianna Martin \nsubject1: Feedback\n'
+    const dump =
+        'fullName: Brianna Martin \nsubject1: Feedback\n'
         'email: brianna@example.com\nphone: 15302289023';
 
     test('are recognised and labelled, in order', () {
@@ -275,86 +306,110 @@ void main() {
     });
 
     test('known keys get their label, unknown keys are humanised', () {
-      final fields = parseContactForm(
-        'email: a@b.c\norderNumber: 276775\nshippingAddress: 1 Main St',
-      )!;
+      final fields =
+          parseContactForm(
+            'email: a@b.c\norderNumber: 276775\nshippingAddress: 1 Main St',
+          )!;
       expect(fields[1].label, 'Order');
       expect(fields[2].label, 'Shipping address');
     });
 
     test('only a customer message can be a form', () {
-      final customer = TicketMessage.tryParse({
-        'id': 'f1',
-        'body': dump,
-        'is_operator': false,
-      })!;
+      final customer =
+          TicketMessage.tryParse({
+            'id': 'f1',
+            'body': dump,
+            'is_operator': false,
+          })!;
       expect(customer.isContactForm, isTrue);
       expect(customer.formTopic, 'Feedback');
 
-      final agent = TicketMessage.tryParse({
-        'id': 'f2',
-        'body': dump,
-        'is_operator': true,
-        'author_id': 'agent-1',
-      })!;
+      final agent =
+          TicketMessage.tryParse({
+            'id': 'f2',
+            'body': dump,
+            'is_operator': true,
+            'author_id': 'agent-1',
+          })!;
       expect(agent.isContactForm, isFalse);
     });
 
-    test('the preview skips the form and names its topic when nothing else exists',
-        () {
-      final onlyForm = Ticket.tryParse(liveTicket(comments: [
-        {
-          'id': 'f',
-          'body': dump,
-          'is_operator': false,
-          'created_at': '2026-09-17T04:05:54.913Z',
-        },
-      ]))!;
-      expect(onlyForm.preview, 'Contact form · Feedback');
+    test(
+      'the preview skips the form and names its topic when nothing else exists',
+      () {
+        final onlyForm =
+            Ticket.tryParse(
+              liveTicket(
+                comments: [
+                  {
+                    'id': 'f',
+                    'body': dump,
+                    'is_operator': false,
+                    'created_at': '2026-09-17T04:05:54.913Z',
+                  },
+                ],
+              ),
+            )!;
+        expect(onlyForm.preview, 'Contact form · Feedback');
 
-      // The live ticket's first message is a form; its preview is the reply.
-      final t = Ticket.tryParse(liveTicket())!;
-      expect(t.messages.first.isContactForm, isTrue);
-      expect(t.preview, 'Hello Harold, Thanks for reaching out.');
-    });
+        // The live ticket's first message is a form; its preview is the reply.
+        final t = Ticket.tryParse(liveTicket())!;
+        expect(t.messages.first.isContactForm, isTrue);
+        expect(t.preview, 'Hello Harold, Thanks for reaching out.');
+      },
+    );
   });
 
   group('preview edge cases', () {
-    test('a private note is labelled, an attachment-only message is described',
-        () {
-      final note = Ticket.tryParse(liveTicket(comments: [
-        {
-          'id': 'n',
-          'type': 'Note',
-          'body': 'call them back',
-          'is_operator': true,
-          'author_id': 'agent-1',
-          'created_at': '2026-09-17T04:05:54.913Z',
-        },
-      ]))!;
-      expect(note.preview, 'Note: call them back');
+    test(
+      'a private note is labelled, an attachment-only message is described',
+      () {
+        final note =
+            Ticket.tryParse(
+              liveTicket(
+                comments: [
+                  {
+                    'id': 'n',
+                    'type': 'Note',
+                    'body': 'call them back',
+                    'is_operator': true,
+                    'author_id': 'agent-1',
+                    'created_at': '2026-09-17T04:05:54.913Z',
+                  },
+                ],
+              ),
+            )!;
+        expect(note.preview, 'Note: call them back');
 
-      final photo = Ticket.tryParse(liveTicket(comments: [
-        {
-          'id': 'p',
-          'body': '',
-          'is_operator': false,
-          'attachments': ['https://cdn.example.com/a.jpg'],
-          'created_at': '2026-09-17T04:05:54.913Z',
-        },
-      ]))!;
-      expect(photo.preview, 'Sent an attachment');
+        final photo =
+            Ticket.tryParse(
+              liveTicket(
+                comments: [
+                  {
+                    'id': 'p',
+                    'body': '',
+                    'is_operator': false,
+                    'attachments': ['https://cdn.example.com/a.jpg'],
+                    'created_at': '2026-09-17T04:05:54.913Z',
+                  },
+                ],
+              ),
+            )!;
+        expect(photo.preview, 'Sent an attachment');
 
-      final empty = Ticket.tryParse(liveTicket(comments: []))!;
-      expect(empty.preview, 'Your contact request on Profound Aminos');
-    });
+        final empty = Ticket.tryParse(liveTicket(comments: []))!;
+        expect(empty.preview, 'Your contact request on Profound Aminos');
+      },
+    );
   });
 
   group('copyWith', () {
     test('can clear the assignee, and leaves it alone when not mentioned', () {
       final t = Ticket.tryParse(liveTicket())!;
-      expect(t.copyWith(status: TicketStatus.closed).assigneeId,
-          '9de103a8-agent');
+      expect(
+        t.copyWith(status: TicketStatus.closed).assigneeId,
+        '9de103a8-agent',
+      );
       expect(t.copyWith(assigneeId: null).assigneeId, isNull);
       expect(t.copyWith(assigneeId: 'other').assigneeId, 'other');
     });
@@ -374,11 +429,15 @@ void main() {
       expect(const TicketChannel('messenger').family, ChannelFamily.chat);
       expect(const TicketChannel('phone').family, ChannelFamily.phone);
       expect(const TicketChannel('twilio-sms').label, 'SMS');
-      expect(const TicketChannel('instagram_comment').family,
-          ChannelFamily.social);
+      expect(
+        const TicketChannel('instagram_comment').family,
+        ChannelFamily.social,
+      );
       expect(const TicketChannel('').label, 'Unknown');
-      expect(const TicketChannel('something_new').family,
-          ChannelFamily.unknown);
+      expect(
+        const TicketChannel('something_new').family,
+        ChannelFamily.unknown,
+      );
     });
   });
 

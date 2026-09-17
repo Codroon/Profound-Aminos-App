@@ -51,8 +51,9 @@ class TopProductModel {
     if (raw == null || raw.isEmpty) return null;
     final trimmed = raw.trim();
     if (trimmed.contains('<img')) {
-      final match =
-          RegExp(r'''src\s*=\s*["']([^"']+)["']''').firstMatch(trimmed);
+      final match = RegExp(
+        r'''src\s*=\s*["']([^"']+)["']''',
+      ).firstMatch(trimmed);
       final src = match?.group(1)?.trim();
       return (src != null && src.isNotEmpty) ? src : null;
     }

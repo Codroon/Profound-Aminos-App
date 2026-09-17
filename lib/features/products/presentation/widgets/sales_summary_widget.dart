@@ -117,16 +117,19 @@ class SalesItemWidget extends StatelessWidget {
                   color: iconBackgroundColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: showProductImage && item.imageUrl != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          item.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Icon(item.icon, color: iconColor, size: 48),
-                        ),
-                      )
-                    : Icon(item.icon, color: iconColor, size: 48),
+                child:
+                    showProductImage && item.imageUrl != null
+                        ? ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            item.imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder:
+                                (context, error, stackTrace) =>
+                                    Icon(item.icon, color: iconColor, size: 48),
+                          ),
+                        )
+                        : Icon(item.icon, color: iconColor, size: 48),
               ),
               SizedBox(width: 10),
               // Product Details
@@ -182,4 +185,3 @@ class SalesItem {
     this.imageUrl,
   });
 }
-

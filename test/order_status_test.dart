@@ -18,7 +18,13 @@ void main() {
 
     test('tolerates the on-hold spellings that appear in the wild', () {
       // WooCommerce sends "on-hold"; caches and hand-written code often don't.
-      for (final v in ['on-hold', 'on_hold', 'onhold', 'ON-HOLD', ' On-Hold ']) {
+      for (final v in [
+        'on-hold',
+        'on_hold',
+        'onhold',
+        'ON-HOLD',
+        ' On-Hold ',
+      ]) {
         expect(OrderStatus.fromApi(v), OrderStatus.onHold, reason: v);
       }
     });

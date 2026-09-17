@@ -20,8 +20,7 @@ class Sparkline extends StatelessWidget {
 
   /// A flat line carries no information and reads as a rule someone forgot to
   /// remove, so an all-zero series draws nothing at all.
-  bool get _hasShape =>
-      spots.length > 1 && spots.any((s) => s.y > 0);
+  bool get _hasShape => spots.length > 1 && spots.any((s) => s.y > 0);
 
   @override
   Widget build(BuildContext context) {

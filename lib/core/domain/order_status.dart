@@ -111,8 +111,7 @@ enum OrderStatus {
   }
 
   /// Compact label for pills, where "Pending payment" is too long.
-  String get shortLabel =>
-      this == OrderStatus.pending ? 'Pending' : label;
+  String get shortLabel => this == OrderStatus.pending ? 'Pending' : label;
 
   StatusTone get tone {
     switch (this) {

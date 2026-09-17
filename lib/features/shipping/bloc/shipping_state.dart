@@ -57,13 +57,13 @@ class ShipmentsLoaded extends ShippingState {
 
   @override
   List<Object?> get props => [
-        shipments,
-        stats,
-        filterStatus,
-        filterStartDate,
-        filterEndDate,
-        searchQuery,
-      ];
+    shipments,
+    stats,
+    filterStatus,
+    filterStartDate,
+    filterEndDate,
+    searchQuery,
+  ];
 }
 
 /// Stats loaded (for dashboard cards)
@@ -108,29 +108,36 @@ extension ShipmentsLoadedExtension on ShipmentsLoaded {
 
     // Apply date range filter
     if (filterStartDate != null) {
-      filtered = filtered
-          .where((s) =>
-              s.dateCreated.isAfter(filterStartDate!) ||
-              s.dateCreated.isAtSameMomentAs(filterStartDate!))
-          .toList();
+      filtered =
+          filtered
+              .where(
+                (s) =>
+                    s.dateCreated.isAfter(filterStartDate!) ||
+                    s.dateCreated.isAtSameMomentAs(filterStartDate!),
+              )
+              .toList();
     }
     if (filterEndDate != null) {
-      filtered = filtered
-          .where((s) =>
-              s.dateCreated.isBefore(filterEndDate!) ||
-              s.dateCreated.isAtSameMomentAs(filterEndDate!))
-          .toList();
+      filtered =
+          filtered
+              .where(
+                (s) =>
+                    s.dateCreated.isBefore(filterEndDate!) ||
+                    s.dateCreated.isAtSameMomentAs(filterEndDate!),
+              )
+              .toList();
     }
 
     // Apply search query
     if (searchQuery != null && searchQuery!.isNotEmpty) {
       final query = searchQuery!.toLowerCase();
-      filtered = filtered.where((s) {
-        return s.displayId.toLowerCase().contains(query) ||
-            s.customerName.toLowerCase().contains(query) ||
-            (s.trackingNumber?.toLowerCase().contains(query) ?? false) ||
-            (s.carrier?.toLowerCase().contains(query) ?? false);
-      }).toList();
+      filtered =
+          filtered.where((s) {
+            return s.displayId.toLowerCase().contains(query) ||
+                s.customerName.toLowerCase().contains(query) ||
+                (s.trackingNumber?.toLowerCase().contains(query) ?? false) ||
+                (s.carrier?.toLowerCase().contains(query) ?? false);
+          }).toList();
     }
 
     return filtered;

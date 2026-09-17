@@ -104,13 +104,15 @@ class WooCommerceShippingService {
       if (before != null) queryParams['before'] = StoreTime.toApiString(before);
 
       final baseUrl = credentials['base_url']!;
-      final uri = Uri.parse('$baseUrl$_apiPath/orders').replace(
-        queryParameters: queryParams,
-      );
+      final uri = Uri.parse(
+        '$baseUrl$_apiPath/orders',
+      ).replace(queryParameters: queryParams);
 
       final sw = Stopwatch()..start();
-      AppLog.net('WooShipping',
-          'fetchShipments(status:${status ?? '-'}, perPage:$perPage) → request START');
+      AppLog.net(
+        'WooShipping',
+        'fetchShipments(status:${status ?? '-'}, perPage:$perPage) → request START',
+      );
 
       final response = await _client
           .get(uri, headers: {'Accept': 'application/json'})
@@ -118,11 +120,14 @@ class WooCommerceShippingService {
 
       if (response.statusCode == 200) {
         final List<dynamic> jsonList = json.decode(response.body);
-        final shipments = jsonList
-            .map((json) => ShipmentOrder.fromWooCommerceJson(json))
-            .toList();
-        AppLog.ok('WooShipping',
-            'fetchShipments → ${shipments.length} orders in ${sw.elapsedMilliseconds}ms');
+        final shipments =
+            jsonList
+                .map((json) => ShipmentOrder.fromWooCommerceJson(json))
+                .toList();
+        AppLog.ok(
+          'WooShipping',
+          'fetchShipments → ${shipments.length} orders in ${sw.elapsedMilliseconds}ms',
+        );
         return shipments;
       } else {
         throw Exception('Failed to fetch shipments: ${response.statusCode}');
@@ -165,8 +170,10 @@ class WooCommerceShippingService {
       all.addAll(batch);
       if (batch.length < perPage) break; // last page reached
     }
-    AppLog.ok('WooShipping',
-        'fetchAllShipments(status:${status ?? '-'}) → ${all.length} total orders in ${sw.elapsedMilliseconds}ms');
+    AppLog.ok(
+      'WooShipping',
+      'fetchAllShipments(status:${status ?? '-'}) → ${all.length} total orders in ${sw.elapsedMilliseconds}ms',
+    );
     return all;
   }
 
@@ -193,9 +200,9 @@ class WooCommerceShippingService {
       if (before != null) queryParams['before'] = StoreTime.toApiString(before);
 
       final baseUrl = credentials['base_url']!;
-      final uri = Uri.parse('$baseUrl$_apiPath/orders').replace(
-        queryParameters: queryParams,
-      );
+      final uri = Uri.parse(
+        '$baseUrl$_apiPath/orders',
+      ).replace(queryParameters: queryParams);
 
       final response = await _client.get(uri).timeout(_timeout);
       if (response.statusCode == 200) {
@@ -204,10 +211,16 @@ class WooCommerceShippingService {
       }
       return 0;
     } on TimeoutException {
-      AppLog.timeout('WooShipping', 'getOrderCountForStatus($status) → TIMEOUT after 30s');
+      AppLog.timeout(
+        'WooShipping',
+        'getOrderCountForStatus($status) → TIMEOUT after 30s',
+      );
       return 0;
     } catch (e) {
-      AppLog.error('WooShipping', 'getOrderCountForStatus($status) → FAILED: $e');
+      AppLog.error(
+        'WooShipping',
+        'getOrderCountForStatus($status) → FAILED: $e',
+      );
       return 0;
     }
   }
@@ -228,14 +241,20 @@ class WooCommerceShippingService {
         _statsCache[key] != null &&
         cachedAt != null &&
         DateTime.now().difference(cachedAt) < _statsTtl) {
-      AppLog.cache('WooShipping', 'getShipmentStats → returning in-memory cached stats');
+      AppLog.cache(
+        'WooShipping',
+        'getShipmentStats → returning in-memory cached stats',
+      );
       return _statsCache[key]!;
     }
 
     // Join an already-running fetch instead of starting another fan-out.
     final inFlight = _statsInFlight[key];
     if (inFlight != null) {
-      AppLog.cache('WooShipping', 'getShipmentStats → joining in-flight request');
+      AppLog.cache(
+        'WooShipping',
+        'getShipmentStats → joining in-flight request',
+      );
       return inFlight;
     }
 
@@ -267,13 +286,17 @@ class WooCommerceShippingService {
         getOrderCountForStatus('pending', after: after, before: before),
         getOrderCountForStatus('processing', after: after, before: before),
         getOrderCountForStatus('cancelled', after: after, before: before),
-        fetchAllShipments(status: 'processing,pending', after: after, before: before),
+        fetchAllShipments(
+          status: 'processing,pending',
+          after: after,
+          before: before,
+        ),
       ]);
 
-      final completedCount  = results[0] as int;
-      final pendingCount    = results[1] as int;
+      final completedCount = results[0] as int;
+      final pendingCount = results[1] as int;
       final processingCount = results[2] as int;
-      final cancelledCount  = results[3] as int;
+      final cancelledCount = results[3] as int;
       final activeShipments = results[4] as List<ShipmentOrder>;
 
       int inTransit = 0;
@@ -294,9 +317,11 @@ class WooCommerceShippingService {
         total: total,
       );
 
-      AppLog.ok('WooShipping',
-          'getShipmentStats computed — pending:$pending transit:$inTransit '
-          'delivered:$completedCount total:$total');
+      AppLog.ok(
+        'WooShipping',
+        'getShipmentStats computed — pending:$pending transit:$inTransit '
+            'delivered:$completedCount total:$total',
+      );
 
       return stats;
     } catch (e) {
@@ -309,7 +334,8 @@ class WooCommerceShippingService {
   static Future<ShipmentOrder?> fetchShipmentById(int orderId) async {
     try {
       final credentials = await _getCredentials();
-      if (credentials == null) throw Exception('WooCommerce credentials not found');
+      if (credentials == null)
+        throw Exception('WooCommerce credentials not found');
 
       final baseUrl = credentials['base_url']!;
       final uri = Uri.parse('$baseUrl$_apiPath/orders/$orderId').replace(
@@ -324,12 +350,17 @@ class WooCommerceShippingService {
         final json = jsonDecode(response.body);
         return ShipmentOrder.fromWooCommerceJson(json);
       } else {
-        AppLog.error('WooShipping',
-            'fetchShipmentById($orderId) → HTTP ${response.statusCode}');
+        AppLog.error(
+          'WooShipping',
+          'fetchShipmentById($orderId) → HTTP ${response.statusCode}',
+        );
         return null;
       }
     } on TimeoutException {
-      AppLog.timeout('WooShipping', 'fetchShipmentById($orderId) → TIMEOUT after 30s');
+      AppLog.timeout(
+        'WooShipping',
+        'fetchShipmentById($orderId) → TIMEOUT after 30s',
+      );
       return null;
     } catch (e) {
       AppLog.error('WooShipping', 'fetchShipmentById($orderId) → FAILED: $e');

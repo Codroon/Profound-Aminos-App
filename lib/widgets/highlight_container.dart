@@ -28,16 +28,15 @@ class _HighlightContainerState extends State<HighlightContainer>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.duration,
-    );
+    _controller = AnimationController(vsync: this, duration: widget.duration);
 
     // Fade-in, hold, fade-out animation sequence
     _opacityAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween<double>(
+          begin: 0.0,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 15.0, // Fade in quickly (15% of total time)
       ),
       TweenSequenceItem(
@@ -45,8 +44,10 @@ class _HighlightContainerState extends State<HighlightContainer>
         weight: 70.0, // Hold highlight (70% of total time)
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 0.0)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 1.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 15.0, // Fade out smoothly (15% of total time)
       ),
     ]).animate(_controller);

@@ -37,11 +37,14 @@ void main() {
       expect(TicketStatus.closed.apiValue, 'CLOSED');
     });
 
-    test('unknown cannot be written, so it can never silently reopen a ticket', () {
-      expect(() => TicketStatus.unknown.apiValue, throwsStateError);
-      expect(TicketStatus.unknown.canBeSet, isFalse);
-      expect(TicketStatus.open.canBeSet, isTrue);
-    });
+    test(
+      'unknown cannot be written, so it can never silently reopen a ticket',
+      () {
+        expect(() => TicketStatus.unknown.apiValue, throwsStateError);
+        expect(TicketStatus.unknown.canBeSet, isFalse);
+        expect(TicketStatus.open.canBeSet, isTrue);
+      },
+    );
   });
 
   group('UI surfaces', () {

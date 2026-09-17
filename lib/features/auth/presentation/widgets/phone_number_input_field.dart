@@ -42,10 +42,7 @@ class PhoneNumberInputField extends StatelessWidget {
             showOnlyCountryWhenClosed: true,
             alignLeft: false,
             padding: EdgeInsets.zero,
-            textStyle: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 14,
-            ),
+            textStyle: TextStyle(color: AppColors.textPrimary, fontSize: 14),
             flagWidth: 20,
           ),
           SizedBox(
@@ -63,10 +60,7 @@ class PhoneNumberInputField extends StatelessWidget {
               keyboardType: TextInputType.phone,
               onChanged: onChanged,
               validator: validator,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Please enter phone number',
                 hintStyle: TextStyle(

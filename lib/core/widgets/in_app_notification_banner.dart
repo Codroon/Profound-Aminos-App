@@ -64,7 +64,8 @@ class InAppNotificationBanner extends StatefulWidget {
   }
 
   @override
-  State<InAppNotificationBanner> createState() => _InAppNotificationBannerState();
+  State<InAppNotificationBanner> createState() =>
+      _InAppNotificationBannerState();
 }
 
 class _InAppNotificationBannerState extends State<InAppNotificationBanner>
@@ -110,36 +111,55 @@ class _InAppNotificationBannerState extends State<InAppNotificationBanner>
   @override
   Widget build(BuildContext context) {
     final type = widget.data['type']?.toString() ?? '';
-    final isSupport = type.startsWith('ticket') || type.startsWith('message') || widget.data['channelId'] == 'support_channel';
-    final isShipping = type.startsWith('shipment') || type.startsWith('tracking') || widget.data['channelId'] == 'shipping_channel' || type == 'shipping';
+    final isSupport =
+        type.startsWith('ticket') ||
+        type.startsWith('message') ||
+        widget.data['channelId'] == 'support_channel';
+    final isShipping =
+        type.startsWith('shipment') ||
+        type.startsWith('tracking') ||
+        widget.data['channelId'] == 'shipping_channel' ||
+        type == 'shipping';
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     IconData iconData = Icons.shopping_bag_outlined;
-    Color iconBgColor = const Color(0xFF6B4EFF).withValues(alpha: 0.15); // Deep premium purple background
+    Color iconBgColor = const Color(
+      0xFF6B4EFF,
+    ).withValues(alpha: 0.15); // Deep premium purple background
     Color iconColor = const Color(0xFF9E8BFF);
 
     if (isSupport) {
       iconData = Icons.message;
-      iconBgColor = const Color(0xFF00C853).withValues(alpha: 0.15); // Premium green
+      iconBgColor = const Color(
+        0xFF00C853,
+      ).withValues(alpha: 0.15); // Premium green
       iconColor = const Color(0xFF69F0AE);
     } else if (isShipping) {
       iconData = Icons.local_shipping;
-      iconBgColor = const Color(0xFF00B0FF).withValues(alpha: 0.15); // Premium blue
+      iconBgColor = const Color(
+        0xFF00B0FF,
+      ).withValues(alpha: 0.15); // Premium blue
       iconColor = const Color(0xFF40C4FF);
     }
 
     // Dynamic adaptive color tokens
-    final Color cardBgColor = isDarkMode ? const Color(0xFF1B2030) : Colors.white;
-    final Color borderColor = isDarkMode 
-        ? Colors.white.withValues(alpha: 0.08) 
-        : Colors.black.withValues(alpha: 0.08);
-    final Color titleColor = isDarkMode ? Colors.white : const Color(0xFF0F1220);
-    final Color bodyColor = isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
-    final Color shadowColor = isDarkMode 
-        ? Colors.black.withValues(alpha: 0.4) 
-        : Colors.black.withValues(alpha: 0.08);
-    final Color chevronColor = isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
+    final Color cardBgColor =
+        isDarkMode ? const Color(0xFF1B2030) : Colors.white;
+    final Color borderColor =
+        isDarkMode
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.black.withValues(alpha: 0.08);
+    final Color titleColor =
+        isDarkMode ? Colors.white : const Color(0xFF0F1220);
+    final Color bodyColor =
+        isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
+    final Color shadowColor =
+        isDarkMode
+            ? Colors.black.withValues(alpha: 0.4)
+            : Colors.black.withValues(alpha: 0.08);
+    final Color chevronColor =
+        isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
 
     return AnimatedBuilder(
       animation: _slideAnimation,
@@ -156,14 +176,14 @@ class _InAppNotificationBannerState extends State<InAppNotificationBanner>
                 }
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: cardBgColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: borderColor,
-                    width: 1.0,
-                  ),
+                  border: Border.all(color: borderColor, width: 1.0),
                   boxShadow: [
                     BoxShadow(
                       color: shadowColor,
@@ -183,11 +203,7 @@ class _InAppNotificationBannerState extends State<InAppNotificationBanner>
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: Icon(
-                          iconData,
-                          color: iconColor,
-                          size: 22,
-                        ),
+                        child: Icon(iconData, color: iconColor, size: 22),
                       ),
                     ),
                     const Gap(12),

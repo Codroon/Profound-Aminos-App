@@ -33,14 +33,13 @@ class StatusPill extends StatelessWidget {
     OrderStatus status, {
     VoidCallback? onTap,
     bool dense = false,
-  }) =>
-      StatusPill(
-        label: status.shortLabel,
-        tone: status.tone,
-        icon: _iconFor(status),
-        onTap: onTap,
-        dense: dense,
-      );
+  }) => StatusPill(
+    label: status.shortLabel,
+    tone: status.tone,
+    icon: _iconFor(status),
+    onTap: onTap,
+    dense: dense,
+  );
 
   static IconData _iconFor(OrderStatus s) {
     switch (s) {

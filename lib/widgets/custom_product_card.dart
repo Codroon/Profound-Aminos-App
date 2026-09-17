@@ -57,7 +57,9 @@ class ProductCard extends StatelessWidget {
                 width: 78,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: (productIconColor ?? AppColors.secondary).withOpacity(0.15),
+                  color: (productIconColor ?? AppColors.secondary).withOpacity(
+                    0.15,
+                  ),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: SharedDynamicIcon(

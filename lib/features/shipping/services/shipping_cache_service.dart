@@ -31,8 +31,7 @@ class ShippingCacheService {
           'total': stats.total,
         },
         // Only persist the few shipments the dashboard actually shows.
-        'shipments':
-            shipments.take(10).map((s) => s.toCacheJson()).toList(),
+        'shipments': shipments.take(10).map((s) => s.toCacheJson()).toList(),
       };
       await prefs.setString(_key, jsonEncode(payload));
       AppLog.cache('Shipping', 'Saved cache (${shipments.length} shipments)');
@@ -63,10 +62,14 @@ class ShippingCacheService {
         total: statsMap['total'] as int? ?? 0,
       );
 
-      final shipments = (map['shipments'] as List<dynamic>? ?? [])
-          .map((s) =>
-              ShipmentOrder.fromCacheJson((s as Map).cast<String, dynamic>()))
-          .toList();
+      final shipments =
+          (map['shipments'] as List<dynamic>? ?? [])
+              .map(
+                (s) => ShipmentOrder.fromCacheJson(
+                  (s as Map).cast<String, dynamic>(),
+                ),
+              )
+              .toList();
 
       return ShippingCacheData(
         stats: stats,

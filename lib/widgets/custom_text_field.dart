@@ -20,7 +20,6 @@ class CustomTextField extends StatelessWidget {
   final String? prefixText;
   final FocusNode? focusNode;
 
-
   const CustomTextField({
     super.key,
     required this.controller,
@@ -40,7 +39,6 @@ class CustomTextField extends StatelessWidget {
     this.suffixText,
     this.prefixText,
     this.focusNode,
-
   });
 
   @override

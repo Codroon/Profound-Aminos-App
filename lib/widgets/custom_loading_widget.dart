@@ -66,7 +66,7 @@ class _CustomLoadingWidgetState extends State<CustomLoadingWidget>
               fontWeight: FontWeight.w500,
             ),
           ),
-        ]
+        ],
       ],
     );
   }
@@ -94,13 +94,14 @@ class _SpinnerPainter extends CustomPainter {
       stops: const [0.0, 0.5, 0.85, 1.0],
       transform: GradientRotation(progress * 6.28319),
     );
-    final paint = Paint()
-      ..shader = gradient.createShader(
-        Rect.fromCircle(center: center, radius: radius),
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
+    final paint =
+        Paint()
+          ..shader = gradient.createShader(
+            Rect.fromCircle(center: center, radius: radius),
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       0,
@@ -109,11 +110,12 @@ class _SpinnerPainter extends CustomPainter {
       paint,
     );
     // Optional: subtle glow
-    final glowPaint = Paint()
-      ..color = color.withOpacity(0.18)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth * 1.5;
+    final glowPaint =
+        Paint()
+          ..color = color.withOpacity(0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth * 1.5;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       0,
@@ -127,4 +129,4 @@ class _SpinnerPainter extends CustomPainter {
   bool shouldRepaint(covariant _SpinnerPainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
-} 
+}

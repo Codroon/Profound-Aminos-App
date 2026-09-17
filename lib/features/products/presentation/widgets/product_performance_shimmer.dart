@@ -11,7 +11,9 @@ class ProductPerformanceShimmer extends StatelessWidget {
     final isDark = ThemeManager.isDarkMode;
     final baseColor = isDark ? AppColors.cardDark : Colors.grey[300]!;
     final highlightColor =
-        isDark ? AppColors.backgroundDark.withValues(alpha: 0.5) : Colors.grey[100]!;
+        isDark
+            ? AppColors.backgroundDark.withValues(alpha: 0.5)
+            : Colors.grey[100]!;
 
     return Shimmer.fromColors(
       baseColor: baseColor,

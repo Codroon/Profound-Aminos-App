@@ -32,9 +32,8 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
     FetchShipments event,
     Emitter<ShippingState> emit,
   ) async {
-    final isUnfiltered = event.status == null &&
-        event.after == null &&
-        event.before == null;
+    final isUnfiltered =
+        event.status == null && event.after == null && event.before == null;
 
     // ── Step 1: show something immediately ────────────────────────────────
     final alreadyHasData = state is ShipmentsLoaded;
@@ -44,9 +43,11 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
         _allShipments = cached.shipments;
         _stats = cached.stats;
         emit(ShipmentsLoaded(shipments: cached.shipments, stats: cached.stats));
-        AppLog.cache('Shipping',
-            'Served from disk cache instantly (age: ${_age(cached.cachedAt)}) '
-            '→ refreshing in background');
+        AppLog.cache(
+          'Shipping',
+          'Served from disk cache instantly (age: ${_age(cached.cachedAt)}) '
+              '→ refreshing in background',
+        );
       }
     }
 
@@ -82,32 +83,40 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
       _allShipments = shipments;
       _stats = stats;
 
-      emit(ShipmentsLoaded(
-        shipments: shipments,
-        stats: stats,
-        filterStatus: event.status,
-        filterStartDate: event.after,
-        filterEndDate: event.before,
-      ));
+      emit(
+        ShipmentsLoaded(
+          shipments: shipments,
+          stats: stats,
+          filterStatus: event.status,
+          filterStartDate: event.after,
+          filterEndDate: event.before,
+        ),
+      );
 
       // Persist to disk so the next cold start is instant.
       if (isUnfiltered) {
         await ShippingCacheService.save(stats: stats, shipments: shipments);
       }
 
-      AppLog.ok('Shipping',
-          'Refresh DONE in ${sw.elapsedMilliseconds}ms — '
-          '${shipments.length} shipments, pending:${stats.pending} '
-          'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}');
+      AppLog.ok(
+        'Shipping',
+        'Refresh DONE in ${sw.elapsedMilliseconds}ms — '
+            '${shipments.length} shipments, pending:${stats.pending} '
+            'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}',
+      );
     } catch (e) {
       // Keep cached/old data on screen if we have it; only surface an error
       // when there's nothing to show.
       if (state is ShipmentsLoaded) {
-        AppLog.error('Shipping',
-            'Background refresh FAILED in ${sw.elapsedMilliseconds}ms (keeping cached data): $e');
+        AppLog.error(
+          'Shipping',
+          'Background refresh FAILED in ${sw.elapsedMilliseconds}ms (keeping cached data): $e',
+        );
       } else {
-        AppLog.error('Shipping',
-            'Refresh FAILED in ${sw.elapsedMilliseconds}ms (no cache to fall back on): $e');
+        AppLog.error(
+          'Shipping',
+          'Refresh FAILED in ${sw.elapsedMilliseconds}ms (no cache to fall back on): $e',
+        );
         emit(ShippingError('Failed to load shipments: $e'));
       }
     }
@@ -146,12 +155,16 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
         emit(ShippingStatsLoaded(stats));
       }
 
-      AppLog.ok('Shipping',
-          'Stats DONE in ${sw.elapsedMilliseconds}ms — pending:${stats.pending} '
-          'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}');
+      AppLog.ok(
+        'Shipping',
+        'Stats DONE in ${sw.elapsedMilliseconds}ms — pending:${stats.pending} '
+            'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}',
+      );
     } catch (e) {
-      AppLog.error('Shipping',
-          'Stats refresh FAILED in ${sw.elapsedMilliseconds}ms: $e');
+      AppLog.error(
+        'Shipping',
+        'Stats refresh FAILED in ${sw.elapsedMilliseconds}ms: $e',
+      );
       // Don't blow away existing data over a stats failure.
       if (state is! ShipmentsLoaded) {
         emit(ShippingError('Failed to load shipment stats: $e'));
@@ -164,35 +177,48 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
     RefreshShipments event,
     Emitter<ShippingState> emit,
   ) async {
-    AppLog.refresh('Shipping', 'Pull-to-refresh triggered → forcing fresh fetch');
+    AppLog.refresh(
+      'Shipping',
+      'Pull-to-refresh triggered → forcing fresh fetch',
+    );
     WooCommerceShippingService.clearStatsCache();
     if (state is ShipmentsLoaded) {
       final current = state as ShipmentsLoaded;
-      add(FetchShipments(
-        status: current.filterStatus,
-        after: current.filterStartDate,
-        before: current.filterEndDate,
-        forceRefresh: true,
-      ));
+      add(
+        FetchShipments(
+          status: current.filterStatus,
+          after: current.filterStartDate,
+          before: current.filterEndDate,
+          forceRefresh: true,
+        ),
+      );
     } else {
       add(const FetchShipments(forceRefresh: true));
     }
   }
 
-  void _onFilterByStatus(FilterShipmentsByStatus event, Emitter<ShippingState> emit) {
+  void _onFilterByStatus(
+    FilterShipmentsByStatus event,
+    Emitter<ShippingState> emit,
+  ) {
     if (state is ShipmentsLoaded) {
       final current = state as ShipmentsLoaded;
       emit(current.copyWith(filterStatus: event.status));
     }
   }
 
-  void _onFilterByDate(FilterShipmentsByDate event, Emitter<ShippingState> emit) {
+  void _onFilterByDate(
+    FilterShipmentsByDate event,
+    Emitter<ShippingState> emit,
+  ) {
     if (state is ShipmentsLoaded) {
       final current = state as ShipmentsLoaded;
-      emit(current.copyWith(
-        filterStartDate: event.startDate,
-        filterEndDate: event.endDate,
-      ));
+      emit(
+        current.copyWith(
+          filterStartDate: event.startDate,
+          filterEndDate: event.endDate,
+        ),
+      );
     }
   }
 
@@ -209,7 +235,10 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
     }
   }
 
-  void _onClearSelectedShipment(ClearSelectedShipment event, Emitter<ShippingState> emit) {
+  void _onClearSelectedShipment(
+    ClearSelectedShipment event,
+    Emitter<ShippingState> emit,
+  ) {
     if (_allShipments != null && _stats != null) {
       emit(ShipmentsLoaded(shipments: _allShipments!, stats: _stats!));
     } else {

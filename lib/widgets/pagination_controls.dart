@@ -29,12 +29,7 @@ class PaginationControls extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.cardDark,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.border,
-            width: 1,
-          ),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -96,23 +91,26 @@ class _PaginationButton extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: isEnabled
-              ? AppColors.primary.withValues(alpha: 0.1)
-              : AppColors.backgroundDark,
+          color:
+              isEnabled
+                  ? AppColors.primary.withValues(alpha: 0.1)
+                  : AppColors.backgroundDark,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isEnabled
-                ? AppColors.primary.withValues(alpha: 0.3)
-                : AppColors.border,
+            color:
+                isEnabled
+                    ? AppColors.primary.withValues(alpha: 0.3)
+                    : AppColors.border,
             width: 1,
           ),
         ),
         child: Icon(
           icon,
           size: 20,
-          color: isEnabled
-              ? AppColors.primary
-              : AppColors.textSecondary.withValues(alpha: 0.4),
+          color:
+              isEnabled
+                  ? AppColors.primary
+                  : AppColors.textSecondary.withValues(alpha: 0.4),
         ),
       ),
     );

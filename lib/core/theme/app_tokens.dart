@@ -35,17 +35,17 @@ class AppTokens extends ThemeExtension<AppTokens> {
   });
 
   factory AppTokens.fromPalette(AppPalette p) => AppTokens(
-        primary: p.primary,
-        background: p.background,
-        surface: p.surface,
-        textPrimary: p.textPrimary,
-        textSecondary: p.textSecondary,
-        border: p.border,
-        success: AppPalette.success,
-        error: AppPalette.error,
-        warning: AppPalette.warning,
-        info: AppPalette.info,
-      );
+    primary: p.primary,
+    background: p.background,
+    surface: p.surface,
+    textPrimary: p.textPrimary,
+    textSecondary: p.textSecondary,
+    border: p.border,
+    success: AppPalette.success,
+    error: AppPalette.error,
+    warning: AppPalette.warning,
+    info: AppPalette.info,
+  );
 
   static final AppTokens dark = AppTokens.fromPalette(AppPalette.dark);
   static final AppTokens light = AppTokens.fromPalette(AppPalette.light);
@@ -115,6 +115,8 @@ extension AppTokensContext on BuildContext {
   AppTokens get tokens {
     final theme = Theme.of(this);
     return theme.extension<AppTokens>() ??
-        (theme.brightness == Brightness.dark ? AppTokens.dark : AppTokens.light);
+        (theme.brightness == Brightness.dark
+            ? AppTokens.dark
+            : AppTokens.light);
   }
 }

@@ -14,22 +14,23 @@ void main() {
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () {
-                  pending = ConfirmSheet.show(
-                    context,
-                    title: 'Log out?',
-                    message: 'You will need to sign in again.',
-                    confirmLabel: 'Log out',
-                    destructive: true,
-                  );
-                },
-                child: const Text('ask'),
+          builder:
+              (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () {
+                      pending = ConfirmSheet.show(
+                        context,
+                        title: 'Log out?',
+                        message: 'You will need to sign in again.',
+                        confirmLabel: 'Log out',
+                        destructive: true,
+                      );
+                    },
+                    child: const Text('ask'),
+                  ),
+                ),
               ),
-            ),
-          ),
         ),
       ),
     );

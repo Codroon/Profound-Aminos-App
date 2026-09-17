@@ -44,7 +44,11 @@ class TopProductsCard extends StatelessWidget {
           // ── Header ──────────────────────────────────────────────────────
           Row(
             children: [
-              Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 20),
+              Icon(
+                Icons.inventory_2_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const Gap(8),
               AppReusableText(
                 text: 'PRODUCTS',
@@ -85,10 +89,7 @@ class TopProductsCard extends StatelessWidget {
           // range — which no number of chips could.
           Align(
             alignment: Alignment.centerLeft,
-            child: DateFilterPill(
-              selected: window,
-              onChanged: onWindowChanged,
-            ),
+            child: DateFilterPill(selected: window, onChanged: onWindowChanged),
           ),
           const Gap(20),
 
@@ -119,9 +120,7 @@ class TopProductsCard extends StatelessWidget {
               ),
             )
           else ...[
-            ...products
-                .take(visibleCount)
-                .map((p) => _ProductRow(sale: p)),
+            ...products.take(visibleCount).map((p) => _ProductRow(sale: p)),
             if (visibleCount < products.length)
               _LoadMoreButton(onTap: onLoadMore),
           ],
@@ -146,9 +145,7 @@ class _LoadMoreButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.25),
-          ),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -160,8 +157,11 @@ class _LoadMoreButton extends StatelessWidget {
               color: AppColors.primary,
             ),
             const Gap(6),
-            Icon(Icons.keyboard_arrow_down_rounded,
-                color: AppColors.primary, size: 18),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppColors.primary,
+              size: 18,
+            ),
           ],
         ),
       ),
@@ -170,7 +170,6 @@ class _LoadMoreButton extends StatelessWidget {
 }
 
 // ── Helper widgets ──────────────────────────────────────────────────────────
-
 
 /// Shown while a product thumbnail is still downloading.
 class _ThumbPlaceholder extends StatelessWidget {
@@ -223,19 +222,20 @@ class _ProductRow extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: sale.imageUrl != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: CachedNetworkImage(
-                      imageUrl: sale.imageUrl!,
-                      fit: BoxFit.cover,
-                      width: 52,
-                      height: 52,
-                      placeholder: (_, __) => const _ThumbPlaceholder(),
-                      errorWidget: (_, __, ___) => const _ThumbFallback(),
-                    ),
-                  )
-                : const _ThumbFallback(),
+            child:
+                sale.imageUrl != null
+                    ? ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: CachedNetworkImage(
+                        imageUrl: sale.imageUrl!,
+                        fit: BoxFit.cover,
+                        width: 52,
+                        height: 52,
+                        placeholder: (_, __) => const _ThumbPlaceholder(),
+                        errorWidget: (_, __, ___) => const _ThumbFallback(),
+                      ),
+                    )
+                    : const _ThumbFallback(),
           ),
           const Gap(12),
           // Name + price

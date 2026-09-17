@@ -31,8 +31,10 @@ class Address {
       street2: json['street2'] as String? ?? json['address2'] as String?,
       city: json['city'] as String? ?? '',
       state: json['state'] as String? ?? json['province'] as String? ?? '',
-      postalCode: json['postal_code'] as String? ?? json['zip'] as String? ?? '',
-      country: json['country'] as String? ?? json['country_code'] as String? ?? '',
+      postalCode:
+          json['postal_code'] as String? ?? json['zip'] as String? ?? '',
+      country:
+          json['country'] as String? ?? json['country_code'] as String? ?? '',
       phone: json['phone'] as String?,
       email: json['email'] as String?,
     );

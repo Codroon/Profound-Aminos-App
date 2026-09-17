@@ -85,8 +85,6 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<List<String>> uploadImages(List<File> images) {
-    return wordpressService.uploadImagesToMediaLibrary(
-      images,
-    ); 
+    return wordpressService.uploadImagesToMediaLibrary(images);
   }
 }

@@ -17,7 +17,7 @@ class FirestoreCredentialsService {
   Future<void> uploadCredentialsToFirestore() async {
     try {
       final credentials = await _storageService.getCredentials();
-      
+
       // Filter out null values and convert to Map<String, String>
       final cleanCredentials = <String, String>{};
       credentials.forEach((key, value) {
@@ -42,7 +42,7 @@ class FirestoreCredentialsService {
   Future<void> downloadCredentialsFromFirestore() async {
     try {
       final doc = await _userCredentialsDoc.get();
-      
+
       if (!doc.exists) {
         throw Exception('No credentials found in Firestore');
       }
@@ -88,7 +88,7 @@ class FirestoreCredentialsService {
     try {
       final doc = await _userCredentialsDoc.get();
       if (!doc.exists) return null;
-      
+
       final data = doc.data() as Map<String, dynamic>?;
       return {
         'hasCredentials': data?['credentials'] != null,

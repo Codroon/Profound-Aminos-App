@@ -225,7 +225,9 @@ class PushNotificationService {
             'preferences': preferences,
           }, SetOptions(merge: true));
 
-      debugPrint('[PushNotification] Token and preferences saved to Firestore.');
+      debugPrint(
+        '[PushNotification] Token and preferences saved to Firestore.',
+      );
     } catch (e) {
       debugPrint('[PushNotification] Error saving token: $e');
     }
@@ -246,7 +248,7 @@ class PushNotificationService {
     debugPrint(
       '[PushNotification] Foreground message received: ${message.notification?.title}',
     );
-    
+
     final type = message.data['type']?.toString() ?? '';
     final title = message.notification?.title ?? '';
     final body = message.notification?.body ?? '';
@@ -256,10 +258,12 @@ class PushNotificationService {
       body: body,
     );
     if (!enabled) {
-      debugPrint('[PushNotification] Push notification is disabled by user settings. Skipping foreground delivery.');
+      debugPrint(
+        '[PushNotification] Push notification is disabled by user settings. Skipping foreground delivery.',
+      );
       return;
     }
-    
+
     // The Cloud Function already wrote this notification to Firestore; refresh
     // the in-app list from there so it shows immediately.
     try {
@@ -272,12 +276,16 @@ class PushNotificationService {
     final channelId = _resolveChannelId(message.data);
 
     final overlayState = AppRouter.navigatorKey.currentState?.overlay;
-    debugPrint('[PushNotification] Active Navigator Overlay found: ${overlayState != null}');
+    debugPrint(
+      '[PushNotification] Active Navigator Overlay found: ${overlayState != null}',
+    );
     if (overlayState != null) {
       final updatedData = Map<String, dynamic>.from(message.data);
       updatedData['channelId'] = channelId;
 
-      debugPrint('[PushNotification] Displaying Custom In-App Sliding Banner...');
+      debugPrint(
+        '[PushNotification] Displaying Custom In-App Sliding Banner...',
+      );
       InAppNotificationBanner.show(
         overlayState: overlayState,
         title: notification.title ?? 'New Notification',
@@ -286,7 +294,9 @@ class PushNotificationService {
         onTap: () => navigateToScreen(updatedData),
       );
     } else {
-      debugPrint('[PushNotification] Warning: Navigator Overlay was null. In-app banner skipped.');
+      debugPrint(
+        '[PushNotification] Warning: Navigator Overlay was null. In-app banner skipped.',
+      );
     }
   }
 
@@ -305,7 +315,6 @@ class PushNotificationService {
     }
     return _ordersChannel.id;
   }
-
 
   void _handleNotificationTap(RemoteMessage message) {
     debugPrint('[PushNotification] Notification tapped: ${message.data}');

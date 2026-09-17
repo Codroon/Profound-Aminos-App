@@ -21,7 +21,5 @@ http.Client createAppHttpClient() {
   if (Platform.isIOS || Platform.isMacOS) {
     return CupertinoClient.defaultSessionConfiguration();
   }
-  return IOClient(
-    HttpClient()..idleTimeout = const Duration(seconds: 15),
-  );
+  return IOClient(HttpClient()..idleTimeout = const Duration(seconds: 15));
 }

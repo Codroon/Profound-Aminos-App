@@ -30,7 +30,14 @@ class FetchShipments extends ShippingEvent {
   });
 
   @override
-  List<Object?> get props => [status, after, before, page, perPage, forceRefresh];
+  List<Object?> get props => [
+    status,
+    after,
+    before,
+    page,
+    perPage,
+    forceRefresh,
+  ];
 }
 
 /// Fetch shipment statistics for dashboard.

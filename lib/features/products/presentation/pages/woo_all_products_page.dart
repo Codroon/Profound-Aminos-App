@@ -84,7 +84,12 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
 
     if (query.isNotEmpty) {
       context.read<ProductBloc>().add(
-        FetchProducts(page: _currentPage, perPage: 20, searchTerm: query, forceRefresh: true),
+        FetchProducts(
+          page: _currentPage,
+          perPage: 20,
+          searchTerm: query,
+          forceRefresh: true,
+        ),
       );
     } else {
       _loadProducts(refresh: true);
@@ -146,10 +151,7 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
+                  borderSide: BorderSide(color: AppColors.primary, width: 2),
                 ),
                 filled: _isSearching,
                 fillColor:
@@ -225,7 +227,10 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => CreateProductPage(product: product),
+                                        builder:
+                                            (context) => CreateProductPage(
+                                              product: product,
+                                            ),
                                       ),
                                     );
                                   },
@@ -235,7 +240,9 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                                       _allProducts.removeAt(index);
                                     });
                                     // Then trigger the actual deletion in the backend
-                                    context.read<ProductBloc>().add(DeleteProduct(product['id']));
+                                    context.read<ProductBloc>().add(
+                                      DeleteProduct(product['id']),
+                                    );
                                   },
                                 );
                               },
@@ -308,7 +315,8 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                           context,
                           MaterialPageRoute(
                             builder:
-                                (context) => CreateProductPage(product: product),
+                                (context) =>
+                                    CreateProductPage(product: product),
                           ),
                         );
                       },
@@ -318,7 +326,9 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                           _allProducts.removeAt(index);
                         });
                         // Then trigger the actual deletion in the backend
-                        context.read<ProductBloc>().add(DeleteProduct(product['id']));
+                        context.read<ProductBloc>().add(
+                          DeleteProduct(product['id']),
+                        );
                       },
                     );
                   },

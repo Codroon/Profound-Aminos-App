@@ -77,16 +77,16 @@ class ProductPerformanceState extends Equatable {
 
   @override
   List<Object?> get props => [
-        chartWindow,
-        chartLoading,
-        soldCount,
-        chartSpots,
-        chartLabels,
-        chartError,
-        topWindow,
-        topLoading,
-        topProducts,
-        topError,
-        topVisibleCount,
-      ];
+    chartWindow,
+    chartLoading,
+    soldCount,
+    chartSpots,
+    chartLabels,
+    chartError,
+    topWindow,
+    topLoading,
+    topProducts,
+    topError,
+    topVisibleCount,
+  ];
 }

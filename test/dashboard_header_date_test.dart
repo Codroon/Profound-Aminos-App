@@ -16,11 +16,11 @@ void main() {
   tearDown(StoreTime.reset);
 
   Future<void> pumpHeader(WidgetTester tester) => tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: const Scaffold(body: DashboardHeader()),
-        ),
-      );
+    MaterialApp(
+      theme: AppTheme.darkTheme,
+      home: const Scaffold(body: DashboardHeader()),
+    ),
+  );
 
   testWidgets('dates the dashboard in the store calendar', (tester) async {
     StoreTime.setOffset(const Duration(hours: -5));
@@ -29,8 +29,9 @@ void main() {
     expect(find.textContaining(format.format(StoreTime.now())), findsOneWidget);
   });
 
-  testWidgets('shows the store day, not the device day, when they differ',
-      (tester) async {
+  testWidgets('shows the store day, not the device day, when they differ', (
+    tester,
+  ) async {
     final deviceNow = DateTime.now();
     // An offset that puts the store exactly one day behind the device, so the
     // two calendar days can never coincide.
@@ -43,8 +44,9 @@ void main() {
     expect(find.textContaining(format.format(deviceNow)), findsNothing);
   });
 
-  testWidgets('stays quiet about the clock when the days agree',
-      (tester) async {
+  testWidgets('stays quiet about the clock when the days agree', (
+    tester,
+  ) async {
     // Store in the viewer's own timezone: naming the clock would be noise.
     final deviceNow = DateTime.now();
     StoreTime.setOffset(deviceNow.timeZoneOffset);

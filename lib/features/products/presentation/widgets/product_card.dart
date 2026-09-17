@@ -107,18 +107,24 @@ class ProductCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             memCacheWidth: 200,
                             fadeInDuration: const Duration(milliseconds: 180),
-                            placeholder: (context, url) => Center(
-                              child: Icon(
-                                Icons.inventory_2_outlined,
-                                color: AppColors.greyB3.withValues(alpha: 0.5),
-                                size: 26,
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Icon(
-                              Icons.image_not_supported,
-                              color: AppColors.greyB3.withValues(alpha: 0.6),
-                              size: 32,
-                            ),
+                            placeholder:
+                                (context, url) => Center(
+                                  child: Icon(
+                                    Icons.inventory_2_outlined,
+                                    color: AppColors.greyB3.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    size: 26,
+                                  ),
+                                ),
+                            errorWidget:
+                                (context, url, error) => Icon(
+                                  Icons.image_not_supported,
+                                  color: AppColors.greyB3.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                  size: 32,
+                                ),
                           ),
                         )
                         : Icon(

@@ -34,14 +34,14 @@ class StatusView extends StatelessWidget {
     String? actionLabel,
     VoidCallback? onAction,
   }) : this._(
-          key: key,
-          icon: icon,
-          title: title,
-          tone: _Tone.neutral,
-          detail: detail,
-          actionLabel: actionLabel,
-          onAction: onAction,
-        );
+         key: key,
+         icon: icon,
+         title: title,
+         tone: _Tone.neutral,
+         detail: detail,
+         actionLabel: actionLabel,
+         onAction: onAction,
+       );
 
   /// The request failed for a reason that isn't the network.
   const StatusView.failed({
@@ -51,14 +51,14 @@ class StatusView extends StatelessWidget {
     String? actionLabel,
     VoidCallback? onAction,
   }) : this._(
-          key: key,
-          icon: Icons.error_outline_rounded,
-          title: title,
-          tone: _Tone.error,
-          detail: detail,
-          actionLabel: actionLabel,
-          onAction: onAction,
-        );
+         key: key,
+         icon: Icons.error_outline_rounded,
+         title: title,
+         tone: _Tone.error,
+         detail: detail,
+         actionLabel: actionLabel,
+         onAction: onAction,
+       );
 
   /// The device has no connection. Said plainly, because "failed to load" sends
   /// people hunting for a bug that is actually their aeroplane mode.
@@ -69,14 +69,14 @@ class StatusView extends StatelessWidget {
     String? actionLabel,
     VoidCallback? onAction,
   }) : this._(
-          key: key,
-          icon: Icons.wifi_off_rounded,
-          title: title,
-          tone: _Tone.warning,
-          detail: detail,
-          actionLabel: actionLabel,
-          onAction: onAction,
-        );
+         key: key,
+         icon: Icons.wifi_off_rounded,
+         title: title,
+         tone: _Tone.warning,
+         detail: detail,
+         actionLabel: actionLabel,
+         onAction: onAction,
+       );
 
   final IconData icon;
   final String title;
@@ -89,10 +89,10 @@ class StatusView extends StatelessWidget {
   final _Tone _tone;
 
   Color _iconColor(AppTokens t) => switch (_tone) {
-        _Tone.neutral => t.textSecondary.withValues(alpha: 0.45),
-        _Tone.warning => t.warning,
-        _Tone.error => t.error,
-      };
+    _Tone.neutral => t.textSecondary.withValues(alpha: 0.45),
+    _Tone.warning => t.warning,
+    _Tone.error => t.error,
+  };
 
   @override
   Widget build(BuildContext context) {

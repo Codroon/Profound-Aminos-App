@@ -10,11 +10,7 @@ class ShipmentListItem extends StatelessWidget {
   final ShipmentOrder shipment;
   final VoidCallback? onTap;
 
-  const ShipmentListItem({
-    super.key,
-    required this.shipment,
-    this.onTap,
-  });
+  const ShipmentListItem({super.key, required this.shipment, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +22,7 @@ class ShipmentListItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardDark,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: _getStatusColor().withOpacity(0.2),
-          ),
+          border: Border.all(color: _getStatusColor().withOpacity(0.2)),
         ),
         child: Row(
           children: [
@@ -39,14 +33,10 @@ class ShipmentListItem extends StatelessWidget {
                 color: _getStatusColor().withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                _getStatusIcon(),
-                color: _getStatusColor(),
-                size: 22,
-              ),
+              child: Icon(_getStatusIcon(), color: _getStatusColor(), size: 22),
             ),
             const Gap(12),
-            
+
             // Main content
             Expanded(
               child: Column(
@@ -71,18 +61,19 @@ class ShipmentListItem extends StatelessWidget {
                     ],
                   ),
                   const Gap(6),
-                  
+
                   // Customer name
                   AppReusableText(
-                    text: shipment.customerName.isNotEmpty
-                        ? shipment.customerName
-                        : 'Guest Customer',
+                    text:
+                        shipment.customerName.isNotEmpty
+                            ? shipment.customerName
+                            : 'Guest Customer',
                     fontSize: 12,
                     color: AppColors.textSecondary,
                     maxLines: 1,
                   ),
                   const Gap(6),
-                  
+
                   // Status badge and date row
                   Row(
                     children: [
@@ -106,7 +97,7 @@ class ShipmentListItem extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Arrow
             Icon(
               Icons.arrow_forward_ios,

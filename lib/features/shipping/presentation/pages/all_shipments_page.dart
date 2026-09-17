@@ -5,7 +5,6 @@ import 'package:woo_management_app/core/theme/app_colors.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/widgets/highlight_container.dart';
 
-
 import '../../data/models/shipment_order.dart';
 import '../../../../core/utils/store_time.dart';
 import '../../data/services/woocommerce_shipping_service.dart';
@@ -48,6 +47,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
   bool _isLoading = true; // first-page load (shows shimmer)
   bool _isLoadingMore = false; // appending more while scrolling
   bool _hasMore = true;
+
   /// What went wrong, not a sentence about it — the screen decides the
   /// wording, and can only say "offline" because this was classified where
   /// the exception was caught.
@@ -169,7 +169,8 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
               _highlightKey.currentContext!,
               duration: const Duration(milliseconds: 1000),
               curve: Curves.easeInOutCubic,
-              alignment: 0.35, // Centers the item beautifully in the visible viewport
+              alignment:
+                  0.35, // Centers the item beautifully in the visible viewport
             );
             // Auto-clear highlight state after 3 seconds
             Future.delayed(const Duration(seconds: 3), () {
@@ -213,10 +214,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: Icon(
-                      Icons.refresh,
-                      color: AppColors.primary,
-                    ),
+                    icon: Icon(Icons.refresh, color: AppColors.primary),
                     onPressed: _loadFirstPage,
                   ),
                 ],
@@ -232,9 +230,7 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
             ),
 
             // Shipment List — only this area shows shimmer
-            Expanded(
-              child: _buildContent(),
-            ),
+            Expanded(child: _buildContent()),
           ],
         ),
       ),
@@ -266,8 +262,11 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
                 color: AppColors.primary,
               ),
               const Gap(4),
-              Icon(Icons.keyboard_arrow_down,
-                  color: AppColors.primary, size: 18),
+              Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.primary,
+                size: 18,
+              ),
             ],
           ),
         ),
@@ -290,19 +289,19 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
     if (_failure != null) {
       return switch (_failure!) {
         FailureKind.offline => StatusView.offline(
-            actionLabel: 'Try again',
-            onAction: _loadFirstPage,
-          ),
+          actionLabel: 'Try again',
+          onAction: _loadFirstPage,
+        ),
         FailureKind.unauthorized => const StatusView.failed(
-            title: 'Your store credentials were rejected',
-            detail: 'Check them in Settings, then reload.',
-          ),
+          title: 'Your store credentials were rejected',
+          detail: 'Check them in Settings, then reload.',
+        ),
         FailureKind.failed => StatusView.failed(
-            title: 'Couldn\'t load shipments',
-            detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
-            actionLabel: 'Try again',
-            onAction: _loadFirstPage,
-          ),
+          title: 'Couldn\'t load shipments',
+          detail: 'The store didn\'t answer. It may be a moment\'s glitch.',
+          actionLabel: 'Try again',
+          onAction: _loadFirstPage,
+        ),
       };
     }
 
@@ -328,7 +327,8 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
             return _buildBottomLoader();
           }
           final shipment = _shipments[index];
-          final isHighlighted = _currentHighlightId != null &&
+          final isHighlighted =
+              _currentHighlightId != null &&
               shipment.id.toString() == _currentHighlightId;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -448,28 +448,28 @@ class _AllShipmentsPageState extends State<AllShipmentsPage> {
             ),
             const Gap(6),
             Row(
-  children: [
-    Expanded(
-      child: AppReusableText(
-        text:
-            '${shipment.customerName} • ${shipment.toAddress.city}, ${shipment.toAddress.state}',
-        fontSize: 13,
-        color: AppColors.textSecondary,
-        maxLines: 1,
-      ),
-    ),
-    const Gap(8),
-    Expanded(
-      child: AppReusableText(
-        text:
-            '${shipment.service ?? '-'} • \$${shipment.shippingCost.toStringAsFixed(2)}',
-        fontSize: 12,
-        color: AppColors.textSecondary,
-        maxLines: 1,
-      ),
-    ),
-  ],
-),
+              children: [
+                Expanded(
+                  child: AppReusableText(
+                    text:
+                        '${shipment.customerName} • ${shipment.toAddress.city}, ${shipment.toAddress.state}',
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    maxLines: 1,
+                  ),
+                ),
+                const Gap(8),
+                Expanded(
+                  child: AppReusableText(
+                    text:
+                        '${shipment.service ?? '-'} • \$${shipment.shippingCost.toStringAsFixed(2)}',
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    maxLines: 1,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -578,7 +578,10 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                 ),
                 const Gap(12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: _getStatusColor().withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
@@ -635,19 +638,26 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppReusableText(
-                          text: shipment.customerName.isNotEmpty ? shipment.customerName : '-',
+                          text:
+                              shipment.customerName.isNotEmpty
+                                  ? shipment.customerName
+                                  : '-',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                         const Gap(4),
                         AppReusableText(
-                          text: shipment.toAddress.street1.isNotEmpty ? shipment.toAddress.street1 : '-',
+                          text:
+                              shipment.toAddress.street1.isNotEmpty
+                                  ? shipment.toAddress.street1
+                                  : '-',
                           fontSize: 13,
                           color: AppColors.textSecondary,
                         ),
                         AppReusableText(
-                          text: '${shipment.toAddress.city}, ${shipment.toAddress.state} ${shipment.toAddress.postalCode}',
+                          text:
+                              '${shipment.toAddress.city}, ${shipment.toAddress.state} ${shipment.toAddress.postalCode}',
                           fontSize: 13,
                           color: AppColors.textSecondary,
                         ),
@@ -657,57 +667,63 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                   const Gap(20),
 
                   // Products Section
-                  _buildSectionTitleWithIcon(Icons.inventory_2_outlined, 'PRODUCTS'),
+                  _buildSectionTitleWithIcon(
+                    Icons.inventory_2_outlined,
+                    'PRODUCTS',
+                  ),
                   const Gap(12),
                   _buildInfoCard(
                     child: Column(
-                      children: shipment.items.map((item) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundDark,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  Icons.inventory_2_outlined,
-                                  color: AppColors.textSecondary,
-                                  size: 20,
-                                ),
-                              ),
-                              const Gap(12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    AppReusableText(
-                                      text: item.name,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                      children:
+                          shipment.items.map((item) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.backgroundDark,
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                    AppReusableText(
-                                      text: 'Qty: ${item.quantity}',
-                                      fontSize: 12,
+                                    child: Icon(
+                                      Icons.inventory_2_outlined,
                                       color: AppColors.textSecondary,
+                                      size: 20,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  const Gap(12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        AppReusableText(
+                                          text: item.name,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                        AppReusableText(
+                                          text: 'Qty: ${item.quantity}',
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  AppReusableText(
+                                    text:
+                                        '\$${(item.price * item.quantity).toStringAsFixed(2)}',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ],
                               ),
-                              AppReusableText(
-                                text: '\$${(item.price * item.quantity).toStringAsFixed(2)}',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                            );
+                          }).toList(),
                     ),
                   ),
                   const Gap(20),
@@ -718,15 +734,25 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                   _buildInfoCard(
                     child: Column(
                       children: [
-                        _buildTotalRow('Subtotal', '\$${_calculateSubtotal().toStringAsFixed(2)}'),
+                        _buildTotalRow(
+                          'Subtotal',
+                          '\$${_calculateSubtotal().toStringAsFixed(2)}',
+                        ),
                         const Gap(8),
-                        _buildTotalRow('Shipping', '\$${shipment.shippingCost.toStringAsFixed(2)}'),
+                        _buildTotalRow(
+                          'Shipping',
+                          '\$${shipment.shippingCost.toStringAsFixed(2)}',
+                        ),
                         const Gap(12),
                         Container(
                           padding: const EdgeInsets.only(top: 12),
                           decoration: BoxDecoration(
                             border: Border(
-                              top: BorderSide(color: AppColors.textSecondary.withValues(alpha: 0.1)),
+                              top: BorderSide(
+                                color: AppColors.textSecondary.withValues(
+                                  alpha: 0.1,
+                                ),
+                              ),
                             ),
                           ),
                           child: _buildTotalRow(
@@ -741,7 +767,10 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                   const Gap(20),
 
                   // Shipment Info Section
-                  _buildSectionTitleWithIcon(Icons.local_shipping, 'SHIPMENT INFO'),
+                  _buildSectionTitleWithIcon(
+                    Icons.local_shipping,
+                    'SHIPMENT INFO',
+                  ),
                   const Gap(12),
                   _buildInfoCard(
                     child: _buildShipmentInfoRow(
@@ -790,16 +819,33 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
   }
 
   double _calculateSubtotal() {
-    return shipment.items.fold(0, (sum, item) => sum + (item.price * item.quantity));
+    return shipment.items.fold(
+      0,
+      (sum, item) => sum + (item.price * item.quantity),
+    );
   }
 
   String _formatDateTime(DateTime date) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     return '${months[date.month - 1]} ${date.day}, ${date.year} at ${_formatTime(date)}';
   }
 
   String _formatTime(DateTime date) {
-    final hour = date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
+    final hour =
+        date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
     final minute = date.minute.toString().padLeft(2, '0');
     final period = date.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';
@@ -856,7 +902,11 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildShipmentInfoRow(String label, String value, {bool isLink = false}) {
+  Widget _buildShipmentInfoRow(
+    String label,
+    String value, {
+    bool isLink = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -866,7 +916,7 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
           color: AppColors.textSecondary,
         ),
         isLink && value != '-'
-          ? Row(
+            ? Row(
               children: [
                 AppReusableText(
                   text: value,
@@ -878,7 +928,7 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
                 Icon(Icons.open_in_new, color: AppColors.primary, size: 14),
               ],
             )
-          : AppReusableText(
+            : AppReusableText(
               text: value,
               fontSize: 13,
               fontWeight: FontWeight.w600,

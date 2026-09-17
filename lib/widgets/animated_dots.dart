@@ -35,11 +35,15 @@ class _AnimatedDotsState extends State<AnimatedDots>
       (i) => AnimationController(vsync: this, duration: _duration),
     );
 
-    _animations = _controllers
-        .map((c) => Tween<double>(begin: 0, end: 1).animate(
-              CurvedAnimation(parent: c, curve: Curves.easeInOut),
-            ))
-        .toList();
+    _animations =
+        _controllers
+            .map(
+              (c) => Tween<double>(
+                begin: 0,
+                end: 1,
+              ).animate(CurvedAnimation(parent: c, curve: Curves.easeInOut)),
+            )
+            .toList();
 
     // Staggered start
     for (int i = 0; i < _count; i++) {

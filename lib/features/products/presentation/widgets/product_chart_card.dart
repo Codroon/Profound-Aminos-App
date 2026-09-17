@@ -46,7 +46,11 @@ class ProductChartCard extends StatelessWidget {
           // ── Header row ────────────────────────────────────────────────────
           Row(
             children: [
-              Icon(Icons.bar_chart_outlined, color: AppColors.primary, size: 22),
+              Icon(
+                Icons.bar_chart_outlined,
+                color: AppColors.primary,
+                size: 22,
+              ),
               const Gap(8),
               AppReusableText(
                 text: 'Products',
@@ -55,10 +59,7 @@ class ProductChartCard extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
               const Spacer(),
-              _PeriodDropdown(
-                selected: window,
-                onChanged: onWindowChanged,
-              ),
+              _PeriodDropdown(selected: window, onChanged: onWindowChanged),
             ],
           ),
           const Gap(20),
@@ -81,42 +82,45 @@ class ProductChartCard extends StatelessWidget {
           // ── Chart ─────────────────────────────────────────────────────────
           SizedBox(
             height: 140,
-            child: isLoading
-                ? Center(
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.primary,
+            child:
+                isLoading
+                    ? Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AppColors.primary,
+                        ),
                       ),
+                    )
+                    : _hasNoData
+                    ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.bar_chart_rounded,
+                            color: AppColors.textSecondary.withValues(
+                              alpha: 0.4,
+                            ),
+                            size: 40,
+                          ),
+                          const SizedBox(height: 8),
+                          AppReusableText(
+                            text: 'No sales data for this period',
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            textAlignment: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                    : InteractiveLineChart(
+                      spots: chartSpots,
+                      labels: xLabels,
+                      formatValue: (v) => AppFormat.count(v.round()),
                     ),
-                  )
-                : _hasNoData
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.bar_chart_rounded,
-                          color: AppColors.textSecondary.withValues(alpha: 0.4),
-                          size: 40,
-                        ),
-                        const SizedBox(height: 8),
-                        AppReusableText(
-                          text: 'No sales data for this period',
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                          textAlignment: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  )
-                : InteractiveLineChart(
-                    spots: chartSpots,
-                    labels: xLabels,
-                    formatValue: (v) => AppFormat.count(v.round()),
-                  ),
           ),
           const Gap(8),
 
@@ -124,24 +128,25 @@ class ProductChartCard extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: xLabels.asMap().entries.map((e) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: e.key < xLabels.length - 1 ? 0 : 0,
-                  ),
-                  child: SizedBox(
-                    width: _labelWidth,
-                    child: Center(
-                      child: AppReusableText(
-                        text: e.value,
-                        fontSize: 10,
-                        color: AppColors.textSecondary,
-                        textAlignment: TextAlign.center,
+              children:
+                  xLabels.asMap().entries.map((e) {
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        right: e.key < xLabels.length - 1 ? 0 : 0,
                       ),
-                    ),
-                  ),
-                );
-              }).toList(),
+                      child: SizedBox(
+                        width: _labelWidth,
+                        child: Center(
+                          child: AppReusableText(
+                            text: e.value,
+                            fontSize: 10,
+                            color: AppColors.textSecondary,
+                            textAlignment: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
             ),
           ),
         ],
@@ -155,7 +160,6 @@ class ProductChartCard extends StatelessWidget {
     if (xLabels.length <= 7) return 320 / xLabels.length;
     return 44; // scrollable for many labels
   }
-
 }
 
 // ── Period Dropdown ──────────────────────────────────────────────────────────
@@ -193,12 +197,14 @@ class _PeriodDropdown extends StatelessWidget {
               color: AppColors.textPrimary,
             ),
             const Gap(4),
-            Icon(Icons.keyboard_arrow_down_rounded,
-                color: AppColors.textSecondary, size: 18),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppColors.textSecondary,
+              size: 18,
+            ),
           ],
         ),
       ),
     );
   }
-
 }

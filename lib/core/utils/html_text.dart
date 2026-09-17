@@ -62,9 +62,10 @@ String decodeHtmlEntities(String s) {
   return s
       .replaceAllMapped(_numericEntity, (m) {
         final raw = m[1]!;
-        final code = raw.startsWith('x') || raw.startsWith('X')
-            ? int.tryParse(raw.substring(1), radix: 16)
-            : int.tryParse(raw);
+        final code =
+            raw.startsWith('x') || raw.startsWith('X')
+                ? int.tryParse(raw.substring(1), radix: 16)
+                : int.tryParse(raw);
         if (code == null || code <= 0 || code > 0x10FFFF) return m[0]!;
         return String.fromCharCode(code);
       })
@@ -118,13 +119,18 @@ class SplitMessage {
 }
 
 final RegExp _onWroteLine = RegExp(r'^On .{3,200}wrote:\s*$');
-final RegExp _onWroteStart = RegExp(r'^On (Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d)');
+final RegExp _onWroteStart = RegExp(
+  r'^On (Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d)',
+);
 final RegExp _separatorLine = RegExp(
   r'^-{2,}\s*(Original Message|Forwarded message|Reply above this line)\s*-{2,}$',
   caseSensitive: false,
 );
 final RegExp _headerFrom = RegExp(r'^(From|De|Von):\s.+$');
-final RegExp _headerFollow = RegExp(r'^(Sent|Date|To|Subject|Envoyé|À|Gesendet|An):\s', caseSensitive: false);
+final RegExp _headerFollow = RegExp(
+  r'^(Sent|Date|To|Subject|Envoyé|À|Gesendet|An):\s',
+  caseSensitive: false,
+);
 
 /// Finds where quoted history starts in plain text.
 ///
