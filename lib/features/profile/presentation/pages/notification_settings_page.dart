@@ -209,11 +209,12 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                     ]),
                     const Gap(24),
 
-                    // 3. Gorgias Notifications Section
+                    // 3. Support notifications. The stored keys keep their
+                    // historical "gorgias" names so nobody's choices reset.
                     _buildSectionHeader(
-                      icon: Icons.message_outlined,
-                      title: 'Gorgias Helpdesk Notifications',
-                      subtitle: 'Triggers on customer service tickets',
+                      icon: Icons.support_agent_outlined,
+                      title: 'Support Notifications',
+                      subtitle: 'Triggers on customer conversations',
                     ),
                     const Gap(12),
                     _buildPreferencesCard([
@@ -230,7 +231,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       _buildDivider(),
                       _buildSwitchItem(
                         title: 'Ticket Updated',
-                        subtitle: 'Alert on priority or assignment changes',
+                        subtitle: 'Alert when a ticket is closed, assigned or changes status',
                         value: _gorgiasUpdate,
                         onChanged: (val) {
                           setState(() => _gorgiasUpdate = val);
@@ -239,8 +240,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       ),
                       _buildDivider(),
                       _buildSwitchItem(
-                        title: 'Message Created',
-                        subtitle: 'Alert on new customer dialogue responses',
+                        title: 'New Message',
+                        subtitle: 'Alert when a customer replies',
                         value: _gorgiasMessage,
                         onChanged: (val) {
                           setState(() => _gorgiasMessage = val);

@@ -1,17 +1,12 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:woo_management_app/core/network/network_info.dart';
-import 'package:woo_management_app/core/services/api_credential_service.dart';
 import 'package:woo_management_app/core/services/crediential_storage_service.dart';
-import 'package:woo_management_app/core/services/gorgias_service.dart';
 import 'package:woo_management_app/core/services/wordpress_service.dart';
 import 'package:woo_management_app/core/storage/cache_manager.dart';
 import 'package:woo_management_app/core/storage/local_storage.dart';
 import 'package:woo_management_app/features/analytics/bloc/analytics_bloc.dart';
 import 'package:woo_management_app/features/analytics/repository/analytics_repository.dart';
-import 'package:woo_management_app/features/gorgias/bloc/gorgias_bloc.dart';
-import 'package:woo_management_app/features/gorgias/repository/gorgias_repository.dart';
 import 'package:woo_management_app/features/products/bloc/product_bloc.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/repository/product_repository.dart';
@@ -42,11 +37,9 @@ Future<void> init() async {
   sl.registerLazySingleton<CredentialStorageService>(
     () => CredentialStorageService(),
   );
-  sl.registerLazySingleton<ApiService>(() => ApiService(<String, String>{}));
 
   // Services
   sl.registerLazySingleton<WordpressService>(() => WordpressService());
-  sl.registerLazySingleton<GorgiasService>(() => GorgiasService(sl()));
   sl.registerLazySingleton<NotificationRepository>(() => NotificationRepository());
 
   // Repositories
@@ -63,16 +56,7 @@ Future<void> init() async {
       wordpressService: sl(),
     ),
   );
-  sl.registerLazySingleton<GorgiasRepository>(
-    () => GorgiasRepositoryImpl(
-      networkInfo: sl(),
-      cacheManager: sl(),
-      apiService: sl(),
-      gorgiasService: sl(),
-    ),
-  );
-
-  // Richpanel (replacing Gorgias). The client takes a key *provider* rather than
+  // Richpanel. The client takes a key *provider* rather than
   // a key, so rotating the credential takes effect without re-registering the
   // singleton — the unregister/re-register dance the Gorgias layer used meant
   // consumers could hold a stale instance forever.
@@ -99,9 +83,6 @@ Future<void> init() async {
   sl.registerFactory(() => ProductBloc(repository: sl()));
   sl.registerFactory(() => ProductPerformanceBloc(repository: sl()));
   sl.registerFactory(() => WordPressBloc(repository: sl()));
-  sl.registerFactory(
-    () => GorgiasBloc(repository: sl(), connectivity: Connectivity()),
-  );
   // The dashboard's shipping overview, provided once by the app shell. The
   // Shipping tab builds its own instance on purpose (see bottom_nav_page): the
   // two show different date windows and must not share state. The dashboard's

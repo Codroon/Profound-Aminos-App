@@ -14,7 +14,6 @@ import 'package:woo_management_app/widgets/custom_loading_widget.dart';
 import 'package:woo_management_app/widgets/custom_text_field.dart';
 import 'package:woo_management_app/core/services/push_notification_service.dart';
 
-import '../../../../core/services/credential_initialization_service.dart';
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -61,22 +60,16 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         '[AdminLogin] Credentials doc fields: ${data.keys.join(', ')}',
         name: 'AdminLogin',
       );
-      // Map Firestore fields to your expected keys
-      // inside _login(), after mapping WooCommerce/WordPress/Gorgias credentials
+      // Map Firestore fields to the keys the app stores.
       final creds = {
         'wooKey': (data['wooKey'] ?? '').toString(),
         'wooSecret': (data['wooSecret'] ?? '').toString(),
         'wooUrl': (data['wooUrl'] ?? '').toString(),
         'wpUser': (data['wordPressUserName'] ?? '').toString(),
         'wpPass': (data['wpAppPassword'] ?? '').toString(),
-        'gorgiasToken': (data['gorgiasToken'] ?? '').toString(),
-        'gorgiasSub': _extractGorgiasSubdomain(
-          (data['gorgiasUrl'] ?? '').toString(),
-        ),
-        'gorgiasUserName': (data['gorgiasUserName'] ?? '').toString(),
         'wordPressUserName': (data['wordPressUserName'] ?? '').toString(),
-        // Richpanel needs only a key: unlike Gorgias it has no per-tenant
-        // subdomain and no username, so the base URLs live in code as constants.
+        // Richpanel needs only a key: no per-tenant subdomain and no
+        // username, so the base URLs live in code as constants.
         'richpanelKey': (data['richpanelKey'] ?? '').toString(),
       };
 
@@ -93,24 +86,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         name: 'AdminLogin',
       );
 
-      // Initialize credentials in ApiService
-      try {
-        await CredentialInitializationService().initializeCredentials();
-        log(
-          '[AdminLogin] Credentials initialized in ApiService',
-          name: 'AdminLogin',
-        );
-        // Sync push notification token and preferences with the new credentials
-        PushNotificationService.instance.syncPreferences().catchError((e) {
-          log('[AdminLogin] Failed to sync push preferences: $e', name: 'AdminLogin');
-        });
-      } catch (e) {
-        log(
-          '[AdminLogin] Failed to initialize credentials in ApiService: $e',
-          name: 'AdminLogin',
-          error: e,
-        );
-      }
+      // Sync push notification token and preferences with the new credentials
+      PushNotificationService.instance.syncPreferences().catchError((e) {
+        log('[AdminLogin] Failed to sync push preferences: $e', name: 'AdminLogin');
+      });
       // Store remember me flag
       if (_rememberMe) {
         await _secureStorage.write(key: 'remember_me', value: 'true');
@@ -146,17 +125,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     } finally {
       setState(() => _isLoading = false);
     }
-  }
-
-  String _extractGorgiasSubdomain(String url) {
-    // Example: https://profoundaminos.gorgias.com/api/tickets
-    final uri = Uri.tryParse(url);
-    if (uri == null) return '';
-    final host = uri.host; // profoundaminos.gorgias.com
-    if (host.endsWith('.gorgias.com')) {
-      return host.split('.gorgias.com')[0];
-    }
-    return '';
   }
 
   @override

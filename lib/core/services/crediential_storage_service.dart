@@ -12,39 +12,24 @@ class CredentialStorageService {
       await _storage.write(key: key, value: creds[key]);
     }
   }
-Future<Map<String, String?>> getCredentials() async {
-  return {
-    'wooKey': await _storage.read(key: 'wooKey'),
-    'wooSecret': await _storage.read(key: 'wooSecret'),
-    'wooUrl': await _storage.read(key: 'wooUrl'),
-    'wpUser': await _storage.read(key: 'wpUser'),
-    'wpPass': await _storage.read(key: 'wpPass'),
-    'gorgiasToken': await _storage.read(key: 'gorgiasToken'),
-    'gorgiasSub': await _storage.read(key: 'gorgiasSub'),
-    'gorgiasUserName': await _storage.read(key: 'gorgiasUserName'),
-    'wordPressUserName': await _storage.read(key: 'wordPressUserName'),
-    'richpanelKey': await _storage.read(key: 'richpanelKey'),
-  };
-}
 
-  /// The Richpanel API key on its own.
-  ///
-  /// Read per request by the Richpanel client rather than captured once at
-  /// construction, so rotating the key takes effect without an app restart.
-  Future<String?> getRichpanelKey() => _storage.read(key: 'richpanelKey');
-  Future<Map<String, String?>> getCredential() async {
+  Future<Map<String, String?>> getCredentials() async {
     return {
       'wooKey': await _storage.read(key: 'wooKey'),
       'wooSecret': await _storage.read(key: 'wooSecret'),
       'wooUrl': await _storage.read(key: 'wooUrl'),
       'wpUser': await _storage.read(key: 'wpUser'),
       'wpPass': await _storage.read(key: 'wpPass'),
-      'gorgiasToken': await _storage.read(key: 'gorgiasToken'),
-      'gorgiasSub': await _storage.read(key: 'gorgiasSub'),
-      'gorgiasUserName': await _storage.read(key: 'gorgiasUserName'),
       'wordPressUserName': await _storage.read(key: 'wordPressUserName'),
+      'richpanelKey': await _storage.read(key: 'richpanelKey'),
     };
   }
+
+  /// The Richpanel API key on its own.
+  ///
+  /// Read per request by the Richpanel client rather than captured once at
+  /// construction, so rotating the key takes effect without an app restart.
+  Future<String?> getRichpanelKey() => _storage.read(key: 'richpanelKey');
 
   Future<void> clearAll() async => _storage.deleteAll();
 }

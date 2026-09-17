@@ -79,21 +79,21 @@ class NotificationPreferenceService {
         }
       }
 
-      // 3. Gorgias Helpdesk
+      // 3. Support (pref keys keep their historical gorgias_ names)
       if (matches('ticket') || matches('message') || matches('gorgias') || matches('support') || matches('chat')) {
         if (matches('message') || matches('repl') || matches('chat') || matches('respond')) {
           final isEnabled = prefs.getBool(_keyGorgiasMessage) ?? true;
-          debugPrint('-> Gorgias Message: $isEnabled');
+          debugPrint('-> Support Message: $isEnabled');
           return isEnabled;
         }
         if (matches('ticket', 'create') || matches('ticket', 'new') || matches('ticket', 'open')) {
           final isEnabled = prefs.getBool(_keyGorgiasCreate) ?? true;
-          debugPrint('-> Gorgias Ticket Create: $isEnabled');
+          debugPrint('-> Support Ticket Create: $isEnabled');
           return isEnabled;
         }
         if (matches('ticket', 'update') || matches('ticket', 'assign') || matches('ticket', 'status') || matches('ticket', 'close')) {
           final isEnabled = prefs.getBool(_keyGorgiasUpdate) ?? true;
-          debugPrint('-> Gorgias Ticket Update: $isEnabled');
+          debugPrint('-> Support Ticket Update: $isEnabled');
           return isEnabled;
         }
       }

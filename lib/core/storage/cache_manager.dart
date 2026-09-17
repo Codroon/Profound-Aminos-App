@@ -120,7 +120,7 @@ class CacheManager {
     }
   }
 
-  // Additional methods for compatibility with GorgiasRepository
+  // Map-shaped convenience accessors used by the feature repositories
   Future<Map<String, dynamic>?> getData(String key) async {
     return await getCachedData<Map<String, dynamic>>(key);
   }

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:woo_management_app/core/routes/app_routes.dart';
 import 'package:woo_management_app/features/analytics/bloc/analytics_bloc.dart';
-import 'package:woo_management_app/features/gorgias/bloc/gorgias_bloc.dart';
 import 'package:woo_management_app/features/products/bloc/product_bloc.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import '../features/home/presentation/pages/bottom_nav_page.dart';
@@ -11,7 +10,6 @@ import '../features/auth/presentation/pages/admin_login_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
 import 'di/injection_container.dart' as di;
-import 'services/credential_initialization_service.dart';
 import '../features/shipping/bloc/shipping_bloc.dart';
 
 class App extends StatefulWidget {
@@ -47,10 +45,8 @@ class _AppState extends State<App> {
         return;
       }
 
-      await CredentialInitializationService().initializeCredentials().timeout(
-        const Duration(seconds: 5),
-      );
-
+      // Every service reads its credentials from secure storage on demand;
+      // there is no longer a pre-loaded credential object to initialise.
       debugPrint('[App] Credentials restored — navigating to home.');
       if (mounted) {
         setState(() {
@@ -82,7 +78,6 @@ class _AppState extends State<App> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => di.sl<AnalyticsBloc>()),
-        BlocProvider(create: (_) => di.sl<GorgiasBloc>()),
         BlocProvider(create: (_) => di.sl<ProductBloc>()),
         // These two are get_it singletons, so they are provided by value:
         // BlocProvider(create:) takes ownership and closes the bloc on dispose,

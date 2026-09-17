@@ -8,8 +8,10 @@ import '../../../../core/theme/app_text_style.dart';
 import '../../../../widgets/custom_dialog_box.dart';
 import '../../../../widgets/shared_appbar.dart';
 import '../../../auth/presentation/pages/admin_login_screen.dart';
-import '../../../../core/services/credential_initialization_service.dart';
 import '../../../../core/services/firestore_credentials_service.dart';
+import '../../../../core/services/woocommerce_service.dart';
+import '../../../../core/utils/store_time.dart';
+import '../../../shipping/data/services/woocommerce_shipping_service.dart';
 import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_event.dart';
 import '../../../analytics/bloc/analytics_state.dart';
@@ -81,20 +83,6 @@ class _ProfilePageState extends State<ProfilePage> {
               },
             ),
 
-            // const SizedBox(height: 25),
-            //
-            // _buildProfileOption(
-            //   icon: Iconsax.message_outline,
-            //   title: 'Debug Gorgias Credentials',
-            //   subtitle: 'Test and debug Gorgias authentication',
-            //   onTap: () => _debugGorgiasCredentials(context),
-            // ),
-            // _buildProfileOption(
-            //   icon: Iconsax.refresh_outline,
-            //   title: 'Refresh Gorgias Credentials',
-            //   subtitle: 'Reload Gorgias credentials from storage',
-            //   onTap: () => _refreshGorgiasCredentials(context),
-            // ),
             const SizedBox(height: 25),
 
             // Credentials Management Section
@@ -572,8 +560,12 @@ class _ProfilePageState extends State<ProfilePage> {
       final firestoreService = FirestoreCredentialsService();
       await firestoreService.downloadCredentialsFromFirestore();
 
-      // Reinitialize credentials after download
-      await CredentialInitializationService().initializeCredentials();
+      // Services read credentials on demand, but a few cache them (and the
+      // store's timezone) — drop those so the restored set takes effect now.
+      WooCommerceService.clearCredentialCache();
+      WooCommerceShippingService.clearCredentialCache();
+      WooCommerceShippingService.clearStatsCache();
+      StoreTime.reset();
 
       Navigator.of(context).pop(); // Close loading dialog
 

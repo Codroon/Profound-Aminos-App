@@ -145,12 +145,6 @@ class _SetupScreenState extends State<SetupScreen> {
                         _buildField('WooCommerce URL', 'wooUrl'),
                         _buildField('WordPress Username', 'wpUser'),
                         _buildField('WordPress App Password', 'wpPass'),
-                        _buildField('Gorgias API Token', 'gorgiasToken'),
-                        _buildField(
-                          'Gorgias Subdomain (e.g. yourbrand)',
-                          'gorgiasSub',
-                        ),
-                        _buildField('Gorgias Username', 'gorgiasUserName'),
                         _buildField(
                           'Richpanel API Key',
                           'richpanelKey',
