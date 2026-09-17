@@ -90,6 +90,29 @@ void main() {
       expect(split.newShare, 0.3);
     });
 
+    test('reads the live shape: ids 0 and 1 for new and returning', () {
+      final split = CustomerSplit.fromOrdersStats({
+        'totals': {
+          'segments': [
+            {
+              'segment_id': 0,
+              'segment_label': 'New',
+              'subtotals': {'orders_count': 300, 'net_revenue': '48000'},
+            },
+            {
+              'segment_id': 1,
+              'segment_label': 'Returning',
+              'subtotals': {'orders_count': 755, 'net_revenue': '121904.85'},
+            },
+          ],
+        },
+      });
+      expect(split, isNotNull);
+      expect(split!.newOrders, 300);
+      expect(split.returningOrders, 755);
+      expect(split.newShare, closeTo(0.284, 0.001));
+    });
+
     test('is null when the store sends no customer-type segments', () {
       expect(CustomerSplit.fromOrdersStats({'totals': {}}), isNull);
       expect(

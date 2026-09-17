@@ -131,14 +131,20 @@ class CustomerSplit extends Equatable {
     var matched = false;
     for (final s in segments) {
       if (s is! Map) continue;
+      // Live stores send the raw `returning_customer` flag as the id (0 new,
+      // 1 returning); the labels, and older builds' ids, spell it out.
       final id = s['segment_id']?.toString().toLowerCase() ?? '';
+      final label = s['segment_label']?.toString().toLowerCase() ?? '';
       final sub = s['subtotals'];
       if (sub is! Map) continue;
-      if (id == 'new') {
+      final isNew = id == 'new' || id == '0' || label.startsWith('new');
+      final isReturning =
+          id == 'returning' || id == '1' || label.startsWith('return');
+      if (isNew) {
         matched = true;
         newOrders += _i(sub['orders_count']);
         newRevenue += _d(sub['net_revenue']);
-      } else if (id == 'returning') {
+      } else if (isReturning) {
         matched = true;
         returningOrders += _i(sub['orders_count']);
         returningRevenue += _d(sub['net_revenue']);
