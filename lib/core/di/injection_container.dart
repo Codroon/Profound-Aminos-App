@@ -16,8 +16,6 @@ import 'package:woo_management_app/features/support/data/reply_identity_store.da
 import 'package:woo_management_app/features/support/data/richpanel_api_client.dart';
 import 'package:woo_management_app/features/support/data/richpanel_repository.dart';
 import 'package:woo_management_app/features/support/data/ticket_repository.dart';
-import 'package:woo_management_app/features/word_press/bloc/wordpress_bloc.dart';
-import 'package:woo_management_app/features/word_press/repository/word_press_repo.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'package:woo_management_app/features/notifications/repository/notification_repository.dart';
 import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
@@ -55,13 +53,6 @@ Future<void> init() async {
   );
   sl.registerLazySingleton<ProductRepository>(
     () => ProductRepositoryImpl(networkInfo: sl(), cacheManager: sl()),
-  );
-  sl.registerLazySingleton<WordPressRepository>(
-    () => WordPressRepositoryImpl(
-      networkInfo: sl(),
-      cacheManager: sl(),
-      wordpressService: sl(),
-    ),
   );
   // Richpanel. The client takes a key *provider* rather than
   // a key, so rotating the credential takes effect without re-registering the
@@ -130,7 +121,6 @@ Future<void> init() async {
   sl.registerFactory(() => AnalyticsBloc(repository: sl()));
   sl.registerFactory(() => ProductBloc(repository: sl()));
   sl.registerFactory(() => ProductPerformanceBloc(repository: sl()));
-  sl.registerFactory(() => WordPressBloc(repository: sl()));
   // The dashboard's shipping overview, provided once by the app shell. The
   // Shipping tab builds its own instance on purpose (see bottom_nav_page): the
   // two show different date windows and must not share state. The dashboard's
