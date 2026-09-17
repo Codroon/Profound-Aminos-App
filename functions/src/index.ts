@@ -1,5 +1,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
+import { defineSecret } from "firebase-functions/params";
+import { describeRichpanelEvent } from "./richpanel_event.js";
 
 admin.initializeApp();
 
@@ -162,57 +164,57 @@ export const wcWebhook = functions.https.onRequest(async (req, res) => {
     }
 });
 
-// 2. Gorgias Webhook
-export const gorgiasWebhook = functions.https.onRequest(async (req, res) => {
-    try {
-        const body = req.body;
-        const event = (body.event_type || "").toString();
+// 2. Richpanel webhook
+//
+// Richpanel calls this from an "HTTP Target" (Settings → Integrations → HTTP
+// Target). It doesn't sign its requests, so the target URL carries a shared
+// secret as ?key=… which must match the RICHPANEL_WEBHOOK_KEY secret. The body
+// is whatever the target was configured to send — docs/richpanel-http-target.md
+// has the templates. Every field is optional here: a missing one degrades the
+// wording, never the delivery.
+//
+// The pref keys are still the "gorgias_*" ones on purpose. They're stored on
+// every registered device and in the app's notification settings; renaming
+// them would silently switch everyone's support notifications back on.
+const richpanelWebhookKey = defineSecret("RICHPANEL_WEBHOOK_KEY");
 
-        // Extract variables with absolute safety
-        const ticketId = body.object?.id || body.object?.ticket_id || "N/A";
-        const customerName = body.object?.customer?.name || body.object?.requester?.name || "Customer";
-        const status = body.object?.status || body.object?.state || "updated";
-
-        // Sender name for messages
-        const senderName = body.object?.from_agent ? "Agent" : (body.object?.sender?.name || customerName);
-
-        let title = "Support Ticket";
-        let message = `Ticket #${ticketId} updated.`;
-        let prefKey = "gorgias_update";
-
-        // Gorgias Events mapping
-        if (event === "ticket_created" || event === "ticket.created") {
-            title = "New Support Ticket";
-            message = `New ticket #${ticketId} from ${customerName}.`;
-            prefKey = "gorgias_create";
-        } else if (event === "ticket_updated" || event === "ticket.updated") {
-            title = "Ticket Updated";
-            message = `Ticket #${ticketId} updated to ${status}.`;
-            prefKey = "gorgias_update";
-        } else if (event === "message_created" || event === "message.created") {
-            title = "New Support Message";
-            message = `New message on Ticket #${ticketId} from ${senderName}.`;
-            prefKey = "gorgias_message";
-        }
-
-        await sendToAdmins({
-            title: title,
-            body: message,
-            prefKey: prefKey,
-            data: {
-                type: "ticket",
-                ticket_id: ticketId.toString(),
-                status: status,
-                channelId: "support_channel"
+export const richpanelWebhook = functions.https.onRequest(
+    { secrets: [richpanelWebhookKey] },
+    async (req, res) => {
+        try {
+            const expected = richpanelWebhookKey.value();
+            const provided = (req.query.key || req.headers["x-webhook-key"] || "").toString();
+            if (!expected || provided !== expected) {
+                console.warn("richpanelWebhook: rejected a call with a missing or wrong key");
+                res.status(401).send("Unauthorized");
+                return;
             }
-        });
 
-        res.status(200).send("OK");
-    } catch (error) {
-        console.error("Gorgias Webhook error:", error);
-        res.status(500).send("Internal Server Error");
-    }
-});
+            const body = (typeof req.body === "object" && req.body) || {};
+            const n = describeRichpanelEvent(req.query as Record<string, unknown>, body);
+
+            // Answer before the fan-out: Richpanel wants its 200 quickly, and
+            // a slow push to one stale device must not make it retry us.
+            res.status(200).send("OK");
+
+            await sendToAdmins({
+                title: n.title,
+                body: n.body,
+                prefKey: n.prefKey,
+                data: {
+                    type: n.type,
+                    ticket_id: n.ticketId,
+                    ticket_no: n.ticketNo,
+                    status: n.status,
+                    channelId: "support_channel",
+                },
+            });
+        } catch (error) {
+            console.error("Richpanel webhook error:", error);
+            if (!res.headersSent) res.status(500).send("Internal Server Error");
+        }
+    },
+);
 
 // 3. Shipping API Webhook (Standalone fallback)
 export const shippingWebhook = functions.https.onRequest(async (req, res) => {
