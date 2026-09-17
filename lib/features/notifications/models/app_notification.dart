@@ -59,5 +59,6 @@ class AppNotification {
 
   String toJson() => json.encode(toMap());
 
-  factory AppNotification.fromJson(String source) => AppNotification.fromMap(json.decode(source));
+  factory AppNotification.fromJson(String source) =>
+      AppNotification.fromMap(json.decode(source));
 }

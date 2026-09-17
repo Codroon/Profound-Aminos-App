@@ -56,8 +56,14 @@ class NotificationsLoaded extends NotificationsState {
   }
 
   @override
-  List<Object?> get props =>
-      [notifications, unreadCount, hasMore, isLoadingMore, dateFrom, dateTo];
+  List<Object?> get props => [
+    notifications,
+    unreadCount,
+    hasMore,
+    isLoadingMore,
+    dateFrom,
+    dateTo,
+  ];
 }
 
 class NotificationsError extends NotificationsState {
@@ -135,7 +141,9 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   }
 
   Future<void> _onLoad(
-      LoadNotifications event, Emitter<NotificationsState> emit) async {
+    LoadNotifications event,
+    Emitter<NotificationsState> emit,
+  ) async {
     // Keep the current list visible during a silent refresh; only show the
     // full spinner on the very first load.
     if (state is! NotificationsLoaded) emit(NotificationsLoading());
@@ -150,20 +158,24 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
       );
       _lastDoc = page.lastDoc;
       final unread = await _repository.unreadCount(_lastReadAt);
-      emit(NotificationsLoaded(
-        notifications: page.items,
-        unreadCount: unread,
-        hasMore: page.hasMore,
-        dateFrom: _from,
-        dateTo: _to,
-      ));
+      emit(
+        NotificationsLoaded(
+          notifications: page.items,
+          unreadCount: unread,
+          hasMore: page.hasMore,
+          dateFrom: _from,
+          dateTo: _to,
+        ),
+      );
     } catch (e) {
       emit(NotificationsError('Failed to load notifications: $e'));
     }
   }
 
   Future<void> _onLoadMore(
-      LoadMoreNotifications event, Emitter<NotificationsState> emit) async {
+    LoadMoreNotifications event,
+    Emitter<NotificationsState> emit,
+  ) async {
     final current = state;
     if (current is! NotificationsLoaded ||
         !current.hasMore ||
@@ -180,60 +192,75 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
         locallyRead: _locallyRead,
       );
       _lastDoc = page.lastDoc;
-      emit(current.copyWith(
-        notifications: [...current.notifications, ...page.items],
-        hasMore: page.hasMore,
-        isLoadingMore: false,
-      ));
+      emit(
+        current.copyWith(
+          notifications: [...current.notifications, ...page.items],
+          hasMore: page.hasMore,
+          isLoadingMore: false,
+        ),
+      );
     } catch (_) {
       emit(current.copyWith(isLoadingMore: false));
     }
   }
 
   Future<void> _onFilterByDate(
-      FilterNotificationsByDate event, Emitter<NotificationsState> emit) async {
+    FilterNotificationsByDate event,
+    Emitter<NotificationsState> emit,
+  ) async {
     _from = event.from;
     _to = event.to;
     add(LoadNotifications());
   }
 
   Future<void> _onClearFilter(
-      ClearNotificationDateFilter event,
-      Emitter<NotificationsState> emit) async {
+    ClearNotificationDateFilter event,
+    Emitter<NotificationsState> emit,
+  ) async {
     _from = null;
     _to = null;
     add(LoadNotifications());
   }
 
   Future<void> _onMarkAsRead(
-      MarkNotificationAsRead event, Emitter<NotificationsState> emit) async {
+    MarkNotificationAsRead event,
+    Emitter<NotificationsState> emit,
+  ) async {
     final current = state;
     if (current is! NotificationsLoaded) return;
     if (_locallyRead.contains(event.id)) return;
     _locallyRead.add(event.id);
-    final updated = current.notifications
-        .map((n) => n.id == event.id ? n.copyWith(isRead: true) : n)
-        .toList();
-    emit(current.copyWith(
-      notifications: updated,
-      unreadCount: (current.unreadCount - 1).clamp(0, 1 << 30),
-    ));
+    final updated =
+        current.notifications
+            .map((n) => n.id == event.id ? n.copyWith(isRead: true) : n)
+            .toList();
+    emit(
+      current.copyWith(
+        notifications: updated,
+        unreadCount: (current.unreadCount - 1).clamp(0, 1 << 30),
+      ),
+    );
   }
 
   Future<void> _onMarkAllAsRead(
-      MarkAllNotificationsAsRead event,
-      Emitter<NotificationsState> emit) async {
+    MarkAllNotificationsAsRead event,
+    Emitter<NotificationsState> emit,
+  ) async {
     final current = state;
     try {
       await _repository.markAllRead();
       _lastReadAt = DateTime.now();
       _locallyRead.clear();
       if (current is NotificationsLoaded) {
-        emit(current.copyWith(
-          notifications:
-              current.notifications.map((n) => n.copyWith(isRead: true)).toList(),
-          unreadCount: 0,
-        ));
+        emit(
+          current.copyWith(
+            notifications:
+                current.notifications
+                    .map((n) => n.copyWith(isRead: true))
+                    .toList(),
+            unreadCount: 0,
+          ),
+        );
       }
     } catch (_) {
       // Leave state as-is on failure.
@@ -241,16 +268,19 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   }
 
   Future<void> _onDelete(
-      DeleteNotification event, Emitter<NotificationsState> emit) async {
+    DeleteNotification event,
+    Emitter<NotificationsState> emit,
+  ) async {
     final current = state;
     try {
       await _repository.delete(event.id);
       if (current is NotificationsLoaded) {
-        emit(current.copyWith(
-          notifications: current.notifications
-              .where((n) => n.id != event.id)
-              .toList(),
-        ));
+        emit(
+          current.copyWith(
+            notifications:
+                current.notifications.where((n) => n.id != event.id).toList(),
+          ),
+        );
       }
     } catch (_) {
       // Ignore delete failures (keeps UI responsive).

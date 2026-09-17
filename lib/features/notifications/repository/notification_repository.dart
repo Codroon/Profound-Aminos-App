@@ -26,11 +26,9 @@ class NotificationPage {
 ///   is at or before `lastReadAt`). This keeps "mark all read" a single write
 ///   and syncs read state across all of that user's devices.
 class NotificationRepository {
-  NotificationRepository({
-    FirebaseFirestore? firestore,
-    FirebaseAuth? auth,
-  })  : _db = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  NotificationRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
+    : _db = firestore ?? FirebaseFirestore.instance,
+      _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
@@ -59,18 +57,16 @@ class NotificationRepository {
   /// Mark everything read up to "now" — a single write that all of this user's
   /// devices observe.
   Future<void> markAllRead() async {
-    await _readStateDoc.set(
-      {'lastReadAt': FieldValue.serverTimestamp()},
-      SetOptions(merge: true),
-    );
+    await _readStateDoc.set({
+      'lastReadAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// Count of notifications newer than the watermark (cheap aggregation query).
   Future<int> unreadCount(DateTime? lastReadAt) async {
     Query<Map<String, dynamic>> q = _col;
     if (lastReadAt != null) {
-      q = q.where('timestamp',
-          isGreaterThan: Timestamp.fromDate(lastReadAt));
+      q = q.where('timestamp', isGreaterThan: Timestamp.fromDate(lastReadAt));
     }
     final agg = await q.count().get();
     return agg.count ?? 0;
@@ -85,10 +81,12 @@ class NotificationRepository {
     required DateTime? lastReadAt,
     required Set<String> locallyRead,
   }) async {
-    Query<Map<String, dynamic>> q =
-        _col.orderBy('timestamp', descending: true);
+    Query<Map<String, dynamic>> q = _col.orderBy('timestamp', descending: true);
     if (from != null) {
-      q = q.where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(from));
+      q = q.where(
+        'timestamp',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(from),
+      );
     }
     if (to != null) {
       q = q.where('timestamp', isLessThan: Timestamp.fromDate(to));
@@ -99,9 +97,8 @@ class NotificationRepository {
     }
 
     final snap = await q.get();
-    final items = snap.docs
-        .map((d) => _fromDoc(d, lastReadAt, locallyRead))
-        .toList();
+    final items =
+        snap.docs.map((d) => _fromDoc(d, lastReadAt, locallyRead)).toList();
 
     return NotificationPage(
       items: items,
@@ -121,7 +118,8 @@ class NotificationRepository {
     final ts = data['timestamp'];
     // serverTimestamp can be momentarily null on a just-written doc.
     final time = ts is Timestamp ? ts.toDate() : DateTime.now();
-    final read = locallyRead.contains(d.id) ||
+    final read =
+        locallyRead.contains(d.id) ||
         (lastReadAt != null && !time.isAfter(lastReadAt));
     return AppNotification(
       id: d.id,

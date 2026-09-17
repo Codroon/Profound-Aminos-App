@@ -22,12 +22,14 @@ class NotificationPreferenceService {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      
+
       final lowerType = type.toLowerCase().trim();
       final lowerTitle = title.toLowerCase().trim();
       final lowerBody = body.toLowerCase().trim();
 
-      debugPrint('[NotificationPreferenceService] Filtering notification: type="$type", title="$title", body="$body"');
+      debugPrint(
+        '[NotificationPreferenceService] Filtering notification: type="$type", title="$title", body="$body"',
+      );
 
       // Helper helper to check matches across all three fields
       bool matches(String term1, [String? term2, String? term3]) {
@@ -37,23 +39,35 @@ class NotificationPreferenceService {
           if (term3 != null && !field.contains(term3)) return false;
           return true;
         }
-        return matchField(lowerType) || matchField(lowerTitle) || matchField(lowerBody);
+
+        return matchField(lowerType) ||
+            matchField(lowerTitle) ||
+            matchField(lowerBody);
       }
 
       // 1. Orders
       if (matches('order') || matches('refund')) {
-        if (matches('order', 'create') || matches('order', 'new') || matches('order', 'placed') || matches('order', 'receiv')) {
+        if (matches('order', 'create') ||
+            matches('order', 'new') ||
+            matches('order', 'placed') ||
+            matches('order', 'receiv')) {
           final isEnabled = prefs.getBool(_keyOrdersCreate) ?? true;
           debugPrint('-> Order Create: $isEnabled');
           return isEnabled;
         }
-        if (matches('order', 'refund') || matches('order', 'cancel') || matches('refund')) {
+        if (matches('order', 'refund') ||
+            matches('order', 'cancel') ||
+            matches('refund')) {
           final isEnabled = prefs.getBool(_keyOrdersRefund) ?? true;
           debugPrint('-> Order Refund: $isEnabled');
           return isEnabled;
         }
         // Fallback for general status changes/updates
-        if (matches('order', 'update') || matches('order', 'status') || matches('order', 'process') || matches('order', 'complet') || matches('order', 'shipped')) {
+        if (matches('order', 'update') ||
+            matches('order', 'status') ||
+            matches('order', 'process') ||
+            matches('order', 'complet') ||
+            matches('order', 'shipped')) {
           final isEnabled = prefs.getBool(_keyOrdersUpdate) ?? true;
           debugPrint('-> Order Update: $isEnabled');
           return isEnabled;
@@ -67,12 +81,18 @@ class NotificationPreferenceService {
           debugPrint('-> Shipment Delivered: $isEnabled');
           return isEnabled;
         }
-        if (matches('update') || matches('transit') || matches('depart') || matches('in_transit')) {
+        if (matches('update') ||
+            matches('transit') ||
+            matches('depart') ||
+            matches('in_transit')) {
           final isEnabled = prefs.getBool(_keyShipmentUpdate) ?? true;
           debugPrint('-> Shipment Update: $isEnabled');
           return isEnabled;
         }
-        if (matches('create') || matches('new') || matches('label') || matches('initi')) {
+        if (matches('create') ||
+            matches('new') ||
+            matches('label') ||
+            matches('initi')) {
           final isEnabled = prefs.getBool(_keyShipmentCreate) ?? true;
           debugPrint('-> Shipment Create: $isEnabled');
           return isEnabled;
@@ -80,18 +100,30 @@ class NotificationPreferenceService {
       }
 
       // 3. Support (pref keys keep their historical gorgias_ names)
-      if (matches('ticket') || matches('message') || matches('gorgias') || matches('support') || matches('chat')) {
-        if (matches('message') || matches('repl') || matches('chat') || matches('respond')) {
+      if (matches('ticket') ||
+          matches('message') ||
+          matches('gorgias') ||
+          matches('support') ||
+          matches('chat')) {
+        if (matches('message') ||
+            matches('repl') ||
+            matches('chat') ||
+            matches('respond')) {
           final isEnabled = prefs.getBool(_keyGorgiasMessage) ?? true;
           debugPrint('-> Support Message: $isEnabled');
           return isEnabled;
         }
-        if (matches('ticket', 'create') || matches('ticket', 'new') || matches('ticket', 'open')) {
+        if (matches('ticket', 'create') ||
+            matches('ticket', 'new') ||
+            matches('ticket', 'open')) {
           final isEnabled = prefs.getBool(_keyGorgiasCreate) ?? true;
           debugPrint('-> Support Ticket Create: $isEnabled');
           return isEnabled;
         }
-        if (matches('ticket', 'update') || matches('ticket', 'assign') || matches('ticket', 'status') || matches('ticket', 'close')) {
+        if (matches('ticket', 'update') ||
+            matches('ticket', 'assign') ||
+            matches('ticket', 'status') ||
+            matches('ticket', 'close')) {
           final isEnabled = prefs.getBool(_keyGorgiasUpdate) ?? true;
           debugPrint('-> Support Ticket Update: $isEnabled');
           return isEnabled;

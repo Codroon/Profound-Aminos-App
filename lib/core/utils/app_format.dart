@@ -75,7 +75,8 @@ class AppFormat {
     final local = d.toLocal();
     final diff = DateTime.now().difference(local);
 
-    if (diff.isNegative) return dateTime(local); // clock skew — don't say "-3m ago"
+    if (diff.isNegative)
+      return dateTime(local); // clock skew — don't say "-3m ago"
     if (diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
@@ -100,6 +101,15 @@ class AppFormat {
     if (diff.inDays < 7) return '${diff.inDays}d';
     if (local.year == now.year) return DateFormat('d MMM').format(local);
     return DateFormat('d MMM yy').format(local);
+  }
+
+  /// A day as a section label: `Wednesday, 16 Sep` this year, `16 Sep 2025`
+  /// otherwise. [now] is injectable for tests.
+  static String dayLabel(DateTime d, {DateTime? now}) {
+    final ref = now ?? DateTime.now();
+    return d.year == ref.year
+        ? DateFormat('EEEE, d MMM').format(d)
+        : DateFormat('d MMM yyyy').format(d);
   }
 
   /// Safe parse for the ISO strings both WooCommerce and Richpanel return.
