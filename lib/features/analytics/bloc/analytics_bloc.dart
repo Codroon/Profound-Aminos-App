@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:woo_management_app/core/utils/app_logger.dart';
@@ -432,6 +433,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   }
 
   int _extrasTicks = 0;
+  bool _splitEmptyLogged = false;
 
   /// The current metrics when a silent refresh of the same window may keep
   /// their slow-moving parts; null when they must be fetched.
@@ -464,6 +466,21 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         segmentBy: 'customer_type',
       );
       final split = CustomerSplit.fromOrdersStats(map);
+      // Seen live 2026-09-18: both segments present, every subtotal zero —
+      // the store hasn't run WooCommerce's customer analytics import, so
+      // returning_customer is unset on every order. Nothing to draw; the
+      // card stays hidden and this says why, once.
+      if (split != null && split.isEmpty && !_splitEmptyLogged) {
+        _splitEmptyLogged = true;
+        final totals = map['totals'];
+        final segments = totals is Map ? totals['segments'] : null;
+        final raw = jsonEncode(segments);
+        AppLog.net(
+          'Analytics',
+          'customer split empty (store has no new/returning data); '
+              'segments: ${raw.length > 300 ? raw.substring(0, 300) : raw}',
+        );
+      }
       if (split == null) {
         final totals = map['totals'];
         final segments = totals is Map ? totals['segments'] : null;
