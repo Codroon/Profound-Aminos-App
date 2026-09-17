@@ -31,8 +31,9 @@ class AnimatedCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = (this.style ?? DefaultTextStyle.of(context).style)
-        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final style = (this.style ?? DefaultTextStyle.of(context).style).copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return Text(format(value), style: style);
@@ -42,10 +43,7 @@ class AnimatedCount extends StatelessWidget {
     // changes it animates from the current value, which is exactly the
     // "count up once, then glide between updates" behaviour wanted here.
     return TweenAnimationBuilder<double>(
-      tween: Tween(
-        begin: (from ?? value).toDouble(),
-        end: value.toDouble(),
-      ),
+      tween: Tween(begin: (from ?? value).toDouble(), end: value.toDouble()),
       duration: duration,
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => Text(format(v), style: style),

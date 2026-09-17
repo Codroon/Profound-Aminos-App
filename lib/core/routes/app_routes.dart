@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/core/di/injection_container.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/features/support/presentation/pages/support_inbox_page.dart';
+import 'package:woo_management_app/features/reviews/bloc/reviews_cubit.dart';
+import 'package:woo_management_app/features/reviews/presentation/pages/reviews_page.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_all_products_page.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_product_performance_page.dart';
@@ -15,7 +17,8 @@ import '../../features/shipping/presentation/pages/all_shipments_page.dart';
 import '../domain/date_window.dart';
 
 class AppRouter {
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -30,19 +33,22 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => BottomNavScreen());
       case RouteNames.wooProduct:
         return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => sl<ProductPerformanceBloc>(),
-            child: const WooProductPerformancePage(),
-          ),
+          builder:
+              (_) => BlocProvider(
+                create: (_) => sl<ProductPerformanceBloc>(),
+                child: const WooProductPerformancePage(),
+              ),
         );
       case RouteNames.wooAllProduct:
         return MaterialPageRoute(builder: (_) => const WooAllProductsPage());
       case RouteNames.analytics:
-        final window = settings.arguments is DateWindow
-            ? settings.arguments as DateWindow
-            : const DateWindow.of(DatePreset.thisWeek);
+        final window =
+            settings.arguments is DateWindow
+                ? settings.arguments as DateWindow
+                : const DateWindow.of(DatePreset.thisWeek);
         return MaterialPageRoute(
-            builder: (_) => AnalyticsPage(initialWindow: window));
+          builder: (_) => AnalyticsPage(initialWindow: window),
+        );
       case RouteNames.ordersDetails:
         return MaterialPageRoute(builder: (_) => const OrdersDetailsPage());
       case RouteNames.supportInbox:
@@ -52,30 +58,38 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => SupportInboxPage(openTicketId: ticketId),
         );
+      case RouteNames.reviews:
+        return MaterialPageRoute(
+          builder:
+              (_) => BlocProvider(
+                create: (_) => sl<ReviewsCubit>()..load(),
+                child: const ReviewsPage(),
+              ),
+        );
       case RouteNames.wooAllOrders:
         final orderId = settings.arguments as String?;
         return MaterialPageRoute(
           builder: (_) => WooAllOrdersPage(highlightOrderId: orderId),
         );
-      
+
       // Shipping Routes
       case RouteNames.shipments:
         // Push notifications pass a String highlight id; the dashboard tile and
         // the shipping tab pass a DateWindow to carry their filter through.
         final shipmentArgs = settings.arguments;
         final shipmentId = shipmentArgs is String ? shipmentArgs : null;
-        final shipmentWindow =
-            shipmentArgs is DateWindow ? shipmentArgs : null;
+        final shipmentWindow = shipmentArgs is DateWindow ? shipmentArgs : null;
         return MaterialPageRoute(
           // AllShipmentsPage reads WooCommerceShippingService directly and never
           // touches a ShippingBloc, so it needs no BlocProvider — the one that
           // used to wrap it created a bloc nothing read.
-          builder: (_) => AllShipmentsPage(
-            highlightShipmentId: shipmentId,
-            initialWindow: shipmentWindow,
-          ),
+          builder:
+              (_) => AllShipmentsPage(
+                highlightShipmentId: shipmentId,
+                initialWindow: shipmentWindow,
+              ),
         );
-      
+
       // Default - Page Not Found
       default:
         return MaterialPageRoute(
@@ -89,4 +103,3 @@ class AppRouter {
     }
   }
 }
-

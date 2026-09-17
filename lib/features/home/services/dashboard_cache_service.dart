@@ -26,9 +26,15 @@ class DashboardCacheService {
       final jsonData = jsonEncode(data.toJson());
       await prefs.setString(_cacheKey, jsonData);
       await prefs.setInt(_timestampKey, DateTime.now().millisecondsSinceEpoch);
-      developer.log('Dashboard data cached successfully', name: 'DashboardCache');
+      developer.log(
+        'Dashboard data cached successfully',
+        name: 'DashboardCache',
+      );
     } catch (e) {
-      developer.log('Failed to cache dashboard data: $e', name: 'DashboardCache');
+      developer.log(
+        'Failed to cache dashboard data: $e',
+        name: 'DashboardCache',
+      );
     }
   }
 
@@ -52,16 +58,25 @@ class DashboardCacheService {
       final age = DateTime.now().difference(cacheTime);
 
       if (age > _cacheValidity) {
-        developer.log('Dashboard cache expired (age: $age)', name: 'DashboardCache');
+        developer.log(
+          'Dashboard cache expired (age: $age)',
+          name: 'DashboardCache',
+        );
         await clearCache();
         return null;
       }
 
       final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
-      developer.log('Dashboard cache loaded (age: $age)', name: 'DashboardCache');
+      developer.log(
+        'Dashboard cache loaded (age: $age)',
+        name: 'DashboardCache',
+      );
       return DashboardCacheData.fromJson(jsonData);
     } catch (e) {
-      developer.log('Failed to load dashboard cache: $e', name: 'DashboardCache');
+      developer.log(
+        'Failed to load dashboard cache: $e',
+        name: 'DashboardCache',
+      );
       return null;
     }
   }
@@ -74,7 +89,10 @@ class DashboardCacheService {
       await prefs.remove(_timestampKey);
       developer.log('Dashboard cache cleared', name: 'DashboardCache');
     } catch (e) {
-      developer.log('Failed to clear dashboard cache: $e', name: 'DashboardCache');
+      developer.log(
+        'Failed to clear dashboard cache: $e',
+        name: 'DashboardCache',
+      );
     }
   }
 
@@ -220,9 +238,10 @@ class DashboardCacheData {
       supportNewToday: (json['supportNewToday'] as num?)?.toInt(),
       supportClosedToday: (json['supportClosedToday'] as num?)?.toInt(),
       supportAwaitingReply: (json['supportAwaitingReply'] as num?)?.toInt(),
-      supportFetchedAt: json['supportFetchedAt'] is String
-          ? DateTime.tryParse(json['supportFetchedAt'] as String)
-          : null,
+      supportFetchedAt:
+          json['supportFetchedAt'] is String
+              ? DateTime.tryParse(json['supportFetchedAt'] as String)
+              : null,
       shippingPending: json['shippingPending'] as int?,
       shippingInTransit: json['shippingInTransit'] as int?,
       shippingDelivered: json['shippingDelivered'] as int?,

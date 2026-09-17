@@ -33,7 +33,10 @@ class DashboardTile extends StatelessWidget {
 
   /// The tile surface on its own, for cards that manage their own layout and
   /// taps but should still look like part of the same set.
-  static BoxDecoration decorationFor(BuildContext context, {bool hero = false}) {
+  static BoxDecoration decorationFor(
+    BuildContext context, {
+    bool hero = false,
+  }) {
     final t = context.tokens;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
@@ -46,23 +49,24 @@ class DashboardTile extends StatelessWidget {
         color: t.border.withValues(alpha: dark ? 0.55 : 0.75),
         width: 1,
       ),
-      gradient: hero
-          ? LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                // Light mode needs a heavier hand than dark: the same wash that
-                // reads as a clear violet cast over a near-black surface all but
-                // vanishes over white, leaving the hero looking like every
-                // other tile.
-                Color.alphaBlend(
-                  t.primary.withValues(alpha: dark ? 0.24 : 0.18),
+      gradient:
+          hero
+              ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  // Light mode needs a heavier hand than dark: the same wash that
+                  // reads as a clear violet cast over a near-black surface all but
+                  // vanishes over white, leaving the hero looking like every
+                  // other tile.
+                  Color.alphaBlend(
+                    t.primary.withValues(alpha: dark ? 0.24 : 0.18),
+                    t.surface,
+                  ),
                   t.surface,
-                ),
-                t.surface,
-              ],
-            )
-          : null,
+                ],
+              )
+              : null,
     );
   }
 

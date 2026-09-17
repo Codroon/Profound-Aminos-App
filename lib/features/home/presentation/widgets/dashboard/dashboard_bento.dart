@@ -58,7 +58,8 @@ class _DashboardHeaderState extends State<DashboardHeader> {
     // store in your own timezone, "store time" is noise; hours ahead of it,
     // it's the difference between a wrong date and an explained one.
     final deviceNow = DateTime.now();
-    final sameDay = storeNow.year == deviceNow.year &&
+    final sameDay =
+        storeNow.year == deviceNow.year &&
         storeNow.month == deviceNow.month &&
         storeNow.day == deviceNow.day;
     final scope = sameDay ? 'Today · $date' : 'Today · $date · store time';
@@ -271,10 +272,11 @@ class ShippingTodayTile extends StatelessWidget {
 
     return DashboardTile(
       onTap: onTap,
-      semanticLabel: _loading
-          ? 'Shipping today, loading'
-          : 'Shipping today: $ful of $tot fulfilled, $pen pending. '
-              'Open today\'s shipments.',
+      semanticLabel:
+          _loading
+              ? 'Shipping today, loading'
+              : 'Shipping today: $ful of $tot fulfilled, $pen pending. '
+                  'Open today\'s shipments.',
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,10 +409,11 @@ class SupportTile extends StatelessWidget {
 
     return DashboardTile(
       onTap: onTap,
-      semanticLabel: o == null
-          ? 'Support, loading'
-          : 'Support: ${o.open} open, ${o.snoozed} snoozed, ${o.newToday} new '
-              'and ${o.closedToday} closed today. Open the inbox.',
+      semanticLabel:
+          o == null
+              ? 'Support, loading'
+              : 'Support: ${o.open} open, ${o.snoozed} snoozed, ${o.newToday} new '
+                  'and ${o.closedToday} closed today. Open the inbox.',
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,23 +577,19 @@ class _FigureSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget block(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(h / 2),
-          ),
-        );
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(h / 2),
+      ),
+    );
     return Shimmer.fromColors(
       baseColor: color.withValues(alpha: 0.18),
       highlightColor: color.withValues(alpha: 0.06),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          block(190, 24),
-          const SizedBox(height: 14),
-          block(230, 10),
-        ],
+        children: [block(190, 24), const SizedBox(height: 14), block(230, 10)],
       ),
     );
   }
@@ -751,13 +750,13 @@ class _BarSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget block(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(h / 2),
-          ),
-        );
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(h / 2),
+      ),
+    );
     return Shimmer.fromColors(
       baseColor: color.withValues(alpha: 0.18),
       highlightColor: color.withValues(alpha: 0.06),
@@ -769,6 +768,108 @@ class _BarSkeleton extends StatelessWidget {
           block(double.infinity, 8),
           const SizedBox(height: 12),
           block(170, 10),
+        ],
+      ),
+    );
+  }
+}
+
+/// How many product reviews are waiting for approval.
+///
+/// A queue the owner otherwise only sees in wp-admin. Zero is worth
+/// showing too: "nothing waiting" is the answer most mornings.
+class ReviewsTile extends StatelessWidget {
+  const ReviewsTile({
+    super.key,
+    required this.pending,
+    required this.isLoading,
+    required this.hasFailed,
+    this.countFrom,
+    this.onTap,
+    this.onRetry,
+  });
+
+  /// Null until the first count lands.
+  final int? pending;
+  final bool isLoading;
+  final bool hasFailed;
+  final num? countFrom;
+  final VoidCallback? onTap;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final brightness = Theme.of(context).brightness;
+    final waiting = StatusPill.colorsFor(StatusTone.waiting, brightness);
+    final n = pending;
+
+    return DashboardTile(
+      onTap: onTap,
+      semanticLabel:
+          n == null
+              ? 'Reviews, loading'
+              : n == 0
+              ? 'Reviews: nothing waiting for approval. Open reviews.'
+              : 'Reviews: $n waiting for approval. Open reviews.',
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _TileLabel(
+            icon: Icons.rate_review_outlined,
+            label: 'Reviews',
+            iconColor: t.textSecondary,
+            showChevron: onTap != null,
+          ),
+          const SizedBox(height: 12),
+          if (n == null && hasFailed)
+            _QuietStatus(
+              text: 'Unavailable right now',
+              busy: false,
+              actionLabel: 'Retry',
+              onAction: onRetry,
+            )
+          else if (n == null)
+            _FigureSkeleton(color: t.textSecondary)
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  AnimatedCount(
+                    value: n,
+                    from: countFrom,
+                    format: (v) => AppFormat.count(v.round()),
+                    style: TextStyle(
+                      fontSize: _metricSize,
+                      fontWeight: FontWeight.w800,
+                      color: n > 0 ? waiting.fg : t.textPrimary,
+                      letterSpacing: -0.5,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      n == 0
+                          ? 'waiting — all caught up'
+                          : n == 1
+                          ? 'review awaiting approval'
+                          : 'reviews awaiting approval',
+                      style: TextStyle(
+                        fontSize: _metaSize,
+                        fontWeight: FontWeight.w500,
+                        color: t.textSecondary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -10,7 +10,7 @@ import '../../../analytics/bloc/analytics_state.dart';
 
 class CurrentOrdersWidget extends StatelessWidget {
   final List<dynamic> cachedOrders;
-  
+
   const CurrentOrdersWidget({super.key, this.cachedOrders = const []});
 
   @override
@@ -44,85 +44,88 @@ class CurrentOrdersWidget extends StatelessWidget {
             ),
             const Gap(24),
             BlocBuilder<AnalyticsBloc, AnalyticsState>(
-  builder: (context, state) {
+              builder: (context, state) {
+                // Show cached data immediately if available
+                if (cachedOrders.isNotEmpty &&
+                    (state is AnalyticsInitial || state is AnalyticsLoading)) {
+                  return Column(
+                    children:
+                        cachedOrders.map((order) {
+                          return _OrderItem(order: order);
+                        }).toList(),
+                  );
+                }
 
-    // Show cached data immediately if available
-    if (cachedOrders.isNotEmpty &&
-        (state is AnalyticsInitial ||
-         state is AnalyticsLoading)) {
-      return Column(
-        children: cachedOrders.map((order) {
-          return _OrderItem(order: order);
-        }).toList(),
-      );
-    }
+                // Initial state -> shimmer
+                if (state is AnalyticsInitial) {
+                  return _buildOrdersShimmer();
+                }
 
-    // Initial state -> shimmer
-    if (state is AnalyticsInitial) {
-      return _buildOrdersShimmer();
-    }
+                // Loading state -> shimmer
+                if (state is AnalyticsLoading) {
+                  return _buildOrdersShimmer();
+                }
 
-    // Loading state -> shimmer
-    if (state is AnalyticsLoading) {
-      return _buildOrdersShimmer();
-    }
+                // Loaded state
+                if (state is AnalyticsLoaded) {
+                  final orders = state.allOrders.take(3).toList();
 
-    // Loaded state
-    if (state is AnalyticsLoaded) {
+                  if (orders.isEmpty) {
+                    return Center(
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.shopping_cart_outlined,
+                            color: AppColors.textSecondary.withValues(
+                              alpha: 0.5,
+                            ),
+                            size: 40,
+                          ),
+                          const Gap(8),
+                          AppReusableText(
+                            text: 'No orders found',
+                            fontSize: 14,
+                            color: AppColors.textSecondary.withValues(
+                              alpha: 0.7,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
 
-      final orders = state.allOrders.take(3).toList();
+                  return Column(
+                    children:
+                        orders.map((order) {
+                          return _OrderItem(order: order);
+                        }).toList(),
+                  );
+                }
 
-      if (orders.isEmpty) {
-        return Center(
-          child: Column(
-            children: [
-              Icon(
-                Icons.shopping_cart_outlined,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
-                size: 40,
-              ),
-              const Gap(8),
-              AppReusableText(
-                text: 'No orders found',
-                fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
-              ),
-            ],
-          ),
-        );
-      }
+                // Error state
+                if (state is AnalyticsError) {
+                  return Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.inbox_outlined,
+                          color: AppColors.textSecondary.withValues(alpha: 0.5),
+                          size: 40,
+                        ),
+                        const Gap(8),
+                        AppReusableText(
+                          text: 'No data available',
+                          fontSize: 14,
+                          color: AppColors.textSecondary.withValues(alpha: 0.7),
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-      return Column(
-        children: orders.map((order) {
-          return _OrderItem(order: order);
-        }).toList(),
-      );
-    }
-
-    // Error state
-    if (state is AnalyticsError) {
-      return Center(
-        child: Column(
-          children: [
-            Icon(
-              Icons.inbox_outlined,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
-              size: 40,
+                return const SizedBox.shrink();
+              },
             ),
-            const Gap(8),
-            AppReusableText(
-              text: 'No data available',
-              fontSize: 14,
-              color: AppColors.textSecondary.withValues(alpha: 0.7),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  },
-),
           ],
         ),
       ),
@@ -133,7 +136,9 @@ class CurrentOrdersWidget extends StatelessWidget {
   Widget _buildOrdersShimmer() {
     return Shimmer.fromColors(
       baseColor: AppColors.cardDark,
-      highlightColor: const Color(0xFF2D3142), // Lighter than cardDark for visible shimmer
+      highlightColor: const Color(
+        0xFF2D3142,
+      ), // Lighter than cardDark for visible shimmer
       child: Column(
         children: [
           _buildOrderShimmerItem(),
@@ -177,7 +182,9 @@ class CurrentOrdersWidget extends StatelessWidget {
                       width: 60,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: Colors.white, // White so shimmer gradient is visible
+                        color:
+                            Colors
+                                .white, // White so shimmer gradient is visible
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -186,7 +193,9 @@ class CurrentOrdersWidget extends StatelessWidget {
                       width: 50,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: Colors.white, // White so shimmer gradient is visible
+                        color:
+                            Colors
+                                .white, // White so shimmer gradient is visible
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -200,7 +209,9 @@ class CurrentOrdersWidget extends StatelessWidget {
                       width: 100,
                       height: 12,
                       decoration: BoxDecoration(
-                        color: Colors.white, // White so shimmer gradient is visible
+                        color:
+                            Colors
+                                .white, // White so shimmer gradient is visible
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -209,7 +220,9 @@ class CurrentOrdersWidget extends StatelessWidget {
                       width: 60,
                       height: 16,
                       decoration: BoxDecoration(
-                        color: Colors.white, // White so shimmer gradient is visible
+                        color:
+                            Colors
+                                .white, // White so shimmer gradient is visible
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
@@ -243,7 +256,10 @@ class _OrderItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.greyB3.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.greyB3.withValues(alpha: 0.2), width: 1),
+        border: Border.all(
+          color: AppColors.greyB3.withValues(alpha: 0.2),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [

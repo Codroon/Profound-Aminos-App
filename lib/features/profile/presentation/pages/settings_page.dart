@@ -15,6 +15,8 @@ import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_state.dart';
 import '../../../auth/presentation/pages/admin_login_screen.dart';
 import '../../../onboarding/presentation/pages/intro_tour_page.dart';
+import '../../../reviews/presentation/widgets/store_notice_sheet.dart';
+import '../../../../core/routes/routes_name.dart';
 import '../../../shipping/data/services/woocommerce_shipping_service.dart';
 import '../../../support/bloc/support_overview_cubit.dart';
 import '../../../support/data/reply_identity_store.dart';
@@ -228,6 +230,25 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: _openCredentials,
                     );
                   },
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            SettingsGroup(
+              title: 'Store',
+              children: [
+                SettingsTile(
+                  icon: Icons.rate_review_outlined,
+                  title: 'Product reviews',
+                  subtitle: 'Approve, spam or delete what customers wrote',
+                  onTap:
+                      () => Navigator.of(context).pushNamed(RouteNames.reviews),
+                ),
+                SettingsTile(
+                  icon: Icons.campaign_outlined,
+                  title: 'Store notice',
+                  subtitle: 'A banner across the top of the shop',
+                  onTap: () => StoreNoticeSheet.show(context),
                 ),
               ],
             ),
