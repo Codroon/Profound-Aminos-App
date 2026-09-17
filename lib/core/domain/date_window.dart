@@ -25,19 +25,19 @@ import '../utils/store_time.dart';
 class DateWindow {
   /// One of the fixed presets. Dates stay live.
   const DateWindow.of(DatePreset preset)
-      : _preset = preset,
-        _after = null,
-        _before = null,
-        _label = null;
+    : _preset = preset,
+      _after = null,
+      _before = null,
+      _label = null;
 
   const DateWindow._custom({
     required DateTime after,
     required DateTime before,
     required String label,
-  })  : _preset = null,
-        _after = after,
-        _before = before,
-        _label = label;
+  }) : _preset = null,
+       _after = after,
+       _before = before,
+       _label = label;
 
   /// A user-chosen range. Whole days: from the first moment of [start] to the
   /// last of [end], so a single-day pick returns that entire day rather than
@@ -64,7 +64,7 @@ class DateWindow {
   /// Inclusive end of the range; null for "up to the present moment".
   DateTime? get before => _preset != null ? _preset.before : _before;
 
-  /// What to show on the filter button, e.g. "Today" or "3 – 7 Sep".
+  /// What to show on the filter button, e.g. "Today" or "3 to 7 Sep".
   String get label => _preset?.label ?? _label!;
 
   /// The preset this came from, or null when the user picked their own range.
@@ -116,11 +116,11 @@ class DateWindow {
     final full = DateFormat('d MMM yyyy');
 
     if (sameDay) return (needYear ? full : short).format(from);
-    if (needYear) return '${full.format(from)} – ${full.format(to)}';
-    // Inside one month the month name only needs saying once: "3 – 7 Sep".
+    if (needYear) return '${full.format(from)} to ${full.format(to)}';
+    // Inside one month the month name only needs saying once: "3 to 7 Sep".
     // This label sits on a pill beside a screen title, so every word costs.
-    if (sameMonth) return '${day.format(from)} – ${short.format(to)}';
-    return '${short.format(from)} – ${short.format(to)}';
+    if (sameMonth) return '${day.format(from)} to ${short.format(to)}';
+    return '${short.format(from)} to ${short.format(to)}';
   }
 
   @override
@@ -195,7 +195,10 @@ enum DatePreset {
     // One second short of midnight: `before` is inclusive, so passing the start
     // of today would let a shipment placed at 00:00:00 today count as
     // yesterday's.
-    return DateTime(now.year, now.month, now.day)
-        .subtract(const Duration(seconds: 1));
+    return DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(seconds: 1));
   }
 }

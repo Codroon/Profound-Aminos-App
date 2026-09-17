@@ -60,16 +60,20 @@ class TicketStatusSheet extends StatelessWidget {
           const SizedBox(height: 4),
           for (final s in TicketStatus.selectable)
             InkWell(
-              onTap: s == current
-                  ? null
-                  : () {
-                      HapticFeedback.selectionClick();
-                      Navigator.of(context).pop(s);
-                    },
+              onTap:
+                  s == current
+                      ? null
+                      : () {
+                        HapticFeedback.selectionClick();
+                        Navigator.of(context).pop(s);
+                      },
               child: Opacity(
                 opacity: s == current ? 0.55 : 1,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
                       SizedBox(

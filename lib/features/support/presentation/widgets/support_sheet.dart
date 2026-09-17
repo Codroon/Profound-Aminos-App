@@ -46,13 +46,14 @@ class SupportSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: initialSize,
-        minChildSize: 0.4,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: builder,
-      ),
+      builder:
+          (_) => DraggableScrollableSheet(
+            initialChildSize: initialSize,
+            minChildSize: 0.4,
+            maxChildSize: 0.95,
+            expand: false,
+            builder: builder,
+          ),
     );
   }
 
@@ -148,11 +149,18 @@ class SheetSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(fontSize: 14, color: t.textSecondary),
-          prefixIcon: Icon(Icons.search_rounded, size: 20, color: t.textSecondary),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: t.textSecondary,
+          ),
           isDense: true,
           filled: true,
           fillColor: t.surface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: t.border),

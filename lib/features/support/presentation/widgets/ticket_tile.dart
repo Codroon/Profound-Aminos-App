@@ -39,7 +39,8 @@ class TicketTile extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '${ticket.customerName}, ${ticket.status.label}'
+      label:
+          '${ticket.customerName}, ${ticket.status.label}'
           '${needsReply ? ', awaiting reply' : ''}',
       child: Material(
         color: Colors.transparent,
@@ -127,9 +128,10 @@ class TicketTile extends StatelessWidget {
                           height: 1.35,
                           fontWeight:
                               needsReply ? FontWeight.w500 : FontWeight.w400,
-                          color: needsReply
-                              ? t.textPrimary.withValues(alpha: 0.92)
-                              : t.textSecondary,
+                          color:
+                              needsReply
+                                  ? t.textPrimary.withValues(alpha: 0.92)
+                                  : t.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -141,9 +143,7 @@ class TicketTile extends StatelessWidget {
                             dense: true,
                           ),
                           const SizedBox(width: 8),
-                          Flexible(
-                            child: _Assignee(name: assigneeName),
-                          ),
+                          Flexible(child: _Assignee(name: assigneeName)),
                           const Spacer(),
                           Icon(
                             channelIcon(ticket.channel.family),

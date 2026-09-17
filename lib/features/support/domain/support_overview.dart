@@ -33,6 +33,12 @@ class SupportOverview extends Equatable {
   int get backlog => open + snoozed;
 
   @override
-  List<Object?> get props =>
-      [open, snoozed, newToday, closedToday, awaitingReply, fetchedAt];
+  List<Object?> get props => [
+    open,
+    snoozed,
+    newToday,
+    closedToday,
+    awaitingReply,
+    fetchedAt,
+  ];
 }

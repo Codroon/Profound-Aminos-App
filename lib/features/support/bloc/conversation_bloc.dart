@@ -133,19 +133,25 @@ class OutboxMessage extends Equatable {
   bool get isFailed => error != null;
 
   OutboxMessage copyWith({Object? error = _unset}) => OutboxMessage(
-        localId: localId,
-        body: body,
-        authorId: authorId,
-        privateNote: privateNote,
-        createdAt: createdAt,
-        error: identical(error, _unset) ? this.error : error as String?,
-      );
+    localId: localId,
+    body: body,
+    authorId: authorId,
+    privateNote: privateNote,
+    createdAt: createdAt,
+    error: identical(error, _unset) ? this.error : error as String?,
+  );
 
   static const Object _unset = Object();
 
   @override
-  List<Object?> get props =>
-      [localId, body, authorId, privateNote, createdAt, error];
+  List<Object?> get props => [
+    localId,
+    body,
+    authorId,
+    privateNote,
+    createdAt,
+    error,
+  ];
 }
 
 class ConversationState extends Equatable {
@@ -194,27 +200,30 @@ class ConversationState extends Equatable {
       ticket: ticket ?? this.ticket,
       status: status ?? this.status,
       failure:
-          identical(failure, _unset) ? this.failure : failure as SupportFailure?,
+          identical(failure, _unset)
+              ? this.failure
+              : failure as SupportFailure?,
       action: action ?? this.action,
       outbox: outbox ?? this.outbox,
-      actionError: identical(actionError, _unset)
-          ? this.actionError
-          : actionError as String?,
+      actionError:
+          identical(actionError, _unset)
+              ? this.actionError
+              : actionError as String?,
       actionErrorSeq: actionErrorSeq ?? this.actionErrorSeq,
     );
   }
 
   @override
   List<Object?> get props => [
-        ticketId,
-        ticket,
-        status,
-        failure,
-        action,
-        outbox,
-        actionError,
-        actionErrorSeq,
-      ];
+    ticketId,
+    ticket,
+    status,
+    failure,
+    action,
+    outbox,
+    actionError,
+    actionErrorSeq,
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -254,10 +263,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     if (event.initial != null) {
-      emit(state.copyWith(
-        ticket: event.initial,
-        status: ConversationStatus.ready,
-      ));
+      emit(
+        state.copyWith(ticket: event.initial, status: ConversationStatus.ready),
+      );
     }
     await _load(emit);
   }
@@ -265,8 +273,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   Future<void> _onRefreshed(
     ConversationRefreshed event,
     Emitter<ConversationState> emit,
-  ) =>
-      _load(emit);
+  ) => _load(emit);
 
   Future<void> _load(Emitter<ConversationState> emit) async {
     if (state.ticket == null) {
@@ -275,21 +282,22 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     try {
       final ticket = await _repository.fetchTicket(state.ticketId);
       _publish(ticket);
-      emit(state.copyWith(
-        ticket: ticket,
-        status: ConversationStatus.ready,
-        failure: null,
-      ));
+      emit(
+        state.copyWith(
+          ticket: ticket,
+          status: ConversationStatus.ready,
+          failure: null,
+        ),
+      );
     } catch (e) {
       final failure = await SupportFailure.from(e);
       if (state.ticket != null) {
         // Keep showing what we have; say the refresh failed.
         emit(_withError(state, failure.message));
       } else {
-        emit(state.copyWith(
-          status: ConversationStatus.failure,
-          failure: failure,
-        ));
+        emit(
+          state.copyWith(status: ConversationStatus.failure, failure: failure),
+        );
       }
     }
   }
@@ -327,9 +335,11 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     ConversationOutboxDiscarded event,
     Emitter<ConversationState> emit,
   ) {
-    emit(state.copyWith(
-      outbox: state.outbox.where((m) => m.localId != event.localId).toList(),
-    ));
+    emit(
+      state.copyWith(
+        outbox: state.outbox.where((m) => m.localId != event.localId).toList(),
+      ),
+    );
   }
 
   Future<void> _send(
@@ -344,17 +354,24 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         privateNote: message.privateNote,
       );
       _publish(ticket);
-      emit(state.copyWith(
-        ticket: ticket,
-        outbox:
-            state.outbox.where((m) => m.localId != message.localId).toList(),
-      ));
+      emit(
+        state.copyWith(
+          ticket: ticket,
+          outbox:
+              state.outbox.where((m) => m.localId != message.localId).toList(),
+        ),
+      );
     } catch (e) {
       final failure = await SupportFailure.from(e);
-      final outbox = state.outbox
-          .map((m) =>
-              m.localId == message.localId ? m.copyWith(error: failure.message) : m)
-          .toList();
+      final outbox =
+          state.outbox
+              .map(
+                (m) =>
+                    m.localId == message.localId
+                        ? m.copyWith(error: failure.message)
+                        : m,
+              )
+              .toList();
       emit(state.copyWith(outbox: outbox));
     }
   }
@@ -440,10 +457,12 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       emit(state.copyWith(ticket: ticket, action: ConversationAction.none));
     } catch (e) {
       final failure = await SupportFailure.from(e);
-      emit(_withError(
-        state.copyWith(ticket: revertTo, action: ConversationAction.none),
-        failure.message,
-      ));
+      emit(
+        _withError(
+          state.copyWith(ticket: revertTo, action: ConversationAction.none),
+          failure.message,
+        ),
+      );
     }
   }
 

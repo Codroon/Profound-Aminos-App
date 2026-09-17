@@ -66,7 +66,10 @@ void main() {
 
     // Orders went 32 → 40: +25%, against yesterday.
     expect(find.textContaining('▲ 25%', findRichText: true), findsOneWidget);
-    expect(find.textContaining('vs yesterday', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining('vs yesterday', findRichText: true),
+      findsWidgets,
+    );
 
     // Breakdown, in WooCommerce's own terms.
     expect(find.text('Where the money went'), findsOneWidget);
@@ -129,7 +132,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Customers'), findsOneWidget);
-    expect(find.text('25% first-time'), findsOneWidget);
+    expect(find.text('25% new'), findsOneWidget);
     expect(find.text('New customers'), findsOneWidget);
     expect(find.text('10 orders'), findsOneWidget);
     expect(find.text('Top products'), findsOneWidget);

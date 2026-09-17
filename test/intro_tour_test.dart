@@ -8,15 +8,18 @@ Widget _host({required VoidCallback onDone}) {
   return MaterialApp(
     theme: AppTheme.darkTheme,
     home: Builder(
-      builder: (context) => Scaffold(
-        body: Center(
-          child: TextButton(
-            onPressed: () =>
-                Navigator.of(context).push(IntroTourPage.route(onDone: onDone)),
-            child: const Text('open'),
+      builder:
+          (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed:
+                    () => Navigator.of(
+                      context,
+                    ).push(IntroTourPage.route(onDone: onDone)),
+                child: const Text('open'),
+              ),
+            ),
           ),
-        ),
-      ),
     ),
   );
 }

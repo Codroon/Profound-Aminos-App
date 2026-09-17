@@ -90,7 +90,10 @@ class ReplyComposerState extends State<ReplyComposer> {
                   onTap: widget.onChangeIdentity,
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -101,17 +104,19 @@ class ReplyComposerState extends State<ReplyComposer> {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: widget.replyAsName == null
-                                ? t.primary
-                                : t.textSecondary,
+                            color:
+                                widget.replyAsName == null
+                                    ? t.primary
+                                    : t.textSecondary,
                           ),
                         ),
                         Icon(
                           Icons.expand_more_rounded,
                           size: 16,
-                          color: widget.replyAsName == null
-                              ? t.primary
-                              : t.textSecondary,
+                          color:
+                              widget.replyAsName == null
+                                  ? t.primary
+                                  : t.textSecondary,
                         ),
                       ],
                     ),
@@ -130,9 +135,10 @@ class ReplyComposerState extends State<ReplyComposer> {
                       color: _note ? noteBg : t.background,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: _note
-                            ? noteFg.withValues(alpha: 0.5)
-                            : t.border.withValues(alpha: 0.8),
+                        color:
+                            _note
+                                ? noteFg.withValues(alpha: 0.5)
+                                : t.border.withValues(alpha: 0.8),
                       ),
                     ),
                     child: TextField(
@@ -148,14 +154,16 @@ class ReplyComposerState extends State<ReplyComposer> {
                         color: t.textPrimary,
                       ),
                       decoration: InputDecoration(
-                        hintText: _note
-                            ? 'Private note — ${widget.customerName} won\'t see this'
-                            : 'Reply to ${widget.customerName}…',
+                        hintText:
+                            _note
+                                ? 'Private note. ${widget.customerName} won\'t see this'
+                                : 'Reply to ${widget.customerName}…',
                         hintStyle: TextStyle(
                           fontSize: 14,
-                          color: _note
-                              ? noteFg.withValues(alpha: 0.8)
-                              : t.textSecondary,
+                          color:
+                              _note
+                                  ? noteFg.withValues(alpha: 0.8)
+                                  : t.textSecondary,
                         ),
                         isDense: true,
                         border: InputBorder.none,
@@ -210,7 +218,8 @@ class _ModeToggle extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.16) : Colors.transparent,
+            color:
+                selected ? color.withValues(alpha: 0.16) : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(

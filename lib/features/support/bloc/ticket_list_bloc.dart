@@ -103,18 +103,29 @@ class TicketListState extends Equatable {
       status: status ?? this.status,
       tickets: tickets ?? this.tickets,
       nextCursor:
-          identical(nextCursor, _unset) ? this.nextCursor : nextCursor as String?,
+          identical(nextCursor, _unset)
+              ? this.nextCursor
+              : nextCursor as String?,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       failure:
-          identical(failure, _unset) ? this.failure : failure as SupportFailure?,
+          identical(failure, _unset)
+              ? this.failure
+              : failure as SupportFailure?,
       loadedAt:
           identical(loadedAt, _unset) ? this.loadedAt : loadedAt as DateTime?,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [filter, status, tickets, nextCursor, isLoadingMore, failure, loadedAt];
+  List<Object?> get props => [
+    filter,
+    status,
+    tickets,
+    nextCursor,
+    isLoadingMore,
+    failure,
+    loadedAt,
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -171,13 +182,15 @@ class TicketListBloc extends Bloc<TicketListEvent, TicketListState> {
     TicketListState? stale,
   }) async {
     final seq = ++_loadSeq;
-    emit(TicketListState(
-      filter: filter,
-      status: TicketListStatus.loading,
-      tickets: stale?.tickets ?? const [],
-      nextCursor: stale?.nextCursor,
-      loadedAt: stale?.loadedAt,
-    ));
+    emit(
+      TicketListState(
+        filter: filter,
+        status: TicketListStatus.loading,
+        tickets: stale?.tickets ?? const [],
+        nextCursor: stale?.nextCursor,
+        loadedAt: stale?.loadedAt,
+      ),
+    );
 
     try {
       final page = await _repository.fetchPage(
@@ -197,10 +210,7 @@ class TicketListBloc extends Bloc<TicketListEvent, TicketListState> {
     } catch (e) {
       final failure = await SupportFailure.from(e);
       if (seq != _loadSeq) return;
-      emit(state.copyWith(
-        status: TicketListStatus.failure,
-        failure: failure,
-      ));
+      emit(state.copyWith(status: TicketListStatus.failure, failure: failure));
     }
   }
 

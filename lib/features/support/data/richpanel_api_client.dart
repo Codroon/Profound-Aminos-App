@@ -92,25 +92,18 @@ class RichpanelApiClient {
   final http.Client _client;
 
   RichpanelApiClient({required this.keyProvider, http.Client? client})
-      : _client = client ?? createAppHttpClient();
+    : _client = client ?? createAppHttpClient();
 
-  Future<Map<String, dynamic>> get(
-    String path, {
-    Map<String, String>? query,
-  }) =>
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<Map<String, dynamic>> put(
-    String path, {
-    Map<String, dynamic>? body,
-  }) =>
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) =>
       _send('PUT', path, body: body);
 
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('POST', path, body: body);
+  }) => _send('POST', path, body: body);
 
   Future<Map<String, dynamic>> _send(
     String method,
@@ -126,9 +119,9 @@ class RichpanelApiClient {
       );
     }
 
-    final uri = Uri.parse('$baseUrl$path').replace(
-      queryParameters: (query == null || query.isEmpty) ? null : query,
-    );
+    final uri = Uri.parse(
+      '$baseUrl$path',
+    ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
 
     final headers = <String, String>{
       'x-richpanel-key': key,
@@ -186,7 +179,8 @@ class RichpanelApiClient {
       final j = jsonDecode(res.body);
       if (j is Map) {
         final err = j['error'];
-        detail = (err is Map ? err['message'] : err)?.toString() ??
+        detail =
+            (err is Map ? err['message'] : err)?.toString() ??
             j['message']?.toString() ??
             '';
       }
@@ -203,7 +197,11 @@ class RichpanelApiClient {
       _ => RichpanelErrorKind.badResponse,
     };
 
-    throw RichpanelException(kind, '$method $path -> $code $detail', statusCode: code);
+    throw RichpanelException(
+      kind,
+      '$method $path -> $code $detail',
+      statusCode: code,
+    );
   }
 
   void dispose() => _client.close();

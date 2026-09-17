@@ -6,7 +6,7 @@ Store Notice).
 
 WooCommerce keeps that banner in two WordPress options,
 `woocommerce_demo_store` (`yes`/`no`) and `woocommerce_demo_store_notice` (the
-text), and does **not** expose them through its own REST settings API — they
+text), and does **not** expose them through its own REST settings API. They
 left the General settings page for the Customizer in WooCommerce 3.3. WordPress
 core's settings endpoint (`/wp-json/wp/v2/settings`) will carry any option that
 is registered for REST, so the site needs this once:
@@ -35,7 +35,7 @@ Install it as a must-use plugin (`wp-content/mu-plugins/store-notice-app.php`)
 or paste it into the Code Snippets plugin. Nothing else changes: the Customizer
 keeps working, and the app authenticates with the WordPress username and
 application password it already holds for product photo uploads. That user
-needs the `manage_options` capability — an Administrator.
+needs the `manage_options` capability, so an Administrator.
 
 Until the snippet is in place, the app says the notice isn't available on this
 store yet. To check from a computer:

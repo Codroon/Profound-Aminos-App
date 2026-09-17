@@ -24,7 +24,7 @@ Anything without the right `key` is rejected with `401`.
    ```
 
    The deploy output prints the function's URL. It looks like
-   `https://richpanelwebhook-xxxxxxxx-uc.a.run.app` — copy it exactly; that is
+   `https://richpanelwebhook-xxxxxxxx-uc.a.run.app`. Copy it exactly; that is
    the `…` in the tables below. (It is also shown in Firebase → Functions.)
 
 ## Creating the targets (Richpanel admin)
@@ -61,9 +61,9 @@ finishes, so it always will.
 
 | Event     | Notification                                   | Notification setting it obeys |
 |-----------|------------------------------------------------|-------------------------------|
-| created   | "New ticket — #7757 from Harold — Subject"      | Support · New tickets         |
-| message   | "Harold replied — #7757: first line of the reply" | Support · Messages          |
-| closed    | "Ticket closed — #7757 · Harold"                | Support · Updates             |
+| created   | "New ticket #7757 from Harold: Subject"      | Support · New tickets         |
+| message   | "Harold replied on #7757: first line of the reply" | Support · Messages          |
+| closed    | "Ticket closed: #7757, Harold"                | Support · Updates             |
 | assigned / status / other | "Ticket assigned / status changed…" | Support · Updates          |
 
 Tapping a notification opens the Support tab with that conversation on top.

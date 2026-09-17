@@ -174,11 +174,8 @@ const Map<String, String> _formLabels = {
 /// Recognises the widget's form dump so it can be drawn as a card instead of
 /// a wall of `key: value` text. Null for anything that reads like prose.
 List<ContactFormField>? parseContactForm(String text) {
-  final lines = text
-      .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty)
-      .toList();
+  final lines =
+      text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
   if (lines.length < 2) return null;
 
   final fields = <ContactFormField>[];
@@ -196,11 +193,12 @@ List<ContactFormField>? parseContactForm(String text) {
 
 /// `orderNumber` → `Order number`, `some_key` → `Some key`.
 String _humanise(String key) {
-  final spaced = key
-      .replaceAll(RegExp(r'[_\s]+'), ' ')
-      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
-      .trim()
-      .toLowerCase();
+  final spaced =
+      key
+          .replaceAll(RegExp(r'[_\s]+'), ' ')
+          .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+          .trim()
+          .toLowerCase();
   return spaced.isEmpty ? key : spaced[0].toUpperCase() + spaced.substring(1);
 }
 
@@ -258,7 +256,8 @@ class TicketMessage extends Equatable {
     final id = readString(json['id']);
     if (id == null) return null;
 
-    final isOperator = readBool(json['is_operator']) ||
+    final isOperator =
+        readBool(json['is_operator']) ||
         readString(json['sender_type'])?.toLowerCase() == 'operator';
     final authorId = readString(json['author_id']);
     final type = readString(json['type'])?.toLowerCase();
@@ -279,7 +278,8 @@ class TicketMessage extends Equatable {
     final body = readString(json['body']);
     final htmlBody = readString(json['html_body']);
     final source = plain ?? body ?? htmlBody ?? '';
-    final html = htmlBody ??
+    final html =
+        htmlBody ??
         ((body != null && looksLikeHtml(body)) ? body : null) ??
         ((plain != null && looksLikeHtml(plain)) ? plain : null);
 
@@ -317,16 +317,16 @@ class TicketMessage extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        kind,
-        text,
-        html,
-        authorId,
-        attachments,
-        channel,
-        createdAt,
-        formFields,
-      ];
+    id,
+    kind,
+    text,
+    html,
+    authorId,
+    attachments,
+    channel,
+    createdAt,
+    formFields,
+  ];
 }
 
 class Ticket extends Equatable {
@@ -402,17 +402,17 @@ class Ticket extends Equatable {
   /// Up to two initials for an avatar.
   String get customerInitials {
     final source = customer.name ?? customer.email ?? senderAddress ?? '';
-    final words = source
-        .split(RegExp(r'[\s@._-]+'))
-        .where((w) => w.isNotEmpty && RegExp(r'^[A-Za-z]').hasMatch(w))
-        .toList();
+    final words =
+        source
+            .split(RegExp(r'[\s@._-]+'))
+            .where((w) => w.isNotEmpty && RegExp(r'^[A-Za-z]').hasMatch(w))
+            .toList();
     if (words.isEmpty) return '?';
     if (words.length == 1) return words.first[0].toUpperCase();
     return '${words.first[0]}${words[1][0]}'.toUpperCase();
   }
 
-  TicketMessage? get lastMessage =>
-      messages.isEmpty ? null : messages.last;
+  TicketMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
   /// One line for the inbox: the latest thing somebody actually said.
   ///
@@ -474,9 +474,10 @@ class Ticket extends Equatable {
       status: TicketStatus.fromApi(rawStatus),
       rawStatus: rawStatus,
       isHighPriority: readString(json['priority'])?.toUpperCase() == 'HIGH',
-      assigneeId: (assignee == null || assignee.toLowerCase() == 'unassigned')
-          ? null
-          : assignee,
+      assigneeId:
+          (assignee == null || assignee.toLowerCase() == 'unassigned')
+              ? null
+              : assignee,
       tagIds: _tagIds(json['tags']),
       customer: TicketCustomer.fromJson(readMap(json['customer_profile'])),
       channel: TicketChannel(readString(via?['channel']) ?? ''),
@@ -488,7 +489,7 @@ class Ticket extends Equatable {
       isTrashed: readBool(json['is_trashed']),
       lastMessageFromCustomer:
           readString(json['last_message_sender_type'])?.toLowerCase() ==
-              'customer',
+          'customer',
       messages: messages,
     );
   }
@@ -524,11 +525,13 @@ class Ticket extends Equatable {
       number: number,
       subject: subject,
       status: status ?? this.status,
-      rawStatus: rawStatus ?? (status != null ? status.apiValue : this.rawStatus),
+      rawStatus:
+          rawStatus ?? (status != null ? status.apiValue : this.rawStatus),
       isHighPriority: isHighPriority,
-      assigneeId: identical(assigneeId, _unset)
-          ? this.assigneeId
-          : assigneeId as String?,
+      assigneeId:
+          identical(assigneeId, _unset)
+              ? this.assigneeId
+              : assigneeId as String?,
       tagIds: tagIds ?? this.tagIds,
       customer: customer,
       channel: channel,
@@ -546,25 +549,25 @@ class Ticket extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        number,
-        subject,
-        status,
-        rawStatus,
-        isHighPriority,
-        assigneeId,
-        tagIds,
-        customer,
-        channel,
-        senderAddress,
-        createdAt,
-        updatedAt,
-        closedAt,
-        url,
-        isTrashed,
-        lastMessageFromCustomer,
-        messages,
-      ];
+    id,
+    number,
+    subject,
+    status,
+    rawStatus,
+    isHighPriority,
+    assigneeId,
+    tagIds,
+    customer,
+    channel,
+    senderAddress,
+    createdAt,
+    updatedAt,
+    closedAt,
+    url,
+    isTrashed,
+    lastMessageFromCustomer,
+    messages,
+  ];
 }
 
 /// One page of the inbox plus the handle for the next.

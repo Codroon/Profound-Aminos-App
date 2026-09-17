@@ -50,9 +50,10 @@ class SupportFailure extends Equatable {
           } catch (_) {}
           return SupportFailure(
             kind: connected ? FailureKind.failed : FailureKind.offline,
-            message: connected
-                ? 'Richpanel didn\'t answer. It may be a moment\'s glitch.'
-                : error.userMessage,
+            message:
+                connected
+                    ? 'Richpanel didn\'t answer. It may be a moment\'s glitch.'
+                    : error.userMessage,
           );
         case RichpanelErrorKind.timeout:
         case RichpanelErrorKind.notFound:

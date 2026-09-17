@@ -23,10 +23,7 @@ class _BubbleStyle {
   final Color meta;
   final Color? border;
 
-  static _BubbleStyle forKind(
-    BuildContext context,
-    MessageKind kind,
-  ) {
+  static _BubbleStyle forKind(BuildContext context, MessageKind kind) {
     final t = context.tokens;
     final dark = Theme.of(context).brightness == Brightness.dark;
     switch (kind) {
@@ -47,17 +44,17 @@ class _BubbleStyle {
         // The amber of the "waiting" status pill: unmistakably not a reply.
         return dark
             ? const _BubbleStyle(
-                background: Color(0xFF33261A),
-                foreground: Color(0xFFF3DFBC),
-                meta: Color(0xFFE0A75C),
-                border: Color(0xFF5A4227),
-              )
+              background: Color(0xFF33261A),
+              foreground: Color(0xFFF3DFBC),
+              meta: Color(0xFFE0A75C),
+              border: Color(0xFF5A4227),
+            )
             : const _BubbleStyle(
-                background: Color(0xFFFBF0DC),
-                foreground: Color(0xFF4A3306),
-                meta: Color(0xFF8A5A08),
-                border: Color(0xFFEBD3A6),
-              );
+              background: Color(0xFFFBF0DC),
+              foreground: Color(0xFF4A3306),
+              meta: Color(0xFF8A5A08),
+              border: Color(0xFFEBD3A6),
+            );
       case MessageKind.system:
         return _BubbleStyle(
           background: Colors.transparent,
@@ -170,7 +167,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                 padding: const EdgeInsets.only(left: 10),
                 decoration: BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: style.meta.withValues(alpha: 0.6), width: 2),
+                    left: BorderSide(
+                      color: style.meta.withValues(alpha: 0.6),
+                      width: 2,
+                    ),
                   ),
                 ),
                 child: Text(
@@ -227,7 +227,11 @@ class OutboxBubble extends StatelessWidget {
         if (message.privateNote) _NoteLabel(color: style.meta),
         Text(
           message.body,
-          style: TextStyle(fontSize: 14.5, height: 1.38, color: style.foreground),
+          style: TextStyle(
+            fontSize: 14.5,
+            height: 1.38,
+            color: style.foreground,
+          ),
         ),
         const SizedBox(height: 6),
         if (message.isFailed)
@@ -245,9 +249,17 @@ class OutboxBubble extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              _InlineAction(label: 'Retry', color: style.foreground, onTap: onRetry),
+              _InlineAction(
+                label: 'Retry',
+                color: style.foreground,
+                onTap: onRetry,
+              ),
               const SizedBox(width: 10),
-              _InlineAction(label: 'Discard', color: style.meta, onTap: onDiscard),
+              _InlineAction(
+                label: 'Discard',
+                color: style.meta,
+                onTap: onDiscard,
+              ),
             ],
           )
         else
@@ -340,7 +352,8 @@ class _BubbleFrame extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
         decoration: BoxDecoration(
           color: style.background,
-          border: style.border == null ? null : Border.all(color: style.border!),
+          border:
+              style.border == null ? null : Border.all(color: style.border!),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
@@ -413,7 +426,9 @@ class _ContactFormCard extends StatelessWidget {
                       fontSize: 14,
                       height: 1.4,
                       fontWeight:
-                          f.label == 'Topic' ? FontWeight.w600 : FontWeight.w400,
+                          f.label == 'Topic'
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                       color: style.foreground,
                     ),
                     linkColor: context.tokens.primary,
@@ -525,7 +540,10 @@ class _InlineAction extends StatelessWidget {
   }
 }
 
-final RegExp _imageUrl = RegExp(r'\.(jpe?g|png|gif|webp|heic)(\?.*)?$', caseSensitive: false);
+final RegExp _imageUrl = RegExp(
+  r'\.(jpe?g|png|gif|webp|heic)(\?.*)?$',
+  caseSensitive: false,
+);
 
 /// Images inline, anything else as a file chip; both open externally.
 class _Attachments extends StatelessWidget {
@@ -553,33 +571,36 @@ class _Attachments extends StatelessWidget {
         for (final url in urls)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: _imageUrl.hasMatch(url)
-                ? GestureDetector(
-                    onTap: () => _open(url),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: CachedNetworkImage(
-                        imageUrl: url,
-                        height: 180,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => Container(
+            child:
+                _imageUrl.hasMatch(url)
+                    ? GestureDetector(
+                      onTap: () => _open(url),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: CachedNetworkImage(
+                          imageUrl: url,
                           height: 180,
-                          width: 220,
-                          color: style.meta.withValues(alpha: 0.15),
-                        ),
-                        errorWidget: (_, __, ___) => _FileChip(
-                          name: _fileName(url),
-                          style: style,
-                          onTap: () => _open(url),
+                          fit: BoxFit.cover,
+                          placeholder:
+                              (_, __) => Container(
+                                height: 180,
+                                width: 220,
+                                color: style.meta.withValues(alpha: 0.15),
+                              ),
+                          errorWidget:
+                              (_, __, ___) => _FileChip(
+                                name: _fileName(url),
+                                style: style,
+                                onTap: () => _open(url),
+                              ),
                         ),
                       ),
+                    )
+                    : _FileChip(
+                      name: _fileName(url),
+                      style: style,
+                      onTap: () => _open(url),
                     ),
-                  )
-                : _FileChip(
-                    name: _fileName(url),
-                    style: style,
-                    onTap: () => _open(url),
-                  ),
           ),
       ],
     );
@@ -587,7 +608,11 @@ class _Attachments extends StatelessWidget {
 }
 
 class _FileChip extends StatelessWidget {
-  const _FileChip({required this.name, required this.style, required this.onTap});
+  const _FileChip({
+    required this.name,
+    required this.style,
+    required this.onTap,
+  });
 
   final String name;
   final _BubbleStyle style;

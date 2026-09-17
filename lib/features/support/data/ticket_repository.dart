@@ -106,17 +106,20 @@ class RichpanelTicketRepository implements SupportTicketRepository {
     required String authorId,
     bool privateNote = false,
   }) async {
-    await _api.put(_ticketPath(id), body: {
-      'ticket': {
-        'id': id,
-        'comment': {
-          'body': body,
-          'sender_type': 'operator',
-          'public': !privateNote,
-          'author_id': authorId,
+    await _api.put(
+      _ticketPath(id),
+      body: {
+        'ticket': {
+          'id': id,
+          'comment': {
+            'body': body,
+            'sender_type': 'operator',
+            'public': !privateNote,
+            'author_id': authorId,
+          },
         },
       },
-    });
+    );
     return fetchTicket(id);
   }
 
@@ -125,17 +128,23 @@ class RichpanelTicketRepository implements SupportTicketRepository {
     // Only the changed field is sent. Whether Richpanel treats an omitted
     // field as "leave alone" is confirmed by the write test against a test
     // ticket; if it resets them, send the full state here instead.
-    await _api.put(_ticketPath(id), body: {
-      'ticket': {'id': id, 'status': status.apiValue},
-    });
+    await _api.put(
+      _ticketPath(id),
+      body: {
+        'ticket': {'id': id, 'status': status.apiValue},
+      },
+    );
     return fetchTicket(id);
   }
 
   @override
   Future<Ticket> assign(String id, String? assigneeId) async {
-    await _api.put(_ticketPath(id), body: {
-      'ticket': {'id': id, 'assignee_id': assigneeId ?? 'unassigned'},
-    });
+    await _api.put(
+      _ticketPath(id),
+      body: {
+        'ticket': {'id': id, 'assignee_id': assigneeId ?? 'unassigned'},
+      },
+    );
     return fetchTicket(id);
   }
 
@@ -185,12 +194,15 @@ class RichpanelTicketRepository implements SupportTicketRepository {
     var total = 0;
     String? cursor;
     for (var page = 0; page < _maxCountPages; page++) {
-      final json = await _api.get('/tickets/list', query: {
-        'per_page': '$_maxPerPage',
-        'status': status.apiValue,
-        'include_messages': 'false',
-        if (cursor != null) 'cursor': cursor,
-      });
+      final json = await _api.get(
+        '/tickets/list',
+        query: {
+          'per_page': '$_maxPerPage',
+          'status': status.apiValue,
+          'include_messages': 'false',
+          if (cursor != null) 'cursor': cursor,
+        },
+      );
       for (final row in readList(json['data'])) {
         final map = readMap(row);
         if (map != null && !readBool(map['is_trashed'])) total++;
@@ -207,17 +219,22 @@ class RichpanelTicketRepository implements SupportTicketRepository {
   }) async {
     String two(int v) => v.toString().padLeft(2, '0');
     final date = '${day.year}-${two(day.month)}-${two(day.day)}';
-    final json = await _api.post('/reports/query', body: {
-      'startDate': date,
-      'endDate': date,
-      'metrics': [
-        'new_conversations',
-        'closed_conversations_all',
-        'awaiting_agent_reply',
-      ],
-      'timezone': timezone,
-    });
-    final totals = readList(readMap(readMap(json['data'])?['aggregations'])?['totals']);
+    final json = await _api.post(
+      '/reports/query',
+      body: {
+        'startDate': date,
+        'endDate': date,
+        'metrics': [
+          'new_conversations',
+          'closed_conversations_all',
+          'awaiting_agent_reply',
+        ],
+        'timezone': timezone,
+      },
+    );
+    final totals = readList(
+      readMap(readMap(json['data'])?['aggregations'])?['totals'],
+    );
     final out = <String, num>{};
     for (final row in totals) {
       final map = readMap(row);

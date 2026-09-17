@@ -89,14 +89,16 @@ class _Chip extends StatelessWidget {
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: selected
-                  ? t.primary.withValues(alpha: dark ? 0.22 : 0.12)
-                  : t.surface,
+              color:
+                  selected
+                      ? t.primary.withValues(alpha: dark ? 0.22 : 0.12)
+                      : t.surface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: selected
-                    ? t.primary.withValues(alpha: 0.55)
-                    : t.border.withValues(alpha: dark ? 0.6 : 0.9),
+                color:
+                    selected
+                        ? t.primary.withValues(alpha: 0.55)
+                        : t.border.withValues(alpha: dark ? 0.6 : 0.9),
               ),
             ),
             child: Row(
@@ -113,11 +115,15 @@ class _Chip extends StatelessWidget {
                 if (count != null) ...[
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
-                      color: selected
-                          ? t.primary
-                          : t.border.withValues(alpha: dark ? 0.7 : 0.9),
+                      color:
+                          selected
+                              ? t.primary
+                              : t.border.withValues(alpha: dark ? 0.7 : 0.9),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(

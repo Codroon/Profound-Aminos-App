@@ -444,7 +444,7 @@ class _CustomersCard extends StatelessWidget {
           _CardTitle(
             'Customers',
             trailing: Text(
-              '${(newShare * 100).round()}% first-time',
+              '${(newShare * 100).round()}% new',
               style: _figures.copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,

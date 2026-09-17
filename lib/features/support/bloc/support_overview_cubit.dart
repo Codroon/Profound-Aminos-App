@@ -35,7 +35,9 @@ class SupportOverviewState extends Equatable {
       overview: overview ?? this.overview,
       isLoading: isLoading ?? this.isLoading,
       failure:
-          identical(failure, _unset) ? this.failure : failure as SupportFailure?,
+          identical(failure, _unset)
+              ? this.failure
+              : failure as SupportFailure?,
       retryExhausted: retryExhausted ?? this.retryExhausted,
     );
   }

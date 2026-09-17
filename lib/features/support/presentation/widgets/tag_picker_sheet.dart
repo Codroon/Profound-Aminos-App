@@ -30,11 +30,12 @@ class TagPickerSheet extends StatefulWidget {
     return SupportSheet.showTall<Set<String>>(
       context,
       initialSize: 0.8,
-      builder: (_, controller) => TagPickerSheet(
-        tags: tags,
-        selected: selected,
-        scrollController: controller,
-      ),
+      builder:
+          (_, controller) => TagPickerSheet(
+            tags: tags,
+            selected: selected,
+            scrollController: controller,
+          ),
     );
   }
 
@@ -48,9 +49,12 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
 
   List<Tag> get _visible {
     final q = _query.toLowerCase();
-    final all = q.isEmpty
-        ? widget.tags
-        : widget.tags.where((t) => t.name.toLowerCase().contains(q)).toList();
+    final all =
+        q.isEmpty
+            ? widget.tags
+            : widget.tags
+                .where((t) => t.name.toLowerCase().contains(q))
+                .toList();
     // Applied tags first, so what's on the ticket is never buried under 280
     // others.
     final applied = all.where((t) => _selected.contains(t.id)).toList();
@@ -73,14 +77,14 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
 
     return SupportSheet(
       title: 'Tags',
-      subtitle: _selected.isEmpty
-          ? 'None applied'
-          : '${_selected.length} applied',
+      subtitle:
+          _selected.isEmpty ? 'None applied' : '${_selected.length} applied',
       fill: true,
       trailing: TextButton(
-        onPressed: changed
-            ? () => Navigator.of(context).pop(Set<String>.of(_selected))
-            : () => Navigator.of(context).pop(),
+        onPressed:
+            changed
+                ? () => Navigator.of(context).pop(Set<String>.of(_selected))
+                : () => Navigator.of(context).pop(),
         child: Text(
           changed ? 'Apply' : 'Done',
           style: TextStyle(
@@ -97,85 +101,89 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
             onChanged: (q) => setState(() => _query = q.trim()),
           ),
           Expanded(
-            child: visible.isEmpty
-                ? Center(
-                    child: Text(
-                      'No tag matches "$_query"',
-                      style: TextStyle(color: t.textSecondary),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: widget.scrollController,
-                    padding: const EdgeInsets.only(bottom: 16),
-                    itemCount: visible.length,
-                    itemBuilder: (context, i) {
-                      final tag = visible[i];
-                      final on = _selected.contains(tag.id);
-                      return InkWell(
-                        onTap: () => _toggle(tag),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 11,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.local_offer_outlined,
-                                size: 16,
-                                color: on ? t.primary : t.textSecondary,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      tag.name,
-                                      style: TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: on
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: on ? t.primary : t.textPrimary,
-                                      ),
-                                    ),
-                                    if (tag.description != null &&
-                                        tag.description!.isNotEmpty)
+            child:
+                visible.isEmpty
+                    ? Center(
+                      child: Text(
+                        'No tag matches "$_query"',
+                        style: TextStyle(color: t.textSecondary),
+                      ),
+                    )
+                    : ListView.builder(
+                      controller: widget.scrollController,
+                      padding: const EdgeInsets.only(bottom: 16),
+                      itemCount: visible.length,
+                      itemBuilder: (context, i) {
+                        final tag = visible[i];
+                        final on = _selected.contains(tag.id);
+                        return InkWell(
+                          onTap: () => _toggle(tag),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 11,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.local_offer_outlined,
+                                  size: 16,
+                                  color: on ? t.primary : t.textSecondary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        tag.description!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        tag.name,
                                         style: TextStyle(
-                                          fontSize: 12,
-                                          color: t.textSecondary,
+                                          fontSize: 14.5,
+                                          fontWeight:
+                                              on
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                          color: on ? t.primary : t.textPrimary,
                                         ),
                                       ),
-                                  ],
+                                      if (tag.description != null &&
+                                          tag.description!.isNotEmpty)
+                                        Text(
+                                          tag.description!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: t.textSecondary,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 150),
-                                child: on
-                                    ? Icon(
-                                        Icons.check_circle,
-                                        key: const ValueKey('on'),
-                                        color: t.primary,
-                                        size: 20,
-                                      )
-                                    : Icon(
-                                        Icons.circle_outlined,
-                                        key: const ValueKey('off'),
-                                        color: t.border,
-                                        size: 20,
-                                      ),
-                              ),
-                            ],
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 150),
+                                  child:
+                                      on
+                                          ? Icon(
+                                            Icons.check_circle,
+                                            key: const ValueKey('on'),
+                                            color: t.primary,
+                                            size: 20,
+                                          )
+                                          : Icon(
+                                            Icons.circle_outlined,
+                                            key: const ValueKey('off'),
+                                            color: t.border,
+                                            size: 20,
+                                          ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
           ),
         ],
       ),

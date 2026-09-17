@@ -38,12 +38,13 @@ class AssigneeSheet extends StatefulWidget {
   }) {
     return SupportSheet.showTall<AssigneePick>(
       context,
-      builder: (_, controller) => AssigneeSheet(
-        agents: agents,
-        teams: teams,
-        currentId: currentId,
-        scrollController: controller,
-      ),
+      builder:
+          (_, controller) => AssigneeSheet(
+            agents: agents,
+            teams: teams,
+            currentId: currentId,
+            scrollController: controller,
+          ),
     );
   }
 

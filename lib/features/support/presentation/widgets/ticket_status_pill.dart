@@ -38,9 +38,10 @@ class TicketStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final raw = rawStatus;
-    final label = status == TicketStatus.unknown && raw != null && raw.isNotEmpty
-        ? raw
-        : status.label;
+    final label =
+        status == TicketStatus.unknown && raw != null && raw.isNotEmpty
+            ? raw
+            : status.label;
     return StatusPill(
       label: label,
       tone: status.tone,

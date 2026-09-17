@@ -22,7 +22,8 @@ void main() {
     expect(
       today.after,
       isNot(beforeOffsetLoaded),
-      reason: 'a window frozen at construction keeps querying the wrong day — '
+      reason:
+          'a window frozen at construction keeps querying the wrong day — '
           'the shipping tab came back empty exactly this way',
     );
     final now = StoreTime.now();
@@ -59,7 +60,7 @@ void main() {
     expect(window.after, DateTime(year, 9, 3));
     expect(window.before, DateTime(year, 9, 7, 23, 59, 59));
     expect(window.isCustom, isTrue);
-    expect(window.label, '3 – 7 Sep');
+    expect(window.label, '3 to 7 Sep');
 
     // Unlike a preset, these are days the user named: they don't move when the
     // store's offset does.
@@ -86,7 +87,7 @@ void main() {
       DateTime(year, 9, 3),
     );
 
-    expect(window.label, '28 Aug – 3 Sep');
+    expect(window.label, '28 Aug to 3 Sep');
   });
 
   test('a range spanning years keeps the years', () {
@@ -97,7 +98,7 @@ void main() {
       DateTime(year, 1, 3),
     );
 
-    expect(window.label, '28 Dec ${year - 1} – 3 Jan $year');
+    expect(window.label, '28 Dec ${year - 1} to 3 Jan $year');
   });
 
   test('trailing presets run from midnight up to now', () {
@@ -107,14 +108,20 @@ void main() {
 
     // These carry the Top Products / orders-card vocabulary into the shared
     // set. They end at "now", so the upper bound stays open.
-    expect(const DateWindow.of(DatePreset.lastWeek).after,
-        midnight.subtract(const Duration(days: 7)));
+    expect(
+      const DateWindow.of(DatePreset.lastWeek).after,
+      midnight.subtract(const Duration(days: 7)),
+    );
     expect(const DateWindow.of(DatePreset.lastWeek).before, isNull);
 
-    expect(const DateWindow.of(DatePreset.lastMonth).after,
-        DateTime(now.year, now.month - 1, now.day));
-    expect(const DateWindow.of(DatePreset.lastYear).after,
-        DateTime(now.year - 1, now.month, now.day));
+    expect(
+      const DateWindow.of(DatePreset.lastMonth).after,
+      DateTime(now.year, now.month - 1, now.day),
+    );
+    expect(
+      const DateWindow.of(DatePreset.lastYear).after,
+      DateTime(now.year - 1, now.month, now.day),
+    );
   });
 
   test('this-week and last-week are different windows', () {
@@ -124,9 +131,10 @@ void main() {
     expect(
       const DateWindow.of(DatePreset.thisWeek).after,
       isNot(const DateWindow.of(DatePreset.lastWeek).after),
-      skip: StoreTime.now().weekday == DateTime.monday
-          ? 'on a Monday the two windows legitimately coincide'
-          : null,
+      skip:
+          StoreTime.now().weekday == DateTime.monday
+              ? 'on a Monday the two windows legitimately coincide'
+              : null,
     );
   });
 

@@ -28,11 +28,12 @@ class ReplyAsSheet extends StatelessWidget {
     return SupportSheet.showTall<Agent>(
       context,
       initialSize: 0.6,
-      builder: (_, controller) => ReplyAsSheet(
-        agents: agents,
-        currentId: currentId,
-        scrollController: controller,
-      ),
+      builder:
+          (_, controller) => ReplyAsSheet(
+            agents: agents,
+            currentId: currentId,
+            scrollController: controller,
+          ),
     );
   }
 
@@ -54,10 +55,17 @@ class ReplyAsSheet extends StatelessWidget {
                 Navigator.of(context).pop(a);
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
-                    InitialsAvatar(initials: a.initials, seed: a.name, size: 36),
+                    InitialsAvatar(
+                      initials: a.initials,
+                      seed: a.name,
+                      size: 36,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -67,9 +75,10 @@ class ReplyAsSheet extends StatelessWidget {
                             a.name,
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: a.id == currentId
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+                              fontWeight:
+                                  a.id == currentId
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
                               color:
                                   a.id == currentId ? t.primary : t.textPrimary,
                             ),

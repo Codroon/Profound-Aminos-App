@@ -199,7 +199,7 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
                         ..showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Couldn\'t refresh — ${state.failure?.message ?? 'try again'}',
+                              'Couldn\'t refresh. ${state.failure?.message ?? 'Try again.'}',
                             ),
                             behavior: SnackBarBehavior.floating,
                           ),

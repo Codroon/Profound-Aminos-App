@@ -31,12 +31,14 @@ class InitialsAvatar extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hue = (seed.hashCode % 360).toDouble();
     // Muted in dark mode, pastel in light: the tint should identify, not shout.
-    final bg = dark
-        ? HSLColor.fromAHSL(1, hue, 0.38, 0.30).toColor()
-        : HSLColor.fromAHSL(1, hue, 0.55, 0.88).toColor();
-    final fg = dark
-        ? HSLColor.fromAHSL(1, hue, 0.60, 0.84).toColor()
-        : HSLColor.fromAHSL(1, hue, 0.50, 0.30).toColor();
+    final bg =
+        dark
+            ? HSLColor.fromAHSL(1, hue, 0.38, 0.30).toColor()
+            : HSLColor.fromAHSL(1, hue, 0.55, 0.88).toColor();
+    final fg =
+        dark
+            ? HSLColor.fromAHSL(1, hue, 0.60, 0.84).toColor()
+            : HSLColor.fromAHSL(1, hue, 0.50, 0.30).toColor();
 
     final circle = Container(
       width: size,

@@ -14,10 +14,11 @@ DateTime? _date(dynamic v) => readDate(v);
 /// has no surname — the live directory contains entries like "Michael undefined".
 String _cleanName(String? raw, String fallback) {
   if (raw == null) return fallback;
-  final cleaned = raw
-      .replaceAll(RegExp(r'\bundefined\b', caseSensitive: false), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final cleaned =
+      raw
+          .replaceAll(RegExp(r'\bundefined\b', caseSensitive: false), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
   return cleaned.isEmpty ? fallback : cleaned;
 }
 
@@ -86,8 +87,10 @@ class Tag extends Equatable {
     // Richpanel fills the blank with the literal "Not Available", which reads
     // as if the tag were somehow unusable. Treat it as no description.
     if (description != null &&
-        RegExp(r'^(not available|n/?a|none)$', caseSensitive: false)
-            .hasMatch(description.trim())) {
+        RegExp(
+          r'^(not available|n/?a|none)$',
+          caseSensitive: false,
+        ).hasMatch(description.trim())) {
       description = null;
     }
     return Tag(id: id, name: name, description: description);
