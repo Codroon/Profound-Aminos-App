@@ -7,6 +7,7 @@ import 'package:woo_management_app/features/products/bloc/product_bloc.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import '../features/home/presentation/pages/bottom_nav_page.dart';
 import '../features/auth/presentation/pages/admin_login_screen.dart';
+import '../features/profile/presentation/widgets/brand_header.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
 import 'di/injection_container.dart' as di;
@@ -112,7 +113,7 @@ class _AppState extends State<App> {
             // the AppColors screens and can go once they have migrated.
             navigatorKey: AppRouter.navigatorKey,
             key: ValueKey(themeMode),
-            title: 'Profound Aminon',
+            title: 'Profound Aminos',
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeMode,
@@ -133,11 +134,9 @@ class _SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Center(
-        child: CircularProgressIndicator(
-          color: AppColors.primary,
-        ),
-      ),
+      // Matches the native launch screen, so the hand-off from the OS splash
+      // to Flutter's first frame is invisible.
+      body: const Center(child: BrandMark(size: 96)),
     );
   }
 }

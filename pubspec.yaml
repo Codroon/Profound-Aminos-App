@@ -26,6 +26,8 @@ dependencies:
   bloc: ^9.0.0
   # Persistent storage for simple data
   shared_preferences: ^2.5.3
+  # App name and version for the About sheet
+  package_info_plus: ^8.3.0
   get_it:
   # Secure storage for sensitive data
   flutter_secure_storage: ^9.2.4
@@ -61,7 +63,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/images/profound_icon.png"
+  image_path: "assets/branding/icon_square.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/branding/icon_foreground.png"
   min_sdk_android: 21
   # Remove any default configurations
   remove_alpha_ios: true
@@ -79,6 +83,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    - assets/branding/
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
