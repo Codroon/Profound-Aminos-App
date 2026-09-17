@@ -7,6 +7,7 @@ import '../../../../../core/theme/app_tokens.dart';
 import '../../../../../core/utils/app_format.dart';
 import '../../../../../core/utils/store_time.dart';
 import '../../../../../widgets/status_pill.dart';
+import '../../../../support/domain/support_overview.dart';
 import 'animated_count.dart';
 import 'dashboard_tile.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -355,6 +356,240 @@ class ShippingTodayTile extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Support as one tile: what is waiting right now, and today's flow through
+/// the inbox. Replaces two "open / closed" bars whose total was the whole
+/// history of the helpdesk, so both hovered near 0% and 100% forever.
+///
+/// Open is the figure: it's the count of customers waiting on the team. The
+/// legend carries the rest in the same colours the status pills use.
+class SupportTile extends StatelessWidget {
+  const SupportTile({
+    super.key,
+    required this.overview,
+    required this.isLoading,
+    required this.hasFailed,
+    required this.retryExhausted,
+    this.countFrom,
+    this.onTap,
+    this.onRetry,
+  });
+
+  /// Null until the first fetch lands (or was seeded from cache).
+  final SupportOverview? overview;
+  final bool isLoading;
+  final bool hasFailed;
+
+  /// Automatic retries have stopped; the tile offers a manual one.
+  final bool retryExhausted;
+  final num? countFrom;
+  final VoidCallback? onTap;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final brightness = Theme.of(context).brightness;
+    final waiting = StatusPill.colorsFor(StatusTone.waiting, brightness);
+    final done = StatusPill.colorsFor(StatusTone.positive, brightness);
+    final o = overview;
+
+    final meta = TextStyle(
+      fontSize: _metaSize,
+      fontWeight: FontWeight.w500,
+      color: t.textSecondary,
+    );
+
+    return DashboardTile(
+      onTap: onTap,
+      semanticLabel: o == null
+          ? 'Support, loading'
+          : 'Support: ${o.open} open, ${o.snoozed} snoozed, ${o.newToday} new '
+              'and ${o.closedToday} closed today. Open the inbox.',
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _TileLabel(
+            icon: Icons.support_agent_outlined,
+            label: 'Support',
+            iconColor: t.textSecondary,
+            showChevron: onTap != null,
+          ),
+          const SizedBox(height: 12),
+          if (o == null && hasFailed)
+            _QuietStatus(
+              text: retryExhausted ? 'Unavailable right now' : 'Reconnecting…',
+              busy: !retryExhausted,
+              actionLabel: retryExhausted ? 'Retry' : null,
+              onAction: retryExhausted ? onRetry : null,
+            )
+          else if (o == null)
+            _FigureSkeleton(color: t.textSecondary)
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  AnimatedCount(
+                    value: o.open,
+                    from: countFrom,
+                    format: (v) => AppFormat.count(v.round()),
+                    style: TextStyle(
+                      fontSize: _metricSize,
+                      fontWeight: FontWeight.w800,
+                      color: t.textPrimary,
+                      letterSpacing: -0.5,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      o.open == 1 ? 'open conversation' : 'open conversations',
+                      style: meta,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (o.awaitingReply > 0)
+                    Text(
+                      '${AppFormat.count(o.awaitingReply)} awaiting reply',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: waiting.fg,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                _Legend(
+                  color: waiting.fg,
+                  text: '${AppFormat.count(o.snoozed)} snoozed',
+                ),
+                _Legend(
+                  color: t.primary,
+                  text: '${AppFormat.count(o.newToday)} new today',
+                ),
+                _Legend(
+                  color: done.fg,
+                  text: '${AppFormat.count(o.closedToday)} closed today',
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One quiet line for a tile's non-data states, with an optional action.
+///
+/// Small and grey on purpose: nobody can act on "reconnecting", so it
+/// shouldn't shout, and a red spinner next to real figures reads as a fault
+/// in the figures.
+class _QuietStatus extends StatelessWidget {
+  const _QuietStatus({
+    required this.text,
+    this.busy = false,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String text;
+  final bool busy;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Row(
+      children: [
+        if (busy) ...[
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(t.textSecondary),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: _metaSize, color: t.textSecondary),
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          GestureDetector(
+            onTap: onAction,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.refresh_rounded, size: 14, color: t.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    actionLabel!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: t.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Placeholder shaped like a figure and its legend line.
+class _FigureSkeleton extends StatelessWidget {
+  const _FigureSkeleton({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget block(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(h / 2),
+          ),
+        );
+    return Shimmer.fromColors(
+      baseColor: color.withValues(alpha: 0.18),
+      highlightColor: color.withValues(alpha: 0.06),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          block(190, 24),
+          const SizedBox(height: 14),
+          block(230, 10),
         ],
       ),
     );

@@ -10,17 +10,16 @@ import 'package:woo_management_app/features/shipping/data/services/woocommerce_s
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
 import '../widgets/dashboard_shimmer.dart';
-import '../widgets/gorgias_card.dart';
 import '../widgets/dashboard/dashboard_bento.dart';
 import '../widgets/dashboard/staggered_entrance.dart';
 import '../widgets/current_orders_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:woo_management_app/core/di/injection_container.dart';
 import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_event.dart';
 import '../../../analytics/bloc/analytics_state.dart';
-import '../../../gorgias/bloc/gorgias_bloc.dart';
-import '../../../gorgias/bloc/gorgias_event.dart';
-import '../../../gorgias/bloc/gorgias_state.dart';
+import '../../../support/bloc/support_overview_cubit.dart';
+import '../../../support/domain/support_overview.dart';
 import '../../../shipping/bloc/shipping_bloc.dart';
 import '../../../shipping/bloc/shipping_event.dart';
 import '../../../shipping/bloc/shipping_state.dart';
@@ -53,6 +52,9 @@ class _HomePageState extends State<HomePage>
   DashboardCacheData? _cachedData;
   bool _hasCache = false;
   bool _isFirstLoad = true;
+
+  /// App-wide singleton; never closed here.
+  final SupportOverviewCubit _supportCubit = sl<SupportOverviewCubit>();
 
   AnalyticsLoaded? _analyticsData;
   bool _analyticsLoaded = false;
@@ -101,7 +103,11 @@ class _HomePageState extends State<HomePage>
 
       if (!mounted) return;
       context.read<AnalyticsBloc>().add(const FetchAnalytics(0));
-      context.read<GorgiasBloc>().add(const FetchTicketStats());
+      // Support paints from the cache at once and refreshes behind it; the
+      // cubit is shared with the Support tab, so both show the same numbers.
+      final cachedSupport = cache?.supportOverview;
+      if (cachedSupport != null) _supportCubit.seed(cachedSupport);
+      _supportCubit.load();
 
       // Shipping is the only one of the three that filters by a date window —
       // see _fetchTodayShippingStats for why that needs care.
@@ -185,7 +191,7 @@ class _HomePageState extends State<HomePage>
     if (!mounted) return;
     final analyticsBloc = context.read<AnalyticsBloc>();
     analyticsBloc.add(const FetchAnalytics(0));
-    context.read<GorgiasBloc>().add(const FetchTicketStats());
+    _supportCubit.load(force: true);
     // Not awaited: the refresh spinner tracks analytics, as before.
     _fetchTodayShippingStats();
     await analyticsBloc.stream
@@ -200,7 +206,7 @@ class _HomePageState extends State<HomePage>
     return '${age.inDays}d';
   }
 
-  /// Show content as soon as analytics loads — gorgias/shipping render inline
+  /// Show content as soon as analytics loads — support/shipping render inline
   bool get _isAllDataReady {
     if (_isFirstLoad && !_hasCache) return _analyticsLoaded;
     return true;
@@ -220,12 +226,13 @@ class _HomePageState extends State<HomePage>
                 if (state is AnalyticsLoaded) _handleAnalyticsUpdate(state);
               },
             ),
-            BlocListener<GorgiasBloc, GorgiasState>(
+            BlocListener<SupportOverviewCubit, SupportOverviewState>(
+              bloc: _supportCubit,
               listenWhen: (previous, current) =>
-                  current is TicketStatsLoaded || current is TicketStatsError,
-              listener: (context, state) {
-                if (state is TicketStatsLoaded) _handleGorgiasUpdate(state);
-              },
+                  current.overview != null &&
+                  current.overview != previous.overview,
+              listener: (context, state) =>
+                  _handleSupportUpdate(state.overview!),
             ),
             BlocListener<ShippingBloc, ShippingState>(
               listenWhen: (previous, current) =>
@@ -383,10 +390,20 @@ class _HomePageState extends State<HomePage>
                       const Gap(12),
                       enter(
                         5,
-                        GorgiasCard(
-                          cachedOpenTickets: _cachedData?.gorgiasOpenTickets,
-                          cachedClosedTickets: _cachedData?.gorgiasClosedTickets,
-                          cachedTotalTickets: _cachedData?.gorgiasTotalTickets,
+                        BlocBuilder<SupportOverviewCubit, SupportOverviewState>(
+                          bloc: _supportCubit,
+                          builder: (context, support) => SupportTile(
+                            overview: support.overview,
+                            isLoading: support.isLoading,
+                            hasFailed: support.failure != null,
+                            retryExhausted: support.retryExhausted,
+                            countFrom: countFrom,
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              RouteNames.supportInbox,
+                            ),
+                            onRetry: _supportCubit.retryNow,
+                          ),
                         ),
                       ),
                       const Gap(12),
@@ -416,28 +433,15 @@ class _HomePageState extends State<HomePage>
     if (_isFirstLoad && mounted) setState(() => _isFirstLoad = false);
   }
 
-  void _handleGorgiasUpdate(TicketStatsLoaded state) {
+  void _handleSupportUpdate(SupportOverview overview) {
     final currentCache = _cachedData;
     if (currentCache == null) return;
-    final updatedCache = DashboardCacheData(
-      itemsSoldToday: currentCache.itemsSoldToday,
-      revenue: currentCache.revenue,
-      todayRevenue: currentCache.todayRevenue,
-      thisMonthOrderCount: currentCache.thisMonthOrderCount,
-      totalOrderCount: currentCache.totalOrderCount,
-      currentMonthLabel: currentCache.currentMonthLabel,
-      recentOrders: currentCache.recentOrders,
+    final updatedCache = currentCache.copyWith(
       cachedAt: DateTime.now(),
-      gorgiasOpenTickets: state.stats.openTickets,
-      gorgiasClosedTickets: state.stats.closedTickets,
-      gorgiasTotalTickets: state.stats.totalTickets,
-      shippingPending: currentCache.shippingPending,
-      shippingInTransit: currentCache.shippingInTransit,
-      shippingDelivered: currentCache.shippingDelivered,
-      shippingTotal: currentCache.shippingTotal,
+      support: overview,
     );
     DashboardCacheService.saveCache(updatedCache);
-    setState(() => _cachedData = updatedCache);
+    if (mounted) setState(() => _cachedData = updatedCache);
   }
 
   void _handleShippingUpdate(dynamic stats) {
@@ -452,18 +456,8 @@ class _HomePageState extends State<HomePage>
     // Also persist to disk cache if analytics cache exists
     final currentCache = _cachedData;
     if (currentCache == null) return;
-    final updatedCache = DashboardCacheData(
-      itemsSoldToday: currentCache.itemsSoldToday,
-      revenue: currentCache.revenue,
-      todayRevenue: currentCache.todayRevenue,
-      thisMonthOrderCount: currentCache.thisMonthOrderCount,
-      totalOrderCount: currentCache.totalOrderCount,
-      currentMonthLabel: currentCache.currentMonthLabel,
-      recentOrders: currentCache.recentOrders,
+    final updatedCache = currentCache.copyWith(
       cachedAt: DateTime.now(),
-      gorgiasOpenTickets: currentCache.gorgiasOpenTickets,
-      gorgiasClosedTickets: currentCache.gorgiasClosedTickets,
-      gorgiasTotalTickets: currentCache.gorgiasTotalTickets,
       shippingPending: stats.pending,
       shippingInTransit: stats.inTransit,
       shippingDelivered: stats.delivered,
@@ -475,6 +469,10 @@ class _HomePageState extends State<HomePage>
 
   void _updateCache() {
     if (_analyticsData == null) return;
+    // The overview usually lands before analytics on a cold start, when there
+    // is no cache yet to write it into — take it from the cubit now rather
+    // than losing it until the next refresh.
+    final support = _supportCubit.state.overview;
     final cacheData = DashboardCacheData(
       itemsSoldToday: _analyticsData!.itemsSoldToday,
       revenue: _analyticsData!.revenue,
@@ -484,9 +482,14 @@ class _HomePageState extends State<HomePage>
       currentMonthLabel: 'Today',
       recentOrders: _analyticsData!.orders.take(5).toList(),
       cachedAt: DateTime.now(),
-      gorgiasOpenTickets: _cachedData?.gorgiasOpenTickets,
-      gorgiasClosedTickets: _cachedData?.gorgiasClosedTickets,
-      gorgiasTotalTickets: _cachedData?.gorgiasTotalTickets,
+      supportOpen: support?.open ?? _cachedData?.supportOpen,
+      supportSnoozed: support?.snoozed ?? _cachedData?.supportSnoozed,
+      supportNewToday: support?.newToday ?? _cachedData?.supportNewToday,
+      supportClosedToday:
+          support?.closedToday ?? _cachedData?.supportClosedToday,
+      supportAwaitingReply:
+          support?.awaitingReply ?? _cachedData?.supportAwaitingReply,
+      supportFetchedAt: support?.fetchedAt ?? _cachedData?.supportFetchedAt,
       shippingPending: _shippingPending,
       shippingInTransit: _shippingInTransit,
       shippingDelivered: _shippingDelivered,
@@ -535,7 +538,7 @@ class _HomePageState extends State<HomePage>
                         context
                             .read<AnalyticsBloc>()
                             .add(const FetchAnalytics(0));
-                        context.read<GorgiasBloc>().add(const FetchTicketStats());
+                        _supportCubit.retryNow();
                         _fetchTodayShippingStats();
                       },
                       style: ElevatedButton.styleFrom(

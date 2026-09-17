@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/domain/support_overview.dart';
+
 class DashboardCacheService {
   // v2: earlier builds could cache lifetime shipping totals under the
   // dashboard's "today" overview (pull-to-refresh fetched them with no date
@@ -13,10 +15,10 @@ class DashboardCacheService {
     'dashboard_cache',
     'dashboard_cache_timestamp',
   ];
-  
+
   // Cache duration - 7 days
   static const Duration _cacheValidity = Duration(days: 7);
-  
+
   /// Save dashboard data to local storage
   static Future<void> saveCache(DashboardCacheData data) async {
     try {
@@ -29,7 +31,7 @@ class DashboardCacheService {
       developer.log('Failed to cache dashboard data: $e', name: 'DashboardCache');
     }
   }
-  
+
   /// Load cached dashboard data if available and valid
   static Future<DashboardCacheData?> loadCache() async {
     try {
@@ -39,22 +41,22 @@ class DashboardCacheService {
       }
       final jsonString = prefs.getString(_cacheKey);
       final timestamp = prefs.getInt(_timestampKey);
-      
+
       if (jsonString == null || timestamp == null) {
         developer.log('No cached dashboard data found', name: 'DashboardCache');
         return null;
       }
-      
+
       // Check if cache is still valid
       final cacheTime = DateTime.fromMillisecondsSinceEpoch(timestamp);
       final age = DateTime.now().difference(cacheTime);
-      
+
       if (age > _cacheValidity) {
         developer.log('Dashboard cache expired (age: $age)', name: 'DashboardCache');
         await clearCache();
         return null;
       }
-      
+
       final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
       developer.log('Dashboard cache loaded (age: $age)', name: 'DashboardCache');
       return DashboardCacheData.fromJson(jsonData);
@@ -63,7 +65,7 @@ class DashboardCacheService {
       return null;
     }
   }
-  
+
   /// Clear the cache
   static Future<void> clearCache() async {
     try {
@@ -75,7 +77,7 @@ class DashboardCacheService {
       developer.log('Failed to clear dashboard cache: $e', name: 'DashboardCache');
     }
   }
-  
+
   /// Check if cache exists and is valid
   static Future<bool> hasValidCache() async {
     final cache = await loadCache();
@@ -96,10 +98,14 @@ class DashboardCacheData {
   final String currentMonthLabel;
   final List<dynamic> recentOrders;
   final DateTime cachedAt;
-  // Gorgias ticket stats
-  final int? gorgiasOpenTickets;
-  final int? gorgiasClosedTickets;
-  final int? gorgiasTotalTickets;
+  // Support overview. Nullable: caches written before Richpanel carried the
+  // old open/closed pair under other names, which are simply ignored.
+  final int? supportOpen;
+  final int? supportSnoozed;
+  final int? supportNewToday;
+  final int? supportClosedToday;
+  final int? supportAwaitingReply;
+  final DateTime? supportFetchedAt;
   // Shipping stats
   final int? shippingPending;
   final int? shippingInTransit;
@@ -115,14 +121,64 @@ class DashboardCacheData {
     required this.currentMonthLabel,
     required this.recentOrders,
     required this.cachedAt,
-    this.gorgiasOpenTickets,
-    this.gorgiasClosedTickets,
-    this.gorgiasTotalTickets,
+    this.supportOpen,
+    this.supportSnoozed,
+    this.supportNewToday,
+    this.supportClosedToday,
+    this.supportAwaitingReply,
+    this.supportFetchedAt,
     this.shippingPending,
     this.shippingInTransit,
     this.shippingDelivered,
     this.shippingTotal,
   });
+
+  /// The cached support figures as the overview the tile draws, or null when
+  /// this cache predates them.
+  SupportOverview? get supportOverview {
+    final open = supportOpen;
+    final snoozed = supportSnoozed;
+    final at = supportFetchedAt;
+    if (open == null || snoozed == null || at == null) return null;
+    return SupportOverview(
+      open: open,
+      snoozed: snoozed,
+      newToday: supportNewToday ?? 0,
+      closedToday: supportClosedToday ?? 0,
+      awaitingReply: supportAwaitingReply ?? 0,
+      fetchedAt: at,
+    );
+  }
+
+  DashboardCacheData copyWith({
+    DateTime? cachedAt,
+    SupportOverview? support,
+    int? shippingPending,
+    int? shippingInTransit,
+    int? shippingDelivered,
+    int? shippingTotal,
+  }) {
+    return DashboardCacheData(
+      itemsSoldToday: itemsSoldToday,
+      revenue: revenue,
+      todayRevenue: todayRevenue,
+      thisMonthOrderCount: thisMonthOrderCount,
+      totalOrderCount: totalOrderCount,
+      currentMonthLabel: currentMonthLabel,
+      recentOrders: recentOrders,
+      cachedAt: cachedAt ?? this.cachedAt,
+      supportOpen: support?.open ?? supportOpen,
+      supportSnoozed: support?.snoozed ?? supportSnoozed,
+      supportNewToday: support?.newToday ?? supportNewToday,
+      supportClosedToday: support?.closedToday ?? supportClosedToday,
+      supportAwaitingReply: support?.awaitingReply ?? supportAwaitingReply,
+      supportFetchedAt: support?.fetchedAt ?? supportFetchedAt,
+      shippingPending: shippingPending ?? this.shippingPending,
+      shippingInTransit: shippingInTransit ?? this.shippingInTransit,
+      shippingDelivered: shippingDelivered ?? this.shippingDelivered,
+      shippingTotal: shippingTotal ?? this.shippingTotal,
+    );
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -134,9 +190,12 @@ class DashboardCacheData {
       'currentMonthLabel': currentMonthLabel,
       'recentOrders': recentOrders,
       'cachedAt': cachedAt.toIso8601String(),
-      'gorgiasOpenTickets': gorgiasOpenTickets,
-      'gorgiasClosedTickets': gorgiasClosedTickets,
-      'gorgiasTotalTickets': gorgiasTotalTickets,
+      'supportOpen': supportOpen,
+      'supportSnoozed': supportSnoozed,
+      'supportNewToday': supportNewToday,
+      'supportClosedToday': supportClosedToday,
+      'supportAwaitingReply': supportAwaitingReply,
+      'supportFetchedAt': supportFetchedAt?.toIso8601String(),
       'shippingPending': shippingPending,
       'shippingInTransit': shippingInTransit,
       'shippingDelivered': shippingDelivered,
@@ -156,9 +215,14 @@ class DashboardCacheData {
       currentMonthLabel: json['currentMonthLabel'] as String,
       recentOrders: json['recentOrders'] as List<dynamic>,
       cachedAt: DateTime.parse(json['cachedAt'] as String),
-      gorgiasOpenTickets: json['gorgiasOpenTickets'] as int?,
-      gorgiasClosedTickets: json['gorgiasClosedTickets'] as int?,
-      gorgiasTotalTickets: json['gorgiasTotalTickets'] as int?,
+      supportOpen: (json['supportOpen'] as num?)?.toInt(),
+      supportSnoozed: (json['supportSnoozed'] as num?)?.toInt(),
+      supportNewToday: (json['supportNewToday'] as num?)?.toInt(),
+      supportClosedToday: (json['supportClosedToday'] as num?)?.toInt(),
+      supportAwaitingReply: (json['supportAwaitingReply'] as num?)?.toInt(),
+      supportFetchedAt: json['supportFetchedAt'] is String
+          ? DateTime.tryParse(json['supportFetchedAt'] as String)
+          : null,
       shippingPending: json['shippingPending'] as int?,
       shippingInTransit: json['shippingInTransit'] as int?,
       shippingDelivered: json['shippingDelivered'] as int?,
