@@ -25,4 +25,4 @@ class TestCredentials extends AuthEvent {
 
 class LoadCredentials extends AuthEvent {}
 
-class ClearCredentials extends AuthEvent {} 
+class ClearCredentials extends AuthEvent {}

@@ -102,7 +102,9 @@ class _SetupScreenState extends State<SetupScreen> {
               context.read<AuthBloc>().add(SubmitCredentials(Map.from(creds)));
             } else {
               // Sync push notification token and preferences
-              PushNotificationService.instance.syncPreferences().catchError((e) {
+              PushNotificationService.instance.syncPreferences().catchError((
+                e,
+              ) {
                 debugPrint('[SetupScreen] Failed to sync push preferences: $e');
               });
               // After save, show snackbar and navigate
@@ -191,7 +193,10 @@ class _SetupScreenState extends State<SetupScreen> {
                                     isLoading
                                         ? null
                                         : () => _uploadToFirestore(context),
-                                icon: Icon(Icons.cloud_upload_outlined, size: 18),
+                                icon: Icon(
+                                  Icons.cloud_upload_outlined,
+                                  size: 18,
+                                ),
                                 label: Text('Save to Cloud'),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.primary,

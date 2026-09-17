@@ -6,8 +6,11 @@ import 'package:woo_management_app/features/shipping/bloc/shipping_bloc.dart';
 import 'package:woo_management_app/features/shipping/presentation/pages/shipping_dashboard_page.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/widgets/auto_refresh.dart';
+import 'package:woo_management_app/core/di/injection_container.dart';
+import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
+import 'package:woo_management_app/features/onboarding/presentation/pages/intro_tour_page.dart';
 
-import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/settings_page.dart';
 import 'package:woo_management_app/features/notifications/presentation/pages/notifications_screen.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'home_page.dart';
@@ -47,12 +50,25 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
       ),
       const SupportInboxPage(),
       const NotificationsScreen(),
-      const ProfilePage(),
+      const SettingsPage(),
     ];
     _screens = [
       for (var i = 0; i < tabs.length; i++)
         TabSlot(index: i, current: _visibleTab, child: tabs[i]),
     ];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showTourOnce());
+  }
+
+  /// The intro tour, the first time this phone reaches the shell. Pushed on
+  /// top rather than shown instead, so the dashboard is already loading
+  /// underneath and is there the moment the tour is dismissed.
+  void _showTourOnce() {
+    if (!mounted) return;
+    final tour = sl<TourStore>();
+    debugPrint('[Tour] seen=${tour.seen}');
+    if (tour.seen) return;
+    Navigator.of(context).push(IntroTourPage.route(onDone: tour.markSeen));
+    debugPrint('[Tour] pushed');
   }
 
   @override

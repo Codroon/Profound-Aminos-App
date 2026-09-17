@@ -3,18 +3,19 @@ import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:woo_management_app/core/services/crediential_storage_service.dart';
-import 'package:woo_management_app/core/theme/app_colors.dart';
-import 'package:woo_management_app/core/theme/app_text_style.dart';
-import 'package:woo_management_app/core/utils/motion_toast.dart';
-import 'package:woo_management_app/features/home/presentation/pages/bottom_nav_page.dart';
-import 'package:woo_management_app/widgets/custom_button.dart';
-import 'package:woo_management_app/widgets/custom_loading_widget.dart';
-import 'package:woo_management_app/widgets/custom_text_field.dart';
 import 'package:woo_management_app/core/services/push_notification_service.dart';
+import 'package:woo_management_app/core/theme/app_tokens.dart';
+import 'package:woo_management_app/features/home/presentation/pages/bottom_nav_page.dart';
+import 'package:woo_management_app/features/profile/presentation/widgets/brand_header.dart';
+import 'package:woo_management_app/widgets/app_toast.dart';
 
-
+/// Sign in with the store's admin account.
+///
+/// Signing in does two things: authenticates with Firebase, then pulls the
+/// store's API credentials from Firestore into secure storage so every
+/// service can read them on demand. The phone stays signed in until the
+/// person logs out from Settings.
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
 
@@ -24,35 +25,39 @@ class AdminLoginPage extends StatefulWidget {
 
 class _AdminLoginPageState extends State<AdminLoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
-  bool _obscurePassword = true;
-  bool _rememberMe = false;
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
   final _storage = CredentialStorageService();
-  final _secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      resetOnError: true,
-    ),
-  );
+  bool _busy = false;
+  bool _obscure = true;
 
-  Future<void> _login() async {
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
-    log('[AdminLogin] Login process started', name: 'AdminLogin');
+    setState(() => _busy = true);
+    log('[AdminLogin] Sign-in started', name: 'AdminLogin');
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+        email: _email.text.trim(),
+        password: _password.text,
       );
-      log('[AdminLogin] Firebase login successful', name: 'AdminLogin');
-      // Fetch credentials from Firestore
+      log('[AdminLogin] Firebase sign-in succeeded', name: 'AdminLogin');
+
       final doc =
           await FirebaseFirestore.instance
               .collection('credentials')
               .doc('c4GnCMfHHkJioZ7fcLBQ')
               .get();
-      if (!doc.exists) throw Exception('Credentials not found!');
+      if (!doc.exists) throw const _NoCredentials();
       final data = doc.data()!;
       // Field names only. This used to log the entire document — every store
       // credential in plain text, on every sign-in.
@@ -60,7 +65,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         '[AdminLogin] Credentials doc fields: ${data.keys.join(', ')}',
         name: 'AdminLogin',
       );
-      // Map Firestore fields to the keys the app stores.
       final creds = {
         'wooKey': (data['wooKey'] ?? '').toString(),
         'wooSecret': (data['wooSecret'] ?? '').toString(),
@@ -72,162 +76,188 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         // username, so the base URLs live in code as constants.
         'richpanelKey': (data['richpanelKey'] ?? '').toString(),
       };
-
-      // Which credentials are present, never their values — enough to diagnose
-      // a half-configured account without writing secrets to the device log.
+      // Which credentials are present, never their values.
       log(
         '[AdminLogin] Credentials to store: ${creds.entries.map((e) => '${e.key}=${e.value.isEmpty ? 'empty' : 'set'}').join(', ')}',
         name: 'AdminLogin',
       );
-      // Store in secure storage
       await _storage.saveCredentials(creds);
-      log(
-        '[AdminLogin] Credentials saved to secure storage',
-        name: 'AdminLogin',
-      );
 
-      // Sync push notification token and preferences with the new credentials
       PushNotificationService.instance.syncPreferences().catchError((e) {
-        log('[AdminLogin] Failed to sync push preferences: $e', name: 'AdminLogin');
+        log('[AdminLogin] Push preference sync failed: $e', name: 'AdminLogin');
       });
-      // Store remember me flag
-      if (_rememberMe) {
-        await _secureStorage.write(key: 'remember_me', value: 'true');
-      } else {
-        await _secureStorage.delete(key: 'remember_me');
-      }
-      ToastUtils.showSuccessToast(
-        context,
-        title: 'Login Successful',
-        description: 'Welcome, Admin!',
-      );
+
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const BottomNavScreen()),
+        MaterialPageRoute<void>(builder: (_) => const BottomNavScreen()),
       );
     } on FirebaseAuthException catch (e) {
-      log(
-        '[AdminLogin] FirebaseAuthException: ${e.message ?? e.toString()}',
-        name: 'AdminLogin',
-        error: e,
-      );
-      ToastUtils.showErrorToast(
-        context,
-        title: 'Login Failed',
-        description: e.message ?? 'Invalid credentials',
-      );
+      log('[AdminLogin] FirebaseAuthException: ${e.code}', name: 'AdminLogin');
+      if (mounted) AppToast.error(context, _describe(e));
+    } on _NoCredentials {
+      if (mounted) {
+        AppToast.error(
+          context,
+          'Signed in, but the store credentials aren\'t set up in Firebase yet.',
+        );
+      }
     } catch (e) {
       log('[AdminLogin] Error: $e', name: 'AdminLogin', error: e);
-      ToastUtils.showErrorToast(
-        context,
-        title: 'Credential Error',
-        description: e.toString(),
-      );
+      if (mounted) {
+        AppToast.error(context, 'Couldn\'t sign in. Check the connection.');
+      }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Firebase's messages are written for developers ("The supplied auth
+  /// credential is malformed or has expired"); these are for the person
+  /// holding the phone.
+  static String _describe(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-credential':
+      case 'wrong-password':
+      case 'user-not-found':
+      case 'INVALID_LOGIN_CREDENTIALS':
+        return 'Email or password is incorrect.';
+      case 'invalid-email':
+        return 'That email address doesn\'t look right.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many attempts. Wait a few minutes and try again.';
+      case 'network-request-failed':
+        return 'No connection. Check the network and try again.';
+      default:
+        return e.message ?? 'Couldn\'t sign in.';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Scaffold(
-      body: Stack(
-        children: [
-          Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      backgroundColor: t.background,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
                 key: _formKey,
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardDark,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.08),
-                        blurRadius: 16,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
-                  ),
+                child: AutofillGroup(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // App Logo
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: Center(
-                          child: Image.asset(
-                            'assets/images/profound_icon.png',
-                            height: 72,
-                          ),
-                        ),
-                      ),
+                      const Center(child: BrandLockup(width: 210)),
+                      const SizedBox(height: 40),
                       Text(
-                        'Admin Login',
-                        style: AppTextStyles.h2.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
+                        'Welcome back',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: t.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 24),
-                      CustomTextField(
-                        controller: _emailController,
-                        // label: 'Email',
-                        hintText: 'admin@email.com',
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sign in to manage the store.',
+                        style: TextStyle(fontSize: 15, color: t.textSecondary),
+                      ),
+                      const SizedBox(height: 28),
+                      _Field(
+                        label: 'Email',
+                        controller: _email,
+                        enabled: !_busy,
                         keyboardType: TextInputType.emailAddress,
-                        validator:
-                            (val) =>
-                                val == null || val.isEmpty
-                                    ? 'Email required'
-                                    : null,
+                        autofillHints: const [AutofillHints.username],
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => _passwordFocus.requestFocus(),
+                        validator: (v) {
+                          final s = (v ?? '').trim();
+                          if (s.isEmpty) return 'Enter your email';
+                          if (!s.contains('@')) return 'Enter a valid email';
+                          return null;
+                        },
                       ),
-                      SizedBox(height: 16),
-                      CustomTextField(
-                        controller: _passwordController,
-                        // label: 'Password',
-                        hintText: 'Enter password',
-                        obscureText: _obscurePassword,
-                        suffixIcon: IconButton(
+                      const SizedBox(height: 14),
+                      _Field(
+                        label: 'Password',
+                        controller: _password,
+                        focusNode: _passwordFocus,
+                        enabled: !_busy,
+                        obscure: _obscure,
+                        autofillHints: const [AutofillHints.password],
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _signIn(),
+                        validator:
+                            (v) =>
+                                (v ?? '').isEmpty
+                                    ? 'Enter your password'
+                                    : null,
+                        suffix: IconButton(
+                          tooltip: _obscure ? 'Show password' : 'Hide password',
                           icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                            color: AppColors.textSecondary,
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 21,
+                            color: t.textSecondary,
                           ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
+                          onPressed: () => setState(() => _obscure = !_obscure),
                         ),
-                        validator:
-                            (val) =>
-                                val == null || val.isEmpty
-                                    ? 'Password required'
-                                    : null,
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Checkbox(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            value: _rememberMe,
-                            onChanged: (val) {
-                              setState(() {
-                                _rememberMe = val ?? false;
-                              });
-                            },
+                      const SizedBox(height: 26),
+                      FilledButton(
+                        onPressed: _busy ? null : _signIn,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: t.primary,
+                          disabledBackgroundColor: t.primary.withValues(
+                            alpha: 0.7,
                           ),
-                          Text('Remember Me', style: AppTextStyles.bodySmall),
-                        ],
+                          foregroundColor: Colors.white,
+                          disabledForegroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(54),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child:
+                              _busy
+                                  ? const SizedBox(
+                                    key: ValueKey('busy'),
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                  : const Text(
+                                    'Sign in',
+                                    key: ValueKey('label'),
+                                  ),
+                        ),
                       ),
-                      const SizedBox(height: 24),
-                      CustomButton(
-                        text: _isLoading ? 'Logging in...' : 'Login',
-                        onPressed: _isLoading ? null : _login,
+                      const SizedBox(height: 18),
+                      Text(
+                        'Use the store admin account. Ask the owner if you '
+                        'don\'t have one.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: t.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -235,15 +265,98 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               ),
             ),
           ),
-          if (_isLoading)
-            Container(
-              color: Colors.black.withOpacity(0.35),
-              child: const Center(
-                child: CustomLoadingWidget(text: 'Logging in... Please wait'),
-              ),
-            ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _NoCredentials implements Exception {
+  const _NoCredentials();
+}
+
+/// A labelled text field on the app's surface, with the label above rather
+/// than floating inside — the floating label was clipping in the old fields.
+class _Field extends StatelessWidget {
+  const _Field({
+    required this.label,
+    required this.controller,
+    required this.validator,
+    this.focusNode,
+    this.enabled = true,
+    this.obscure = false,
+    this.keyboardType,
+    this.autofillHints,
+    this.textInputAction,
+    this.onSubmitted,
+    this.suffix,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final FormFieldValidator<String> validator;
+  final FocusNode? focusNode;
+  final bool enabled;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final Widget? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: t.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 7),
+        TextFormField(
+          controller: controller,
+          focusNode: focusNode,
+          enabled: enabled,
+          obscureText: obscure,
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
+          textInputAction: textInputAction,
+          onFieldSubmitted: onSubmitted,
+          validator: validator,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          autocorrect: false,
+          enableSuggestions: !obscure,
+          style: TextStyle(fontSize: 15.5, color: t.textPrimary),
+          cursorColor: t.primary,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: t.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 15,
+            ),
+            suffixIcon: suffix,
+            border: border(t.border),
+            enabledBorder: border(t.border),
+            disabledBorder: border(t.border.withValues(alpha: 0.6)),
+            focusedBorder: border(t.primary, 1.6),
+            errorBorder: border(t.error),
+            focusedErrorBorder: border(t.error, 1.6),
+            errorStyle: TextStyle(color: t.error, fontSize: 12),
+          ),
+        ),
+      ],
     );
   }
 }

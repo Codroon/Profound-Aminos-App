@@ -27,4 +27,4 @@ class CredentialsLoaded extends AuthState {
 
   @override
   List<Object?> get props => [credentials];
-} 
+}

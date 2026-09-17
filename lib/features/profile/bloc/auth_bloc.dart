@@ -21,8 +21,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final CredentialStorageService _storageService;
 
   AuthBloc({CredentialStorageService? storageService})
-      : _storageService = storageService ?? CredentialStorageService(),
-        super(AuthInitial()) {
+    : _storageService = storageService ?? CredentialStorageService(),
+      super(AuthInitial()) {
     on<SubmitCredentials>(_onSubmitCredentials);
     on<TestCredentials>(_onTestCredentials);
     on<LoadCredentials>(_onLoadCredentials);
@@ -81,7 +81,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       // and the support API key went to the device log verbatim on every
       // load, where any log-capture tool or crash reporter would collect them.
       final summary = creds.entries
-          .map((e) => '${e.key}=${(e.value?.isEmpty ?? true) ? 'empty' : 'set'}')
+          .map(
+            (e) => '${e.key}=${(e.value?.isEmpty ?? true) ? 'empty' : 'set'}',
+          )
           .join(', ');
       print('[AuthBloc] Credentials loaded: {$summary}');
       emit(CredentialsLoaded(creds));
@@ -106,4 +108,4 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(AuthFailure('Failed to clear credentials.'));
     }
   }
-} 
+}

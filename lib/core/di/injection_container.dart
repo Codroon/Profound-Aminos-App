@@ -20,6 +20,7 @@ import 'package:woo_management_app/features/word_press/bloc/wordpress_bloc.dart'
 import 'package:woo_management_app/features/word_press/repository/word_press_repo.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'package:woo_management_app/features/notifications/repository/notification_repository.dart';
+import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
 
 final sl = GetIt.instance;
 
@@ -40,7 +41,9 @@ Future<void> init() async {
 
   // Services
   sl.registerLazySingleton<WordpressService>(() => WordpressService());
-  sl.registerLazySingleton<NotificationRepository>(() => NotificationRepository());
+  sl.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepository(),
+  );
 
   // Repositories
   sl.registerLazySingleton<AnalyticsRepository>(
@@ -72,6 +75,7 @@ Future<void> init() async {
     () => RichpanelTicketRepository(sl<RichpanelApiClient>()),
   );
   sl.registerLazySingleton<ReplyIdentityStore>(() => ReplyIdentityStore(sl()));
+  sl.registerLazySingleton<TourStore>(() => TourStore(sl()));
   // One overview for the dashboard card and the Support tab's header, so the
   // two never show different numbers and one fetch serves both.
   sl.registerLazySingleton<SupportOverviewCubit>(

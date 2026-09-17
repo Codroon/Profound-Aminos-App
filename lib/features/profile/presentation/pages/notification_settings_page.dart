@@ -231,7 +231,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                       _buildDivider(),
                       _buildSwitchItem(
                         title: 'Ticket Updated',
-                        subtitle: 'Alert when a ticket is closed, assigned or changes status',
+                        subtitle:
+                            'Alert when a ticket is closed, assigned or changes status',
                         value: _gorgiasUpdate,
                         onChanged: (val) {
                           setState(() => _gorgiasUpdate = val);
