@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
@@ -274,73 +275,85 @@ class _OrderRow extends StatelessWidget {
     final name =
         '${billing['first_name'] ?? ''} ${billing['last_name'] ?? ''}'.trim();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: AppReusableText(
-                text: '#$id',
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+    return InkWell(
+      onTap:
+          () => Navigator.pushNamed(
+            context,
+            RouteNames.orderDetail,
+            arguments: order['id'],
+          ),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: AppReusableText(
+                  text: '#$id',
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
               ),
             ),
-          ),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const Gap(12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppReusableText(
+                    text: name.isEmpty ? 'Order #$id' : name,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                    maxLines: 1,
+                  ),
+                  const Gap(3),
+                  AppReusableText(
+                    text: dateLabel,
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 AppReusableText(
-                  text: name.isEmpty ? 'Order #$id' : name,
+                  text: total,
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
-                  maxLines: 1,
                 ),
                 const Gap(3),
-                AppReusableText(
-                  text: dateLabel,
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _statusColor(status).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: AppReusableText(
+                    text: status[0].toUpperCase() + status.substring(1),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: _statusColor(status),
+                  ),
                 ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              AppReusableText(
-                text: total,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-              const Gap(3),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: _statusColor(status).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: AppReusableText(
-                  text: status[0].toUpperCase() + status.substring(1),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: _statusColor(status),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
