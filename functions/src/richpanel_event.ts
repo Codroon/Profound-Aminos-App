@@ -39,21 +39,38 @@ function lastMessage(raw: unknown): string {
     return str(last);
 }
 
+/**
+ * The first non-empty field among several spellings. Richpanel's HTTP Target
+ * body is a template the admin types by hand, so the same value can arrive
+ * under whatever key they chose; the app accepts the likely ones.
+ */
+function pick(body: Record<string, unknown>, keys: string[]): unknown {
+    for (const k of keys) {
+        const v = body[k];
+        if (v !== undefined && v !== null && v !== "") return v;
+    }
+    return undefined;
+}
+
 export function describeRichpanelEvent(
     query: Record<string, unknown>,
     body: Record<string, unknown>,
 ): RichpanelNotification {
     const event = str(query.event || body.event).toLowerCase();
-    const ticketId = str(body.ticket_id || body.conversation_id || body.id);
+    const ticketId = str(pick(body, [
+        "ticket_id", "ticketId", "ticketsId", "conversation_id", "conversationId", "id",
+    ]));
     // Richpanel's form calls both the UUID and the number "Ticket ID"; a bare
     // number is the one people recognise, so it can stand in for the label.
-    const ticketNo = str(body.conversation_no || body.ticket_no || body.number) ||
+    const ticketNo = str(pick(body, ["conversation_no", "conversationNo", "ticket_no", "ticketNo", "number"])) ||
         (/^\d+$/.test(ticketId) ? ticketId : "");
-    const customerName = clip(str(body.customer_name), 40) || "Customer";
-    const subject = clip(str(body.subject), 80);
-    const status = str(body.status);
-    const message = clip(lastMessage(body.message ?? body.last_message ?? body.messages), 110);
-    const assignee = clip(str(body.assignee || body.assigned_agent), 40);
+    const customerName = clip(str(pick(body, ["customer_name", "customerName", "customer"])), 40) || "Customer";
+    const subject = clip(str(pick(body, ["subject", "ticketSubject", "ticket_subject"])), 80);
+    const status = str(pick(body, ["status", "ticketConversationStatus", "ticketStatus", "ticket_status"]));
+    const message = clip(lastMessage(pick(body, [
+        "message", "ticketMessage", "last_message", "lastMessage", "lastMessageText", "messages",
+    ])), 110);
+    const assignee = clip(str(pick(body, ["assignee", "assigned_agent", "assignedAgent"])), 40);
     const label = ticketNo ? `#${ticketNo}` : "Ticket";
 
     let title = "Ticket updated";
@@ -63,7 +80,7 @@ export function describeRichpanelEvent(
 
     if (event.includes("creat") || event.includes("new")) {
         title = "New ticket";
-        text = `${label} from ${customerName}${subject ? ` — ${subject}` : ""}`;
+        text = `${label} from ${customerName}${subject ? `: ${subject}` : ""}`;
         prefKey = "gorgias_create";
         type = "ticket_created";
     } else if (event.includes("message") || event.includes("repl")) {
@@ -73,7 +90,7 @@ export function describeRichpanelEvent(
         type = "message_created";
     } else if (event.includes("clos") || event.includes("resolv")) {
         title = "Ticket closed";
-        text = `${label} · ${customerName}${subject ? ` — ${subject}` : ""}`;
+        text = `${label} · ${customerName}${subject ? `: ${subject}` : ""}`;
         type = "ticket_closed";
     } else if (event.includes("assign")) {
         title = "Ticket assigned";
