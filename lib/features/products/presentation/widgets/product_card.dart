@@ -19,7 +19,11 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String name = product['name'] ?? 'Unknown Product';
-    final String regularPrice = product['regular_price'] ?? '0';
+    // A product with options has no price of its own; WooCommerce reports
+    // the lowest option price in `price`.
+    final String ownPrice = (product['regular_price'] ?? '').toString();
+    final String regularPrice =
+        ownPrice.isNotEmpty ? ownPrice : (product['price'] ?? '0').toString();
     final String salePrice = product['sale_price'] ?? '';
     final String status = product['status'] ?? 'draft';
     final String stockStatus = product['stock_status'] ?? 'outofstock';
