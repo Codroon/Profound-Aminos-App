@@ -40,6 +40,36 @@ function lastMessage(raw: unknown): string {
 }
 
 /**
+ * The request body as a flat object, however it arrived.
+ *
+ * Richpanel's HTTP Target body is a template typed by hand. The live one has
+ * no commas between its lines, so it is not valid JSON and the body parser
+ * hands over a string (or nothing). Rather than make an admin debug JSON, the
+ * `"key": "value"` pairs are pulled out of the raw text.
+ */
+export function looseBody(parsed: unknown, raw?: string): Record<string, unknown> {
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed) &&
+        Object.keys(parsed as object).length > 0) {
+        return parsed as Record<string, unknown>;
+    }
+    const text = typeof parsed === "string" && parsed.trim() ? parsed : (raw || "");
+    if (!text.trim()) return {};
+    try {
+        const j = JSON.parse(text);
+        if (j && typeof j === "object" && !Array.isArray(j)) return j as Record<string, unknown>;
+    } catch {
+        // fall through to the pair scan
+    }
+    const out: Record<string, unknown> = {};
+    const pair = /"([A-Za-z0-9_]+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+    let m: RegExpExecArray | null;
+    while ((m = pair.exec(text)) !== null) {
+        out[m[1]] = m[2].replace(/\\n/g, " ").replace(/\\"/g, '"').trim();
+    }
+    return out;
+}
+
+/**
  * The first non-empty field among several spellings. Richpanel's HTTP Target
  * body is a template the admin types by hand, so the same value can arrive
  * under whatever key they chose; the app accepts the likely ones.

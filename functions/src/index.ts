@@ -1,7 +1,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { defineSecret } from "firebase-functions/params";
-import { describeRichpanelEvent } from "./richpanel_event.js";
+import { describeRichpanelEvent, looseBody } from "./richpanel_event.js";
 
 admin.initializeApp();
 
@@ -190,8 +190,14 @@ export const richpanelWebhook = functions.https.onRequest(
                 return;
             }
 
-            const body = (typeof req.body === "object" && req.body) || {};
+            const body = looseBody(req.body, req.rawBody?.toString("utf8"));
             const n = describeRichpanelEvent(req.query as Record<string, unknown>, body);
+            // Field names only, never values: enough to see a template that
+            // sends nothing without logging a customer's message.
+            console.log(
+                `richpanelWebhook: accepted event=${req.query.event ?? "-"} ` +
+                `fields=[${Object.keys(body).join(",")}] ticket=${n.ticketNo || (n.ticketId ? "id" : "none")}`,
+            );
 
             // Answer before the fan-out: Richpanel wants its 200 quickly, and
             // a slow push to one stale device must not make it retry us.

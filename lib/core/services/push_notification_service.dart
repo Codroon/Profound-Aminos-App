@@ -337,51 +337,70 @@ class PushNotificationService {
     }
   }
 
+  /// A tap that arrived before the signed in shell was on screen (the app
+  /// was closed, or still on its launch screen). Opened by [flushPending]
+  /// once there is somewhere to navigate from.
+  Map<String, dynamic>? _pending;
+  bool _shellReady = false;
+
+  /// Called by the bottom nav shell when it mounts and when it goes away.
+  void setShellReady(bool ready) {
+    _shellReady = ready;
+    if (ready) flushPending();
+  }
+
+  void flushPending() {
+    final data = _pending;
+    if (data == null || !_shellReady) return;
+    _pending = null;
+    navigateToScreen(data);
+  }
+
+  /// Opens the thing a notification is about: the order, the conversation.
+  /// Never a list with the item somewhere in it, unless the notification
+  /// carried no id to open.
   void navigateToScreen(Map<String, dynamic> data) {
     debugPrint('[PushNotification] Deep link navigation triggered: $data');
-    final type = data['type']?.toString() ?? '';
-    final orderId = data['order_id']?.toString();
-    final ticketId = data['ticket_id']?.toString();
-    final shipmentId = data['shipment_id']?.toString() ?? orderId;
-
-    if (AppRouter.navigatorKey.currentState == null) {
-      debugPrint('[PushNotification] NavigatorState is not ready yet!');
+    final navigator = AppRouter.navigatorKey.currentState;
+    if (navigator == null || !_shellReady) {
+      debugPrint(
+        '[PushNotification] Not ready to navigate yet; holding the tap.',
+      );
+      _pending = data;
       return;
     }
 
-    if (type.startsWith('order')) {
-      AppRouter.navigatorKey.currentState?.pushNamed(
-        RouteNames.wooAllOrders,
-        arguments: orderId,
-      );
-    } else if (type.startsWith('ticket') || type.startsWith('message')) {
-      AppRouter.navigatorKey.currentState?.pushNamed(
-        RouteNames.supportInbox,
-        arguments: ticketId,
-      );
-    } else if (type.startsWith('shipment') ||
+    final type = data['type']?.toString() ?? '';
+    final channelId = data['channelId']?.toString() ?? '';
+    final ticketId = (data['ticket_id'] ?? data['ticket_no'] ?? '').toString();
+    final orderId = int.tryParse(
+      (data['order_id'] ?? data['shipment_id'] ?? '').toString(),
+    );
+
+    final isTicket =
+        type.startsWith('ticket') ||
+        type.startsWith('message') ||
+        channelId == 'support_channel';
+    final isShipment =
+        type.startsWith('shipment') ||
         type.startsWith('tracking') ||
-        type == 'shipping') {
-      AppRouter.navigatorKey.currentState?.pushNamed(
-        RouteNames.shipments,
-        arguments: shipmentId,
+        type == 'shipping' ||
+        channelId == 'shipping_channel';
+    final isOrder = type.startsWith('order') || channelId == 'orders_channel';
+
+    if (isTicket) {
+      // The inbox goes underneath so Back lands somewhere sensible; with an
+      // id it opens the conversation on top of itself.
+      navigator.pushNamed(
+        RouteNames.supportInbox,
+        arguments: ticketId.isEmpty ? null : ticketId,
       );
-    } else {
-      final channelId = data['channelId']?.toString() ?? '';
-      if (channelId == 'orders_channel') {
-        AppRouter.navigatorKey.currentState?.pushNamed(
-          RouteNames.wooAllOrders,
-          arguments: orderId,
-        );
-      } else if (channelId == 'support_channel') {
-        AppRouter.navigatorKey.currentState?.pushNamed(
-          RouteNames.supportInbox,
-          arguments: ticketId,
-        );
-      } else if (channelId == 'shipping_channel') {
-        AppRouter.navigatorKey.currentState?.pushNamed(
-          RouteNames.shipments,
-          arguments: shipmentId,
+    } else if (isOrder || isShipment) {
+      if (orderId != null && orderId > 0) {
+        navigator.pushNamed(RouteNames.orderDetail, arguments: orderId);
+      } else {
+        navigator.pushNamed(
+          isShipment ? RouteNames.shipments : RouteNames.wooAllOrders,
         );
       }
     }

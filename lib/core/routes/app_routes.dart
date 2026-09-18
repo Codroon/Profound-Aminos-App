@@ -56,6 +56,18 @@ class AppRouter {
         // A push notification passes the ticket id; the inbox opens with that
         // conversation on top of it.
         final ticketId = settings.arguments as String?;
+        if (ticketId != null && ticketId.isNotEmpty) {
+          // Arriving from a notification: the inbox is only what Back returns
+          // to, so it appears without a transition of its own and the
+          // conversation is what is seen sliding in.
+          return PageRouteBuilder<void>(
+            settings: settings,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: const Duration(milliseconds: 250),
+            pageBuilder:
+                (_, __, ___) => SupportInboxPage(openTicketId: ticketId),
+          );
+        }
         return MaterialPageRoute(
           builder: (_) => SupportInboxPage(openTicketId: ticketId),
         );

@@ -14,6 +14,7 @@ import '../../../profile/presentation/pages/settings_page.dart';
 import 'package:woo_management_app/features/notifications/presentation/pages/notifications_screen.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'home_page.dart';
+import 'package:woo_management_app/core/services/push_notification_service.dart';
 
 class BottomNavScreen extends StatefulWidget {
   const BottomNavScreen({super.key});
@@ -56,7 +57,11 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
       for (var i = 0; i < tabs.length; i++)
         TabSlot(index: i, current: _visibleTab, child: tabs[i]),
     ];
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showTourOnce());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showTourOnce();
+      // A notification tapped while the app was closed waits for this.
+      PushNotificationService.instance.setShellReady(true);
+    });
   }
 
   /// The intro tour, the first time this phone reaches the shell. Pushed on
@@ -73,6 +78,7 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
 
   @override
   void dispose() {
+    PushNotificationService.instance.setShellReady(false);
     _visibleTab.dispose();
     super.dispose();
   }

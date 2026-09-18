@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:woo_management_app/core/domain/order_status.dart';
+import 'package:woo_management_app/core/theme/app_tokens.dart';
+import 'package:woo_management_app/widgets/status_pill.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 
 class InAppNotificationBanner extends StatefulWidget {
@@ -123,43 +126,44 @@ class _InAppNotificationBannerState extends State<InAppNotificationBanner>
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
+    // The same glyphs and tints as the Alerts list, so an alert looks like
+    // itself whether it slides in here or sits in the list: orders blue,
+    // shipments amber (green once delivered), refunds red, support violet.
+    final t = context.tokens;
+    final brightness = Theme.of(context).brightness;
+    final lowerTitle = widget.title.toLowerCase();
     IconData iconData = Icons.shopping_bag_outlined;
-    Color iconBgColor = const Color(
-      0xFF6B4EFF,
-    ).withValues(alpha: 0.15); // Deep premium purple background
-    Color iconColor = const Color(0xFF9E8BFF);
-
-    if (isSupport) {
-      iconData = Icons.message;
-      iconBgColor = const Color(
-        0xFF00C853,
-      ).withValues(alpha: 0.15); // Premium green
-      iconColor = const Color(0xFF69F0AE);
+    StatusTone tone = StatusTone.progress;
+    if (type.contains('refund') || lowerTitle.contains('refund')) {
+      iconData = Icons.undo_rounded;
+      tone = StatusTone.danger;
     } else if (isShipping) {
-      iconData = Icons.local_shipping;
-      iconBgColor = const Color(
-        0xFF00B0FF,
-      ).withValues(alpha: 0.15); // Premium blue
-      iconColor = const Color(0xFF40C4FF);
+      final delivered = lowerTitle.contains('deliver');
+      iconData =
+          delivered
+              ? Icons.check_circle_outline_rounded
+              : Icons.local_shipping_outlined;
+      tone = delivered ? StatusTone.positive : StatusTone.waiting;
+    }
+    final toned = StatusPill.colorsFor(tone, brightness);
+    Color iconColor = toned.fg;
+    Color iconBgColor = toned.bg;
+    if (isSupport) {
+      iconData = Icons.support_agent_outlined;
+      iconColor = t.primary;
+      iconBgColor = t.primary.withValues(alpha: isDarkMode ? 0.18 : 0.10);
     }
 
-    // Dynamic adaptive color tokens
-    final Color cardBgColor =
-        isDarkMode ? const Color(0xFF1B2030) : Colors.white;
-    final Color borderColor =
-        isDarkMode
-            ? Colors.white.withValues(alpha: 0.08)
-            : Colors.black.withValues(alpha: 0.08);
-    final Color titleColor =
-        isDarkMode ? Colors.white : const Color(0xFF0F1220);
-    final Color bodyColor =
-        isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
-    final Color shadowColor =
-        isDarkMode
-            ? Colors.black.withValues(alpha: 0.4)
-            : Colors.black.withValues(alpha: 0.08);
-    final Color chevronColor =
-        isDarkMode ? const Color(0xFF8E92B2) : const Color(0xFF5E6278);
+    final Color cardBgColor = t.surface;
+    final Color borderColor = t.border.withValues(
+      alpha: isDarkMode ? 0.7 : 0.9,
+    );
+    final Color titleColor = t.textPrimary;
+    final Color bodyColor = t.textSecondary;
+    final Color shadowColor = Colors.black.withValues(
+      alpha: isDarkMode ? 0.4 : 0.10,
+    );
+    final Color chevronColor = t.textSecondary;
 
     return AnimatedBuilder(
       animation: _slideAnimation,
