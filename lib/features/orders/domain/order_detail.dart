@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/domain/order_status.dart';
 import '../../../core/utils/html_text.dart';
@@ -186,24 +187,36 @@ class OrderLine extends Equatable {
   ];
 }
 
-/// A shipment tracking entry from the Advanced Shipment Tracking plugin.
+/// A shipment tracking entry.
+///
+/// This store records tracking in two places. Labels bought through its
+/// shipping label plugin land in the order's `asp_wc_shipment_source` meta
+/// (carrier, service, a linked number, ship date); numbers typed by hand go
+/// through the Advanced Shipment Tracking plugin. Only the second kind can
+/// be removed from the app.
 class ShipmentTracking extends Equatable {
   const ShipmentTracking({
     required this.id,
     required this.provider,
     required this.number,
+    this.service,
     this.url,
     this.dateShipped,
+    this.removable = true,
   });
 
   /// The plugin's own id (a hex string), needed to delete.
   final String id;
 
-  /// Human name, e.g. "USPS".
+  /// Human name, e.g. "UPS".
   final String provider;
+
+  /// The service level when known, e.g. "UPS Next Day Air".
+  final String? service;
   final String number;
   final String? url;
   final DateTime? dateShipped;
+  final bool removable;
 
   factory ShipmentTracking.fromJson(Map<String, dynamic> j) {
     final provider =
@@ -226,31 +239,132 @@ class ShipmentTracking extends Equatable {
       provider: provider,
       number: (j['tracking_number']?.toString() ?? '').trim(),
       url: link.isEmpty ? null : link,
-      dateShipped:
-          shipped == null || shipped.isEmpty
-              ? null
-              : DateTime.tryParse(shipped),
+      dateShipped: _parseShipDate(shipped),
     );
   }
 
+  static final RegExp _anchor = RegExp(
+    r"""<a[^>]*href=['"]([^'"]+)['"][^>]*>([^<]+)</a>""",
+    caseSensitive: false,
+  );
+
+  /// Reads the label plugin's meta value. One label can carry several
+  /// parcels, each as its own linked number.
+  static List<ShipmentTracking> fromLabelMeta(Object? value) {
+    if (value is! Map) return const [];
+    final raw = value['trackingnumber']?.toString() ?? '';
+    if (raw.trim().isEmpty) return const [];
+    final carrier = (value['carrier_name']?.toString() ?? '').trim();
+    final service =
+        (value['service_name']?.toString() ?? '')
+            .replaceAll(RegExp('[®™]'), '')
+            .trim();
+    final date = _parseShipDate(value['shippingdate']?.toString());
+    final anchors = _anchor.allMatches(raw).toList();
+    final entries =
+        anchors.isNotEmpty
+            ? [
+              for (final m in anchors)
+                (number: m.group(2)!.trim(), url: m.group(1)!.trim()),
+            ]
+            : [
+              for (final n in raw.split(RegExp(r'[,\s]+')))
+                if (n.trim().isNotEmpty) (number: n.trim(), url: null),
+            ];
+    return [
+      for (final e in entries)
+        ShipmentTracking(
+          id: 'label:${e.number}',
+          provider: carrier.isEmpty ? 'Carrier' : carrier,
+          service: service.isEmpty ? null : service,
+          number: e.number,
+          url: e.url,
+          dateShipped: date,
+          removable: false,
+        ),
+    ];
+  }
+
+  /// `2026-09-18` from one plugin, `September 18, 2026` from the other.
+  static DateTime? _parseShipDate(String? raw) {
+    final s = (raw ?? '').trim();
+    if (s.isEmpty) return null;
+    final iso = DateTime.tryParse(s);
+    if (iso != null) return iso;
+    // Some plugins send a unix timestamp.
+    final unix = int.tryParse(s);
+    if (unix != null && unix > 100000) {
+      return DateTime.fromMillisecondsSinceEpoch(unix * 1000);
+    }
+    try {
+      return DateFormat('MMMM d, y', 'en_US').parseLoose(s);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
-  List<Object?> get props => [id, provider, number, url, dateShipped];
+  List<Object?> get props => [
+    id,
+    provider,
+    service,
+    number,
+    url,
+    dateShipped,
+    removable,
+  ];
 }
 
-/// A carrier the tracking plugin knows, for the picker.
+/// A carrier for the picker: one the tracking plugin knows (by [slug]), or
+/// one of the app's own with a [urlTemplate], used when the store has no
+/// carriers configured.
 class TrackingProvider extends Equatable {
   const TrackingProvider({
     required this.slug,
     required this.name,
     this.country,
+    this.urlTemplate,
   });
 
   final String slug;
   final String name;
   final String? country;
 
+  /// `{n}` is replaced with the tracking number. Set only on built in
+  /// carriers, which are sent to the plugin as custom ones.
+  final String? urlTemplate;
+
+  bool get builtIn => urlTemplate != null;
+
+  String linkFor(String number) =>
+      (urlTemplate ?? '').replaceAll('{n}', Uri.encodeComponent(number));
+
+  /// What the app offers when the store's own list is empty.
+  static const List<TrackingProvider> common = [
+    TrackingProvider(
+      slug: 'ups',
+      name: 'UPS',
+      urlTemplate: 'https://www.ups.com/track?tracknum={n}',
+    ),
+    TrackingProvider(
+      slug: 'usps',
+      name: 'USPS',
+      urlTemplate: 'https://tools.usps.com/go/TrackConfirmAction?tLabels={n}',
+    ),
+    TrackingProvider(
+      slug: 'fedex',
+      name: 'FedEx',
+      urlTemplate: 'https://www.fedex.com/fedextrack/?trknbr={n}',
+    ),
+    TrackingProvider(
+      slug: 'dhl',
+      name: 'DHL',
+      urlTemplate: 'https://www.dhl.com/en/express/tracking.html?AWB={n}',
+    ),
+  ];
+
   @override
-  List<Object?> get props => [slug, name, country];
+  List<Object?> get props => [slug, name, country, urlTemplate];
 }
 
 /// A note on the order: private to staff, or sent to the customer.
@@ -342,6 +456,7 @@ class OrderDetail extends Equatable {
     required this.customerId,
     this.paymentMethodId = '',
     this.transactionId = '',
+    this.labelTrackings = const [],
   });
 
   final int id;
@@ -372,6 +487,10 @@ class OrderDetail extends Equatable {
   final String customerNote;
   final int customerId;
 
+  /// Tracking written by the store's shipping label plugin, read from the
+  /// order itself. Shown alongside anything added by hand.
+  final List<ShipmentTracking> labelTrackings;
+
   double get refundable => (total - refundedTotal).clamp(0, double.infinity);
 
   /// Paid orders are where item edits move money and stock.
@@ -398,6 +517,13 @@ class OrderDetail extends Equatable {
       if (r is Map) refunded += _d(r['total']).abs();
     }
     final created = j['date_created']?.toString();
+    final labelTrackings = <ShipmentTracking>[];
+    final meta = j['meta_data'];
+    for (final m in meta is List ? meta : const []) {
+      if (m is Map && m['key'] == 'asp_wc_shipment_source') {
+        labelTrackings.addAll(ShipmentTracking.fromLabelMeta(m['value']));
+      }
+    }
     return OrderDetail(
       id: _int(j['id']),
       number: (j['number']?.toString() ?? '').trim(),
@@ -421,6 +547,7 @@ class OrderDetail extends Equatable {
       transactionId: (j['transaction_id']?.toString() ?? '').trim(),
       customerNote: (j['customer_note']?.toString() ?? '').trim(),
       customerId: _int(j['customer_id']),
+      labelTrackings: labelTrackings,
     );
   }
 
@@ -445,6 +572,7 @@ class OrderDetail extends Equatable {
     transactionId,
     customerNote,
     customerId,
+    labelTrackings,
   ];
 }
 
@@ -536,3 +664,124 @@ double _d(Object? v) => v == null ? 0 : (double.tryParse(v.toString()) ?? 0);
 int _i(Object? v) =>
     v == null ? 0 : (int.tryParse(v.toString()) ?? _d(v).round());
 int _int(Object? v) => _i(v);
+
+/// A product to put on an order. Name, price and image are only for showing
+/// the draft line; WooCommerce prices the line itself when it is saved.
+class NewLine extends Equatable {
+  const NewLine({
+    required this.productId,
+    required this.name,
+    required this.price,
+    this.variationId = 0,
+    this.quantity = 1,
+    this.imageUrl,
+  });
+
+  final int productId;
+  final int variationId;
+  final int quantity;
+  final String name;
+  final double price;
+  final String? imageUrl;
+
+  NewLine withQuantity(int q) => NewLine(
+    productId: productId,
+    variationId: variationId,
+    quantity: q,
+    name: name,
+    price: price,
+    imageUrl: imageUrl,
+  );
+
+  @override
+  List<Object?> get props => [
+    productId,
+    variationId,
+    quantity,
+    name,
+    price,
+    imageUrl,
+  ];
+}
+
+/// A catalogue product found by the picker's search.
+class ProductHit extends Equatable {
+  const ProductHit({
+    required this.id,
+    required this.name,
+    required this.sku,
+    required this.price,
+    required this.isVariable,
+    required this.inStock,
+    this.imageUrl,
+  });
+
+  final int id;
+  final String name;
+  final String sku;
+  final double price;
+
+  /// Has variations (sizes, strengths); one must be chosen.
+  final bool isVariable;
+  final bool inStock;
+  final String? imageUrl;
+
+  factory ProductHit.fromJson(Map<String, dynamic> j) {
+    final images = j['images'];
+    final first = images is List && images.isNotEmpty ? images.first : null;
+    final src = first is Map ? first['src']?.toString() : null;
+    return ProductHit(
+      id: _int(j['id']),
+      name: (j['name']?.toString() ?? '').trim(),
+      sku: (j['sku']?.toString() ?? '').trim(),
+      price: _d(j['price']),
+      isVariable: j['type']?.toString() == 'variable',
+      inStock: j['stock_status']?.toString() != 'outofstock',
+      imageUrl: (src ?? '').isEmpty ? null : src,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    sku,
+    price,
+    isVariable,
+    inStock,
+    imageUrl,
+  ];
+}
+
+/// One variation of a variable product, e.g. "10 mg".
+class VariationHit extends Equatable {
+  const VariationHit({
+    required this.id,
+    required this.label,
+    required this.price,
+    required this.inStock,
+  });
+
+  final int id;
+  final String label;
+  final double price;
+  final bool inStock;
+
+  factory VariationHit.fromJson(Map<String, dynamic> j) {
+    final attrs = j['attributes'];
+    final label = [
+      for (final a in attrs is List ? attrs : const [])
+        if (a is Map && (a['option']?.toString() ?? '').isNotEmpty)
+          a['option'].toString(),
+    ].join(', ');
+    return VariationHit(
+      id: _int(j['id']),
+      label: label.isEmpty ? 'Variation #${_int(j['id'])}' : label,
+      price: _d(j['price']),
+      inStock: j['stock_status']?.toString() != 'outofstock',
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, label, price, inStock];
+}

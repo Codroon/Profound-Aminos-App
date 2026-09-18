@@ -166,23 +166,43 @@ class SheetNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final color = warning ? t.warning : t.textSecondary;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          warning ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
-          size: 17,
-          color: color,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // The warning amber is tuned for dark grounds; on white it washes out,
+    // so light mode gets a deeper shade of the same hue.
+    final color =
+        warning
+            ? (dark ? t.warning : Color.lerp(t.warning, Colors.black, 0.45)!)
+            : t.textSecondary;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+      decoration: BoxDecoration(
+        color: (warning ? t.warning : t.textSecondary).withValues(
+          alpha: dark ? 0.12 : 0.10,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 12.5, height: 1.4, color: color),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            warning ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
+            size: 17,
+            color: color,
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

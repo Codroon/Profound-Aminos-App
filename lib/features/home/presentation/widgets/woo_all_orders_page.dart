@@ -1,13 +1,12 @@
 import 'package:woo_management_app/core/domain/order_status.dart';
-import 'package:woo_management_app/core/utils/app_format.dart';
-import 'package:woo_management_app/widgets/status_pill.dart';
 import 'package:woo_management_app/widgets/order_status_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:gap/gap.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
-import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/core/theme/app_tokens.dart';
+import 'package:woo_management_app/features/orders/presentation/widgets/order_row.dart';
 import 'package:woo_management_app/widgets/shared_appbar.dart';
 import 'package:woo_management_app/widgets/pagination_controls.dart';
 import '../../../../core/services/woocommerce_service.dart';
@@ -419,265 +418,29 @@ class _OrderItemState extends State<_OrderItem> {
 
   @override
   Widget build(BuildContext context) {
-    final orderId = order['id']?.toString() ?? 'N/A';
-    final customerName = _getCustomerName();
-    final total = order['total']?.toString() ?? '0';
-    // String form for the legacy colour/icon helpers, derived from the current
-    // (possibly optimistic) status so the icon moves with the pill.
-    final status =
-        _status.canBeSet
-            ? _status.apiValue
-            : (order['status']?.toString() ?? 'unknown');
-    final dateCreated = order['date_created']?.toString() ?? '';
-    final lineItems = order['line_items'] as List? ?? [];
-
-    return InkWell(
-      onTap:
-          () => Navigator.pushNamed(
-            context,
-            RouteNames.orderDetail,
-            arguments: order['id'],
-          ),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.cardDark,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header row with order ID and total
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: _getStatusColor(status).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      _getStatusIcon(status),
-                      color: _getStatusColor(status),
-                      size: 24,
-                    ),
-                  ),
-                  Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppReusableText(
-                          text: 'Order #$orderId',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                        Gap(2),
-                        AppReusableText(
-                          text: customerName,
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      AppReusableText(
-                        text: AppFormat.moneyFromString(total),
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                      Gap(4),
-                      // Tapping opens the status sheet. While the write is in
-                      // flight the pill is inert but already shows the new value.
-                      _saving
-                          ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 11,
-                                height: 11,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.6,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              const Gap(6),
-                              StatusPill.order(_status, dense: true),
-                            ],
-                          )
-                          : StatusPill.order(_status, onTap: _changeStatus),
-                    ],
-                  ),
-                ],
-              ),
-
-              // Order details
-              if (lineItems.isNotEmpty) ...[
-                Gap(12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.greyB3.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppReusableText(
-                        text: 'Items (${lineItems.length})',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
-                      ),
-                      const Gap(6),
-                      ...lineItems.take(3).map((item) {
-                        final name = item['name']?.toString() ?? 'Unknown Item';
-                        final quantity = item['quantity']?.toString() ?? '1';
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Row(
-                            children: [
-                              AppReusableText(
-                                text: '• $name',
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                              Spacer(),
-                              AppReusableText(
-                                text: 'x$quantity',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                      if (lineItems.length > 3)
-                        AppReusableText(
-                          text: '... and ${lineItems.length - 3} more items',
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontStyle: FontStyle.italic,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-
-              // Date
-              if (dateCreated.isNotEmpty) ...[
-                Gap(8),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.access_time,
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                    Gap(4),
-                    AppReusableText(
-                      text: _formatDate(dateCreated),
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
+    final t = context.tokens;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: t.border.withValues(alpha: dark ? 0.55 : 0.75),
         ),
       ),
+      child: OrderRow(
+        order: order as Map,
+        status: _status,
+        statusBusy: _saving,
+        onStatusTap: _changeStatus,
+        onTap:
+            () => Navigator.pushNamed(
+              context,
+              RouteNames.orderDetail,
+              arguments: order['id'],
+            ),
+      ),
     );
-  }
-
-  String _getCustomerName() {
-    final billing = order['billing'];
-    if (billing != null) {
-      final firstName = billing['first_name']?.toString() ?? '';
-      final lastName = billing['last_name']?.toString() ?? '';
-      if (firstName.isNotEmpty || lastName.isNotEmpty) {
-        return '$firstName $lastName'.trim();
-      }
-    }
-    return 'Guest Customer';
-  }
-
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return Colors.green;
-      case 'processing':
-        return Colors.blue;
-      case 'pending':
-        return Colors.orange;
-      case 'cancelled':
-      case 'refunded':
-        return Colors.red;
-      case 'failed':
-        return Colors.red.shade700;
-      default:
-        return AppColors.greyB3;
-    }
-  }
-
-  IconData _getStatusIcon(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return Icons.check_circle_outline;
-      case 'processing':
-        return Icons.hourglass_empty;
-      case 'pending':
-        return Icons.schedule;
-      case 'cancelled':
-        return Icons.cancel_outlined;
-      case 'refunded':
-        return Icons.money_off;
-      case 'failed':
-        return Icons.error_outline;
-      default:
-        return Icons.shopping_cart_outlined;
-    }
-  }
-
-  String _formatDate(String dateString) {
-    try {
-      final date = DateTime.parse(dateString);
-      final now = DateTime.now();
-      final difference = now.difference(date);
-
-      if (difference.inDays == 0) {
-        return 'Today at ${_formatTime(date)}';
-      } else if (difference.inDays == 1) {
-        return 'Yesterday at ${_formatTime(date)}';
-      } else if (difference.inDays < 7) {
-        return '${difference.inDays} days ago';
-      } else {
-        return '${date.day}/${date.month}/${date.year}';
-      }
-    } catch (e) {
-      return dateString;
-    }
-  }
-
-  String _formatTime(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
   }
 }

@@ -1,421 +1,181 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gap/gap.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
-import 'package:woo_management_app/core/theme/app_colors.dart';
-import 'package:woo_management_app/widgets/app_reusable_text.dart';
+import 'package:woo_management_app/core/theme/app_tokens.dart';
+import 'package:woo_management_app/features/orders/presentation/widgets/order_row.dart';
+
 import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_state.dart';
 
+/// The newest orders, on the dashboard.
+///
+/// A tile like the others (same surface, border and label) holding the same
+/// rows the orders screen uses. A row opens its order; the label opens the
+/// full list.
 class CurrentOrdersWidget extends StatelessWidget {
   final List<dynamic> cachedOrders;
 
   const CurrentOrdersWidget({super.key, this.cachedOrders = const []});
 
+  static const int _shown = 5;
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, RouteNames.wooAllOrders),
-      child: Container(
-        padding: const EdgeInsets.all(16.0),
-        decoration: BoxDecoration(
-          color: AppColors.cardDark,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppReusableText(
-                  text: 'Current Orders',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-                const Spacer(),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  color: AppColors.textSecondary,
-                  size: 16,
-                ),
-              ],
-            ),
-            const Gap(24),
-            BlocBuilder<AnalyticsBloc, AnalyticsState>(
-              builder: (context, state) {
-                // Show cached data immediately if available
-                if (cachedOrders.isNotEmpty &&
-                    (state is AnalyticsInitial || state is AnalyticsLoading)) {
-                  return Column(
-                    children:
-                        cachedOrders.map((order) {
-                          return _OrderItem(order: order);
-                        }).toList(),
-                  );
-                }
-
-                // Initial state -> shimmer
-                if (state is AnalyticsInitial) {
-                  return _buildOrdersShimmer();
-                }
-
-                // Loading state -> shimmer
-                if (state is AnalyticsLoading) {
-                  return _buildOrdersShimmer();
-                }
-
-                // Loaded state
-                if (state is AnalyticsLoaded) {
-                  final orders = state.allOrders.take(3).toList();
-
-                  if (orders.isEmpty) {
-                    return Center(
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.shopping_cart_outlined,
-                            color: AppColors.textSecondary.withValues(
-                              alpha: 0.5,
-                            ),
-                            size: 40,
-                          ),
-                          const Gap(8),
-                          AppReusableText(
-                            text: 'No orders found',
-                            fontSize: 14,
-                            color: AppColors.textSecondary.withValues(
-                              alpha: 0.7,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    children:
-                        orders.map((order) {
-                          return _OrderItem(order: order);
-                        }).toList(),
-                  );
-                }
-
-                // Error state
-                if (state is AnalyticsError) {
-                  return Center(
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.inbox_outlined,
-                          color: AppColors.textSecondary.withValues(alpha: 0.5),
-                          size: 40,
-                        ),
-                        const Gap(8),
-                        AppReusableText(
-                          text: 'No data available',
-                          fontSize: 14,
-                          color: AppColors.textSecondary.withValues(alpha: 0.7),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return const SizedBox.shrink();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Build shimmer effect for orders loading state
-  Widget _buildOrdersShimmer() {
-    return Shimmer.fromColors(
-      baseColor: AppColors.cardDark,
-      highlightColor: const Color(
-        0xFF2D3142,
-      ), // Lighter than cardDark for visible shimmer
-      child: Column(
-        children: [
-          _buildOrderShimmerItem(),
-          const Gap(12),
-          _buildOrderShimmerItem(),
-          const Gap(12),
-          _buildOrderShimmerItem(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOrderShimmerItem() {
+    final t = context.tokens;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 6, 12, 8),
       decoration: BoxDecoration(
-        color: Colors.white, // White so shimmer gradient is visible
-        borderRadius: BorderRadius.circular(8),
+        color: t.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: t.border.withValues(alpha: dark ? 0.55 : 0.75),
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Icon placeholder
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white, // White so shimmer gradient is visible
-              borderRadius: BorderRadius.circular(8),
+          InkWell(
+            onTap: () => Navigator.pushNamed(context, RouteNames.wooAllOrders),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    size: 18,
+                    color: t.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Latest orders',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: t.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'See all',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: t.primary,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: t.primary),
+                ],
+              ),
             ),
           ),
-          Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Order ID and price row
-                Row(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color:
-                            Colors
-                                .white, // White so shimmer gradient is visible
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 50,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color:
-                            Colors
-                                .white, // White so shimmer gradient is visible
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(8),
-                // Customer and status row
-                Row(
-                  children: [
-                    Container(
-                      width: 100,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color:
-                            Colors
-                                .white, // White so shimmer gradient is visible
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 60,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color:
-                            Colors
-                                .white, // White so shimmer gradient is visible
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          BlocBuilder<AnalyticsBloc, AnalyticsState>(
+            builder: (context, state) {
+              final List<dynamic> orders =
+                  state is AnalyticsLoaded
+                      ? state.allOrders.take(_shown).toList()
+                      : cachedOrders.take(_shown).toList();
+              if (orders.isNotEmpty) return _rows(context, orders);
+              if (state is AnalyticsLoaded) {
+                return const _Quiet('No orders yet.');
+              }
+              if (state is AnalyticsError) {
+                return const _Quiet('Orders are unavailable right now.');
+              }
+              return const _Skeleton();
+            },
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _rows(BuildContext context, List<dynamic> orders) {
+    final t = context.tokens;
+    return Column(
+      children: [
+        for (var i = 0; i < orders.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: t.border.withValues(alpha: 0.5),
+            ),
+          if (orders[i] is Map)
+            OrderRow(
+              order: orders[i] as Map,
+              onTap:
+                  () => Navigator.pushNamed(
+                    context,
+                    RouteNames.orderDetail,
+                    arguments: (orders[i] as Map)['id'],
+                  ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Quiet extends StatelessWidget {
+  const _Quiet(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: Center(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 13.5, color: t.textSecondary),
+        ),
       ),
     );
   }
 }
 
-class _OrderItem extends StatelessWidget {
-  final dynamic order;
-
-  const _OrderItem({required this.order});
+/// Bars in the shape of the rows to come, so the tile keeps its height.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
 
   @override
   Widget build(BuildContext context) {
-    final orderId = order['id']?.toString() ?? 'N/A';
-    final customerName = _getCustomerName();
-    final total = order['total']?.toString() ?? '0';
-    final status = order['status']?.toString() ?? 'unknown';
-    final dateCreated = order['date_created']?.toString() ?? '';
-
-    return InkWell(
-      onTap:
-          () => Navigator.pushNamed(
-            context,
-            RouteNames.orderDetail,
-            arguments: order['id'],
-          ),
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.greyB3.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: AppColors.greyB3.withValues(alpha: 0.2),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _getStatusColor(status).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                _getStatusIcon(status),
-                color: _getStatusColor(status),
-                size: 20,
-              ),
-            ),
-            Gap(12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      AppReusableText(
-                        text: '#$orderId',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                      Spacer(),
-                      AppReusableText(
-                        text: '\$$total',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ],
-                  ),
-                  Gap(4),
-                  Row(
-                    children: [
-                      AppReusableText(
-                        text: customerName,
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                      Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getStatusColor(status).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: AppReusableText(
-                          text: status.toUpperCase(),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: _getStatusColor(status),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (dateCreated.isNotEmpty) ...[
-                    Gap(2),
-                    AppReusableText(
-                      text: _formatDate(dateCreated),
-                      fontSize: 10,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
+    final t = context.tokens;
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: t.textSecondary.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(h / 2),
       ),
     );
-  }
-
-  String _getCustomerName() {
-    final billing = order['billing'];
-    if (billing != null) {
-      final firstName = billing['first_name']?.toString() ?? '';
-      final lastName = billing['last_name']?.toString() ?? '';
-      if (firstName.isNotEmpty || lastName.isNotEmpty) {
-        return '$firstName $lastName'.trim();
-      }
-    }
-    return 'Guest Customer';
-  }
-
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return Colors.green;
-      case 'processing':
-        return Colors.blue;
-      case 'pending':
-        return Colors.orange;
-      case 'cancelled':
-      case 'refunded':
-        return Colors.red;
-      case 'failed':
-        return Colors.red.shade700;
-      default:
-        return AppColors.greyB3;
-    }
-  }
-
-  IconData _getStatusIcon(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return Icons.check_circle_outline;
-      case 'processing':
-        return Icons.hourglass_empty;
-      case 'pending':
-        return Icons.schedule;
-      case 'cancelled':
-        return Icons.cancel_outlined;
-      case 'refunded':
-        return Icons.money_off;
-      case 'failed':
-        return Icons.error_outline;
-      default:
-        return Icons.shopping_cart_outlined;
-    }
-  }
-
-  String _formatDate(String dateString) {
-    try {
-      final date = DateTime.parse(dateString);
-      final now = DateTime.now();
-      final difference = now.difference(date);
-
-      if (difference.inDays == 0) {
-        return 'Today';
-      } else if (difference.inDays == 1) {
-        return 'Yesterday';
-      } else if (difference.inDays < 7) {
-        return '${difference.inDays} days ago';
-      } else {
-        return '${date.day}/${date.month}/${date.year}';
-      }
-    } catch (e) {
-      return dateString;
-    }
+    return Column(
+      children: [
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bar(120, 12),
+                      const SizedBox(height: 8),
+                      bar(90, 9),
+                    ],
+                  ),
+                ),
+                bar(56, 12),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }

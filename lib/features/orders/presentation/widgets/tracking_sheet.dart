@@ -50,10 +50,10 @@ class _TrackingSheetState extends State<TrackingSheet> {
     widget.providers.then((list) {
       if (!mounted) return;
       setState(() {
-        _all = list;
+        // A store with no carriers configured in its tracking plugin still
+        // ships with someone; offer the usual ones.
+        _all = list.isEmpty ? TrackingProvider.common : list;
         _loadingProviders = false;
-        // Nothing to pick from: go straight to a custom carrier.
-        if (list.isEmpty) _custom = true;
       });
     });
   }
@@ -69,7 +69,8 @@ class _TrackingSheetState extends State<TrackingSheet> {
 
   List<TrackingProvider> get _matches {
     final q = _search.text.trim().toLowerCase();
-    if (q.isEmpty) return const [];
+    // A short list needs no searching: show it all.
+    if (q.isEmpty) return _all.length <= 8 ? _all : const [];
     return _all
         .where(
           (p) =>
@@ -98,12 +99,21 @@ class _TrackingSheetState extends State<TrackingSheet> {
     Navigator.of(context).pop(
       NewTracking(
         number: _number.text.trim(),
-        providerSlug: _custom ? null : _selected!.slug,
-        customProvider: _custom ? _customName.text.trim() : null,
+        // The app's own carriers go to the plugin as custom ones, with the
+        // tracking link already filled in.
+        providerSlug: _custom || _selected!.builtIn ? null : _selected!.slug,
+        customProvider:
+            _custom
+                ? _customName.text.trim()
+                : (_selected!.builtIn ? _selected!.name : null),
         customUrl:
-            _custom && _customUrl.text.trim().isNotEmpty
-                ? _customUrl.text.trim()
-                : null,
+            _custom
+                ? (_customUrl.text.trim().isNotEmpty
+                    ? _customUrl.text.trim()
+                    : null)
+                : (_selected!.builtIn
+                    ? _selected!.linkFor(_number.text.trim())
+                    : null),
         dateShipped: _date,
         markCompleted: _markCompleted,
       ),

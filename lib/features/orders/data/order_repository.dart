@@ -20,7 +20,15 @@ abstract class OrderRepository {
     OrderAddress? billing,
     OrderAddress? shipping,
   });
-  Future<OrderDetail> updateLines(int id, List<LineQuantityChange> changes);
+  Future<OrderDetail> updateLines(
+    int id,
+    List<LineQuantityChange> changes, {
+    List<NewLine> additions = const [],
+  });
+
+  /// Published catalogue products matching [query], for adding to an order.
+  Future<List<ProductHit>> searchProducts(String query);
+  Future<List<VariationHit>> variations(int productId);
   Future<OrderNote> addNote(int id, String text, {required bool toCustomer});
   Future<void> deleteNote(int id, int noteId);
   Future<List<ShipmentTracking>> addTracking(int id, NewTracking tracking);
@@ -118,22 +126,59 @@ class WooOrderRepository implements OrderRepository {
     return OrderDetail.fromJson(res.map);
   }
 
-  /// A quantity of zero removes the line; WooCommerce recalculates totals
-  /// and adjusts stock itself.
+  /// A quantity of zero removes the line and [additions] become new lines,
+  /// all in one save, so replacing a product is a single step. WooCommerce
+  /// prices the new lines, recalculates totals and adjusts stock itself.
   @override
   Future<OrderDetail> updateLines(
     int id,
-    List<LineQuantityChange> changes,
-  ) async {
+    List<LineQuantityChange> changes, {
+    List<NewLine> additions = const [],
+  }) async {
     final res = await _api.put(
       '/orders/$id',
       body: {
         'line_items': [
           for (final c in changes) {'id': c.lineId, 'quantity': c.quantity},
+          for (final a in additions)
+            {
+              'product_id': a.productId,
+              if (a.variationId > 0) 'variation_id': a.variationId,
+              'quantity': a.quantity,
+            },
         ],
       },
     );
     return OrderDetail.fromJson(res.map);
+  }
+
+  @override
+  Future<List<ProductHit>> searchProducts(String query) async {
+    final res = await _api.get(
+      '/products',
+      query: {
+        'search': query.trim(),
+        'status': 'publish',
+        'per_page': '20',
+        '_fields': 'id,name,sku,price,type,stock_status,images',
+      },
+    );
+    return [
+      for (final p in res.list)
+        if (p is Map<String, dynamic>) ProductHit.fromJson(p),
+    ];
+  }
+
+  @override
+  Future<List<VariationHit>> variations(int productId) async {
+    final res = await _api.get(
+      '/products/$productId/variations',
+      query: {'per_page': '50', '_fields': 'id,price,attributes,stock_status'},
+    );
+    return [
+      for (final v in res.list)
+        if (v is Map<String, dynamic>) VariationHit.fromJson(v),
+    ];
   }
 
   @override

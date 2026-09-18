@@ -6,25 +6,42 @@ import '../../../../core/utils/app_format.dart';
 import '../../domain/order_detail.dart';
 import 'line_thumbnail.dart';
 import 'order_sheet.dart';
+import 'product_picker_sheet.dart';
 
-/// Change quantities on an order, or remove lines. Returns only the lines
-/// that changed, or null.
+/// What the items sheet hands back: quantity changes on existing lines
+/// (zero removes) and products to add.
+typedef ItemsEdit =
+    ({List<LineQuantityChange> changes, List<NewLine> additions});
+
+/// Edit what is on an order: change quantities, remove lines, add products.
+/// Replacing a product is removing one and adding another, saved together.
 ///
 /// WooCommerce recalculates the totals and moves stock when this is saved,
 /// and it does not charge or refund the customer, so the sheet says so
 /// before the button is pressed.
 class ItemsSheet extends StatefulWidget {
-  const ItemsSheet({super.key, required this.order});
+  const ItemsSheet({
+    super.key,
+    required this.order,
+    required this.search,
+    required this.variations,
+  });
 
   final OrderDetail order;
+  final ProductSearch search;
+  final VariationLookup variations;
 
-  static Future<List<LineQuantityChange>?> show(
+  static Future<ItemsEdit?> show(
     BuildContext context, {
     required OrderDetail order,
+    required ProductSearch search,
+    required VariationLookup variations,
   }) {
-    return OrderSheet.show<List<LineQuantityChange>>(
+    return OrderSheet.show<ItemsEdit>(
       context,
-      builder: (_) => ItemsSheet(order: order),
+      builder:
+          (_) =>
+              ItemsSheet(order: order, search: search, variations: variations),
     );
   }
 
@@ -36,6 +53,7 @@ class _ItemsSheetState extends State<ItemsSheet> {
   late final Map<int, int> _qty = {
     for (final l in widget.order.lines) l.id: l.quantity,
   };
+  final List<NewLine> _added = [];
 
   List<LineQuantityChange> get _changes => [
     for (final l in widget.order.lines)
@@ -43,13 +61,16 @@ class _ItemsSheetState extends State<ItemsSheet> {
         LineQuantityChange(lineId: l.id, quantity: _qty[l.id]!),
   ];
 
-  bool get _everythingRemoved => _qty.values.every((q) => q == 0);
+  bool get _nothingLeft => _qty.values.every((q) => q == 0) && _added.isEmpty;
 
   double get _newTotal {
     var sum = 0.0;
     for (final l in widget.order.lines) {
       final unit = l.quantity == 0 ? l.price : l.total / l.quantity;
       sum += unit * (_qty[l.id] ?? 0);
+    }
+    for (final a in _added) {
+      sum += a.price * a.quantity;
     }
     return sum;
   }
@@ -59,31 +80,111 @@ class _ItemsSheetState extends State<ItemsSheet> {
     setState(() => _qty[line.id] = q.clamp(0, 999));
   }
 
+  void _setAdded(int index, int q) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (q <= 0) {
+        _added.removeAt(index);
+      } else {
+        _added[index] = _added[index].withQuantity(q.clamp(1, 999));
+      }
+    });
+  }
+
+  Future<void> _addProduct() async {
+    final line = await ProductPickerSheet.show(
+      context,
+      search: widget.search,
+      variations: widget.variations,
+    );
+    if (line == null || !mounted) return;
+    setState(() {
+      // The same product picked twice is one line with a higher quantity.
+      final i = _added.indexWhere(
+        (a) =>
+            a.productId == line.productId && a.variationId == line.variationId,
+      );
+      if (i >= 0) {
+        _added[i] = _added[i].withQuantity(_added[i].quantity + 1);
+      } else {
+        _added.add(line);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final o = widget.order;
     final changes = _changes;
+    final dirty = changes.isNotEmpty || _added.isNotEmpty;
     return OrderSheet(
       title: 'Edit items',
       subtitle: 'Order #${o.number}',
       primaryLabel: 'Save items',
       onPrimary:
-          changes.isEmpty || _everythingRemoved
+          !dirty || _nothingLeft
               ? null
-              : () => Navigator.of(context).pop(changes),
+              : () => Navigator.of(
+                context,
+              ).pop((changes: changes, additions: List<NewLine>.of(_added))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final l in o.lines) ...[
             _LineRow(
-              line: l,
+              thumbnail: LineThumbnail(line: l, size: 44),
+              name: l.name,
+              unit: l.quantity == 0 ? l.price : l.total / l.quantity,
               quantity: _qty[l.id]!,
               onChanged: (q) => _set(l, q),
             ),
             const SizedBox(height: 10),
           ],
-          if (_everythingRemoved)
+          for (var i = 0; i < _added.length; i++) ...[
+            _LineRow(
+              thumbnail: LineThumbnail(
+                line: OrderLine(
+                  id: 0,
+                  productId: _added[i].productId,
+                  variationId: _added[i].variationId,
+                  name: _added[i].name,
+                  sku: '',
+                  quantity: _added[i].quantity,
+                  price: _added[i].price,
+                  subtotal: 0,
+                  total: 0,
+                  imageUrl: _added[i].imageUrl,
+                ),
+                size: 44,
+              ),
+              name: _added[i].name,
+              unit: _added[i].price,
+              quantity: _added[i].quantity,
+              isNew: true,
+              onChanged: (q) => _setAdded(i, q),
+            ),
+            const SizedBox(height: 10),
+          ],
+          OutlinedButton.icon(
+            onPressed: _addProduct,
+            icon: const Icon(Icons.add_rounded, size: 20),
+            label: const Text('Add a product'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: t.primary,
+              side: BorderSide(color: t.primary.withValues(alpha: 0.5)),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              textStyle: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_nothingLeft)
             const SheetNotice(
               'An order needs at least one item. Cancel the order instead.',
               warning: true,
@@ -110,8 +211,9 @@ class _ItemsSheetState extends State<ItemsSheet> {
             ),
             const SizedBox(height: 12),
             const SheetNotice(
-              'WooCommerce recalculates the order total and adjusts stock. '
-              'It does not charge or refund the customer.',
+              'To replace a product, set it to zero and add the new one. '
+              'WooCommerce recalculates the total and adjusts stock. It does '
+              'not charge or refund the customer.',
               warning: true,
             ),
             if (o.isPaid) ...[
@@ -131,20 +233,25 @@ class _ItemsSheetState extends State<ItemsSheet> {
 
 class _LineRow extends StatelessWidget {
   const _LineRow({
-    required this.line,
+    required this.thumbnail,
+    required this.name,
+    required this.unit,
     required this.quantity,
     required this.onChanged,
+    this.isNew = false,
   });
 
-  final OrderLine line;
+  final Widget thumbnail;
+  final String name;
+  final double unit;
   final int quantity;
   final ValueChanged<int> onChanged;
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final removed = quantity == 0;
-    final unit = line.quantity == 0 ? line.price : line.total / line.quantity;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 160),
       opacity: removed ? 0.55 : 1,
@@ -153,18 +260,20 @@ class _LineRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: t.border),
+          border: Border.all(
+            color: isNew ? t.success.withValues(alpha: 0.6) : t.border,
+          ),
         ),
         child: Row(
           children: [
-            LineThumbnail(line: line, size: 44),
+            thumbnail,
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    line.name,
+                    name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -178,11 +287,14 @@ class _LineRow extends StatelessWidget {
                   Text(
                     removed
                         ? 'Removed'
-                        : '${AppFormat.money(unit)} each · '
+                        : '${isNew ? 'New · ' : ''}${AppFormat.money(unit)} each · '
                             '${AppFormat.money(unit * quantity)}',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: removed ? t.error : t.textSecondary,
+                      color:
+                          removed
+                              ? t.error
+                              : (isNew ? t.success : t.textSecondary),
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),

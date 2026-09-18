@@ -117,14 +117,22 @@ class FakeOrders implements OrderRepository {
   @override
   Future<OrderDetail> updateLines(
     int id,
-    List<LineQuantityChange> changes,
-  ) async {
+    List<LineQuantityChange> changes, {
+    List<NewLine> additions = const [],
+  }) async {
     calls.add(
-      'lines ${changes.map((c) => '${c.lineId}=${c.quantity}').join(',')}',
+      'lines ${changes.map((c) => '${c.lineId}=${c.quantity}').join(',')}'
+      '${additions.isEmpty ? '' : ' +${additions.map((a) => a.productId).join(',')}'}',
     );
     _maybeFail();
     return current = order(total: 73.5);
   }
+
+  @override
+  Future<List<ProductHit>> searchProducts(String query) async => const [];
+
+  @override
+  Future<List<VariationHit>> variations(int productId) async => const [];
 
   @override
   Future<OrderNote> addNote(

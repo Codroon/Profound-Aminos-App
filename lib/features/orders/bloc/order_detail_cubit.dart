@@ -179,11 +179,20 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     then: (order) => state.copyWith(order: order),
   );
 
-  Future<String?> saveLines(List<LineQuantityChange> changes) => _write(
-    () => _repository.updateLines(orderId, changes),
+  Future<String?> saveLines(
+    List<LineQuantityChange> changes, {
+    List<NewLine> additions = const [],
+  }) => _write(
+    () => _repository.updateLines(orderId, changes, additions: additions),
     then: (order) => state.copyWith(order: order),
     reloadNotes: true,
   );
+
+  Future<List<ProductHit>> searchProducts(String query) =>
+      _repository.searchProducts(query);
+
+  Future<List<VariationHit>> variations(int productId) =>
+      _repository.variations(productId);
 
   Future<String?> addNote(String text, {required bool toCustomer}) => _write(
     () => _repository.addNote(orderId, text, toCustomer: toCustomer),
