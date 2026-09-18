@@ -3,6 +3,7 @@ import 'package:woo_management_app/core/utils/app_format.dart';
 import 'package:woo_management_app/widgets/status_pill.dart';
 import 'package:woo_management_app/widgets/order_status_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:gap/gap.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
@@ -430,167 +431,176 @@ class _OrderItemState extends State<_OrderItem> {
     final dateCreated = order['date_created']?.toString() ?? '';
     final lineItems = order['line_items'] as List? ?? [];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
+    return InkWell(
+      onTap:
+          () => Navigator.pushNamed(
+            context,
+            RouteNames.orderDetail,
+            arguments: order['id'],
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header row with order ID and total
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _getStatusColor(status).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.cardDark,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row with order ID and total
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: _getStatusColor(status).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _getStatusIcon(status),
+                      color: _getStatusColor(status),
+                      size: 24,
+                    ),
                   ),
-                  child: Icon(
-                    _getStatusIcon(status),
-                    color: _getStatusColor(status),
-                    size: 24,
+                  Gap(12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppReusableText(
+                          text: 'Order #$orderId',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                        Gap(2),
+                        AppReusableText(
+                          text: customerName,
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      AppReusableText(
+                        text: AppFormat.moneyFromString(total),
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                      Gap(4),
+                      // Tapping opens the status sheet. While the write is in
+                      // flight the pill is inert but already shows the new value.
+                      _saving
+                          ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 11,
+                                height: 11,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.6,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const Gap(6),
+                              StatusPill.order(_status, dense: true),
+                            ],
+                          )
+                          : StatusPill.order(_status, onTap: _changeStatus),
+                    ],
+                  ),
+                ],
+              ),
+
+              // Order details
+              if (lineItems.isNotEmpty) ...[
                 Gap(12),
-                Expanded(
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.greyB3.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppReusableText(
-                        text: 'Order #$orderId',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        text: 'Items (${lineItems.length})',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.textPrimary,
                       ),
-                      Gap(2),
-                      AppReusableText(
-                        text: customerName,
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                      ),
+                      const Gap(6),
+                      ...lineItems.take(3).map((item) {
+                        final name = item['name']?.toString() ?? 'Unknown Item';
+                        final quantity = item['quantity']?.toString() ?? '1';
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Row(
+                            children: [
+                              AppReusableText(
+                                text: '• $name',
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                              Spacer(),
+                              AppReusableText(
+                                text: 'x$quantity',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                      if (lineItems.length > 3)
+                        AppReusableText(
+                          text: '... and ${lineItems.length - 3} more items',
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                          fontStyle: FontStyle.italic,
+                        ),
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              ],
+
+              // Date
+              if (dateCreated.isNotEmpty) ...[
+                Gap(8),
+                Row(
                   children: [
-                    AppReusableText(
-                      text: AppFormat.moneyFromString(total),
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                    Icon(
+                      Icons.access_time,
+                      size: 14,
+                      color: AppColors.textSecondary,
                     ),
                     Gap(4),
-                    // Tapping opens the status sheet. While the write is in
-                    // flight the pill is inert but already shows the new value.
-                    _saving
-                        ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 11,
-                              height: 11,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 1.6,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            const Gap(6),
-                            StatusPill.order(_status, dense: true),
-                          ],
-                        )
-                        : StatusPill.order(_status, onTap: _changeStatus),
+                    AppReusableText(
+                      text: _formatDate(dateCreated),
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ],
                 ),
               ],
-            ),
-
-            // Order details
-            if (lineItems.isNotEmpty) ...[
-              Gap(12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.greyB3.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppReusableText(
-                      text: 'Items (${lineItems.length})',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                    const Gap(6),
-                    ...lineItems.take(3).map((item) {
-                      final name = item['name']?.toString() ?? 'Unknown Item';
-                      final quantity = item['quantity']?.toString() ?? '1';
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: Row(
-                          children: [
-                            AppReusableText(
-                              text: '• $name',
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                            Spacer(),
-                            AppReusableText(
-                              text: 'x$quantity',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                    if (lineItems.length > 3)
-                      AppReusableText(
-                        text: '... and ${lineItems.length - 3} more items',
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                        fontStyle: FontStyle.italic,
-                      ),
-                  ],
-                ),
-              ),
             ],
-
-            // Date
-            if (dateCreated.isNotEmpty) ...[
-              Gap(8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                  Gap(4),
-                  AppReusableText(
-                    text: _formatDate(dateCreated),
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

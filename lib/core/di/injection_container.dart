@@ -20,6 +20,7 @@ import 'package:woo_management_app/features/notifications/bloc/notifications_blo
 import 'package:woo_management_app/features/notifications/repository/notification_repository.dart';
 import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
 import 'package:woo_management_app/features/store/data/store_notice_repository.dart';
+import 'package:woo_management_app/features/orders/data/order_repository.dart';
 import 'package:woo_management_app/features/store/data/woo_api_client.dart';
 
 final sl = GetIt.instance;
@@ -70,6 +71,23 @@ Future<void> init() async {
   sl.registerLazySingleton<ReplyIdentityStore>(() => ReplyIdentityStore(sl()));
   sl.registerLazySingleton<TourStore>(() => TourStore(sl()));
 
+  // WooCommerce REST with the store keys, Basic auth over HTTPS; credentials
+  // are read per request so a change in Settings applies at once.
+  sl.registerLazySingleton<WooApiClient>(
+    () => WooApiClient(
+      credentials: () async {
+        final c = await sl<CredentialStorageService>().getCredentials();
+        return (
+          baseUrl: c['wooUrl'] ?? '',
+          key: c['wooKey'] ?? '',
+          secret: c['wooSecret'] ?? '',
+        );
+      },
+    ),
+  );
+  sl.registerLazySingleton<OrderRepository>(
+    () => WooOrderRepository(sl<WooApiClient>()),
+  );
   // The store notice lives in WordPress core settings, behind the
   // application password rather than the WooCommerce keys.
   sl.registerLazySingleton<StoreNoticeRepository>(

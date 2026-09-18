@@ -250,93 +250,102 @@ class _OrderItem extends StatelessWidget {
     final status = order['status']?.toString() ?? 'unknown';
     final dateCreated = order['date_created']?.toString() ?? '';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.greyB3.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.greyB3.withValues(alpha: 0.2),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _getStatusColor(status).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              _getStatusIcon(status),
-              color: _getStatusColor(status),
-              size: 20,
-            ),
+    return InkWell(
+      onTap:
+          () => Navigator.pushNamed(
+            context,
+            RouteNames.orderDetail,
+            arguments: order['id'],
           ),
-          Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.greyB3.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.greyB3.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _getStatusColor(status).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                _getStatusIcon(status),
+                color: _getStatusColor(status),
+                size: 20,
+              ),
+            ),
+            Gap(12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      AppReusableText(
+                        text: '#$orderId',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      Spacer(),
+                      AppReusableText(
+                        text: '\$$total',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ],
+                  ),
+                  Gap(4),
+                  Row(
+                    children: [
+                      AppReusableText(
+                        text: customerName,
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                      Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(status).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: AppReusableText(
+                          text: status.toUpperCase(),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: _getStatusColor(status),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (dateCreated.isNotEmpty) ...[
+                    Gap(2),
                     AppReusableText(
-                      text: '#$orderId',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                    Spacer(),
-                    AppReusableText(
-                      text: '\$$total',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ],
-                ),
-                Gap(4),
-                Row(
-                  children: [
-                    AppReusableText(
-                      text: customerName,
-                      fontSize: 12,
+                      text: _formatDate(dateCreated),
+                      fontSize: 10,
                       color: AppColors.textSecondary,
                     ),
-                    Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _getStatusColor(status).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: AppReusableText(
-                        text: status.toUpperCase(),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: _getStatusColor(status),
-                      ),
-                    ),
                   ],
-                ),
-                if (dateCreated.isNotEmpty) ...[
-                  Gap(2),
-                  AppReusableText(
-                    text: _formatDate(dateCreated),
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

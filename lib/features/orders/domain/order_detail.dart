@@ -1,0 +1,538 @@
+import 'package:equatable/equatable.dart';
+
+import '../../../core/domain/order_status.dart';
+import '../../../core/utils/html_text.dart';
+
+/// A postal address as WooCommerce stores it on an order. Billing carries
+/// an email and phone; shipping usually only a phone.
+class OrderAddress extends Equatable {
+  const OrderAddress({
+    this.firstName = '',
+    this.lastName = '',
+    this.company = '',
+    this.address1 = '',
+    this.address2 = '',
+    this.city = '',
+    this.state = '',
+    this.postcode = '',
+    this.country = '',
+    this.email = '',
+    this.phone = '',
+  });
+
+  final String firstName;
+  final String lastName;
+  final String company;
+  final String address1;
+  final String address2;
+  final String city;
+  final String state;
+  final String postcode;
+
+  /// Two-letter ISO code, as WooCommerce requires (`US`, `GB`).
+  final String country;
+  final String email;
+  final String phone;
+
+  static const OrderAddress empty = OrderAddress();
+
+  factory OrderAddress.fromJson(Map<String, dynamic>? json) {
+    final j = json ?? const <String, dynamic>{};
+    String s(String k) => (j[k]?.toString() ?? '').trim();
+    return OrderAddress(
+      firstName: s('first_name'),
+      lastName: s('last_name'),
+      company: s('company'),
+      address1: s('address_1'),
+      address2: s('address_2'),
+      city: s('city'),
+      state: s('state'),
+      postcode: s('postcode'),
+      country: s('country'),
+      email: s('email'),
+      phone: s('phone'),
+    );
+  }
+
+  /// The shape WooCommerce accepts back on `PUT /orders/{id}`.
+  Map<String, dynamic> toJson({bool includeEmail = true}) => {
+    'first_name': firstName,
+    'last_name': lastName,
+    'company': company,
+    'address_1': address1,
+    'address_2': address2,
+    'city': city,
+    'state': state,
+    'postcode': postcode,
+    'country': country,
+    if (includeEmail) 'email': email,
+    'phone': phone,
+  };
+
+  String get fullName => '$firstName $lastName'.trim();
+
+  bool get isEmpty => address1.isEmpty && city.isEmpty && fullName.isEmpty;
+
+  /// Lines for display, empty ones dropped.
+  List<String> get lines =>
+      [
+        if (fullName.isNotEmpty) fullName,
+        if (company.isNotEmpty) company,
+        if (address1.isNotEmpty) address1,
+        if (address2.isNotEmpty) address2,
+        [city, state, postcode].where((p) => p.isNotEmpty).join(', '),
+        if (country.isNotEmpty) country,
+      ].where((l) => l.isNotEmpty).toList();
+
+  OrderAddress copyWith({
+    String? firstName,
+    String? lastName,
+    String? company,
+    String? address1,
+    String? address2,
+    String? city,
+    String? state,
+    String? postcode,
+    String? country,
+    String? email,
+    String? phone,
+  }) => OrderAddress(
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    company: company ?? this.company,
+    address1: address1 ?? this.address1,
+    address2: address2 ?? this.address2,
+    city: city ?? this.city,
+    state: state ?? this.state,
+    postcode: postcode ?? this.postcode,
+    country: country ?? this.country,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
+  );
+
+  @override
+  List<Object?> get props => [
+    firstName,
+    lastName,
+    company,
+    address1,
+    address2,
+    city,
+    state,
+    postcode,
+    country,
+    email,
+    phone,
+  ];
+}
+
+/// One product line on an order.
+class OrderLine extends Equatable {
+  const OrderLine({
+    required this.id,
+    required this.productId,
+    required this.variationId,
+    required this.name,
+    required this.sku,
+    required this.quantity,
+    required this.price,
+    required this.subtotal,
+    required this.total,
+    this.imageUrl,
+  });
+
+  final int id;
+  final int productId;
+  final int variationId;
+  final String name;
+  final String sku;
+  final int quantity;
+
+  /// Unit price after discounts, as WooCommerce reports it.
+  final double price;
+  final double subtotal;
+  final double total;
+  final String? imageUrl;
+
+  factory OrderLine.fromJson(Map<String, dynamic> j) {
+    final image = j['image'];
+    final src = image is Map ? image['src']?.toString() : null;
+    return OrderLine(
+      id: _int(j['id']),
+      productId: _int(j['product_id']),
+      variationId: _int(j['variation_id']),
+      name: (j['name']?.toString() ?? '').trim(),
+      sku: (j['sku']?.toString() ?? '').trim(),
+      quantity: _int(j['quantity']),
+      price: _d(j['price']),
+      subtotal: _d(j['subtotal']),
+      total: _d(j['total']),
+      imageUrl: (src ?? '').isEmpty ? null : src,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    productId,
+    variationId,
+    name,
+    sku,
+    quantity,
+    price,
+    subtotal,
+    total,
+    imageUrl,
+  ];
+}
+
+/// A shipment tracking entry from the Advanced Shipment Tracking plugin.
+class ShipmentTracking extends Equatable {
+  const ShipmentTracking({
+    required this.id,
+    required this.provider,
+    required this.number,
+    this.url,
+    this.dateShipped,
+  });
+
+  /// The plugin's own id (a hex string), needed to delete.
+  final String id;
+
+  /// Human name, e.g. "USPS".
+  final String provider;
+  final String number;
+  final String? url;
+  final DateTime? dateShipped;
+
+  factory ShipmentTracking.fromJson(Map<String, dynamic> j) {
+    final provider =
+        (j['formatted_tracking_provider'] ??
+                j['tracking_provider'] ??
+                j['custom_tracking_provider'] ??
+                '')
+            .toString()
+            .trim();
+    final link =
+        (j['formatted_tracking_link'] ??
+                j['tracking_link'] ??
+                j['custom_tracking_link'] ??
+                '')
+            .toString()
+            .trim();
+    final shipped = j['date_shipped']?.toString();
+    return ShipmentTracking(
+      id: (j['tracking_id'] ?? j['id'] ?? '').toString(),
+      provider: provider,
+      number: (j['tracking_number']?.toString() ?? '').trim(),
+      url: link.isEmpty ? null : link,
+      dateShipped:
+          shipped == null || shipped.isEmpty
+              ? null
+              : DateTime.tryParse(shipped),
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, provider, number, url, dateShipped];
+}
+
+/// A carrier the tracking plugin knows, for the picker.
+class TrackingProvider extends Equatable {
+  const TrackingProvider({
+    required this.slug,
+    required this.name,
+    this.country,
+  });
+
+  final String slug;
+  final String name;
+  final String? country;
+
+  @override
+  List<Object?> get props => [slug, name, country];
+}
+
+/// A note on the order: private to staff, or sent to the customer.
+class OrderNote extends Equatable {
+  const OrderNote({
+    required this.id,
+    required this.author,
+    required this.text,
+    required this.customerNote,
+    this.createdAt,
+  });
+
+  final int id;
+  final String author;
+  final String text;
+  final bool customerNote;
+
+  /// UTC.
+  final DateTime? createdAt;
+
+  factory OrderNote.fromJson(Map<String, dynamic> j) {
+    final gmt = j['date_created_gmt']?.toString();
+    return OrderNote(
+      id: _int(j['id']),
+      author: (j['author']?.toString() ?? '').trim(),
+      text: htmlToPlainText(j['note']?.toString() ?? '').trim(),
+      customerNote: j['customer_note'] == true,
+      createdAt:
+          gmt == null || gmt.isEmpty
+              ? null
+              : DateTime.tryParse(gmt.endsWith('Z') ? gmt : '${gmt}Z'),
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, author, text, customerNote, createdAt];
+}
+
+/// A refund already issued against the order.
+class OrderRefund extends Equatable {
+  const OrderRefund({
+    required this.id,
+    required this.amount,
+    required this.reason,
+    this.createdAt,
+  });
+
+  final int id;
+  final double amount;
+  final String reason;
+  final DateTime? createdAt;
+
+  factory OrderRefund.fromJson(Map<String, dynamic> j) {
+    final gmt = j['date_created_gmt']?.toString();
+    return OrderRefund(
+      id: _int(j['id']),
+      amount: _d(j['amount'] ?? j['total']).abs(),
+      reason: (j['reason']?.toString() ?? '').trim(),
+      createdAt:
+          gmt == null || gmt.isEmpty
+              ? null
+              : DateTime.tryParse(gmt.endsWith('Z') ? gmt : '${gmt}Z'),
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, amount, reason, createdAt];
+}
+
+/// Everything the order screen shows, from `GET /orders/{id}`.
+class OrderDetail extends Equatable {
+  const OrderDetail({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.currency,
+    required this.createdAt,
+    required this.billing,
+    required this.shipping,
+    required this.lines,
+    required this.subtotal,
+    required this.discountTotal,
+    required this.shippingTotal,
+    required this.taxTotal,
+    required this.total,
+    required this.refundedTotal,
+    required this.paymentMethod,
+    required this.customerNote,
+    required this.customerId,
+    this.paymentMethodId = '',
+    this.transactionId = '',
+  });
+
+  final int id;
+  final String number;
+  final OrderStatus status;
+  final String currency;
+
+  /// Store time, as WooCommerce sends `date_created`.
+  final DateTime? createdAt;
+  final OrderAddress billing;
+  final OrderAddress shipping;
+  final List<OrderLine> lines;
+  final double subtotal;
+  final double discountTotal;
+  final double shippingTotal;
+  final double taxTotal;
+  final double total;
+
+  /// Sum of refunds already issued.
+  final double refundedTotal;
+
+  /// "Credit card (Stripe)", as the customer saw it.
+  final String paymentMethod;
+  final String paymentMethodId;
+  final String transactionId;
+
+  /// What the customer typed at checkout.
+  final String customerNote;
+  final int customerId;
+
+  double get refundable => (total - refundedTotal).clamp(0, double.infinity);
+
+  /// Paid orders are where item edits move money and stock.
+  bool get isPaid =>
+      status == OrderStatus.processing || status == OrderStatus.completed;
+
+  /// A gateway the store can refund through automatically. Manual methods
+  /// (bank transfer, cash on delivery, cheque) can only be recorded.
+  bool get gatewaySupportsRefund =>
+      paymentMethodId.isNotEmpty &&
+      !const {'bacs', 'cheque', 'cod', ''}.contains(paymentMethodId);
+
+  factory OrderDetail.fromJson(Map<String, dynamic> j) {
+    final rawLines = j['line_items'];
+    final lines = [
+      for (final l in rawLines is List ? rawLines : const [])
+        if (l is Map<String, dynamic>) OrderLine.fromJson(l),
+    ];
+    // WooCommerce lists refunds on the order as {id, reason, total} with a
+    // negative total; the full refund objects come from the refunds route.
+    final rawRefunds = j['refunds'];
+    var refunded = 0.0;
+    for (final r in rawRefunds is List ? rawRefunds : const []) {
+      if (r is Map) refunded += _d(r['total']).abs();
+    }
+    final created = j['date_created']?.toString();
+    return OrderDetail(
+      id: _int(j['id']),
+      number: (j['number']?.toString() ?? '').trim(),
+      status: OrderStatus.fromApi(j['status']?.toString()),
+      currency: (j['currency']?.toString() ?? 'USD').trim(),
+      createdAt:
+          created == null || created.isEmpty
+              ? null
+              : DateTime.tryParse(created),
+      billing: OrderAddress.fromJson(j['billing'] as Map<String, dynamic>?),
+      shipping: OrderAddress.fromJson(j['shipping'] as Map<String, dynamic>?),
+      lines: lines,
+      subtotal: lines.fold(0.0, (n, l) => n + l.subtotal),
+      discountTotal: _d(j['discount_total']),
+      shippingTotal: _d(j['shipping_total']),
+      taxTotal: _d(j['total_tax']),
+      total: _d(j['total']),
+      refundedTotal: refunded,
+      paymentMethod: (j['payment_method_title']?.toString() ?? '').trim(),
+      paymentMethodId: (j['payment_method']?.toString() ?? '').trim(),
+      transactionId: (j['transaction_id']?.toString() ?? '').trim(),
+      customerNote: (j['customer_note']?.toString() ?? '').trim(),
+      customerId: _int(j['customer_id']),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    number,
+    status,
+    currency,
+    createdAt,
+    billing,
+    shipping,
+    lines,
+    subtotal,
+    discountTotal,
+    shippingTotal,
+    taxTotal,
+    total,
+    refundedTotal,
+    paymentMethod,
+    paymentMethodId,
+    transactionId,
+    customerNote,
+    customerId,
+  ];
+}
+
+/// One line's new quantity; zero removes the line.
+class LineQuantityChange extends Equatable {
+  const LineQuantityChange({required this.lineId, required this.quantity});
+
+  final int lineId;
+  final int quantity;
+
+  @override
+  List<Object?> get props => [lineId, quantity];
+}
+
+/// What to refund: either an amount on its own, or specific lines (whose
+/// amounts are summed) plus an optional extra amount for shipping.
+class RefundRequest extends Equatable {
+  const RefundRequest({
+    required this.amount,
+    this.reason = '',
+    this.lines = const [],
+    this.throughGateway = true,
+    this.restock = true,
+  });
+
+  final double amount;
+  final String reason;
+  final List<RefundLine> lines;
+
+  /// Ask the payment gateway to return the money too, not just record it.
+  final bool throughGateway;
+
+  /// Put refunded item quantities back in stock.
+  final bool restock;
+
+  @override
+  List<Object?> get props => [amount, reason, lines, throughGateway, restock];
+}
+
+class RefundLine extends Equatable {
+  const RefundLine({
+    required this.lineId,
+    required this.quantity,
+    required this.total,
+  });
+
+  final int lineId;
+  final int quantity;
+  final double total;
+
+  @override
+  List<Object?> get props => [lineId, quantity, total];
+}
+
+/// A new tracking entry to add.
+class NewTracking extends Equatable {
+  const NewTracking({
+    required this.number,
+    this.providerSlug,
+    this.customProvider,
+    this.customUrl,
+    this.dateShipped,
+    this.markCompleted = false,
+  });
+
+  final String number;
+
+  /// A slug from the providers list, or null with [customProvider] set.
+  final String? providerSlug;
+  final String? customProvider;
+  final String? customUrl;
+  final DateTime? dateShipped;
+
+  /// Also move the order to Completed, as the plugin offers.
+  final bool markCompleted;
+
+  @override
+  List<Object?> get props => [
+    number,
+    providerSlug,
+    customProvider,
+    customUrl,
+    dateShipped,
+    markCompleted,
+  ];
+}
+
+double _d(Object? v) => v == null ? 0 : (double.tryParse(v.toString()) ?? 0);
+int _i(Object? v) =>
+    v == null ? 0 : (int.tryParse(v.toString()) ?? _d(v).round());
+int _int(Object? v) => _i(v);

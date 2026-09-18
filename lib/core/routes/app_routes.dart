@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/core/di/injection_container.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/features/support/presentation/pages/support_inbox_page.dart';
+import 'package:woo_management_app/features/orders/bloc/order_detail_cubit.dart';
+import 'package:woo_management_app/features/orders/data/order_repository.dart';
+import 'package:woo_management_app/features/orders/presentation/pages/order_detail_page.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_all_products_page.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_product_performance_page.dart';
@@ -55,6 +58,19 @@ class AppRouter {
         final ticketId = settings.arguments as String?;
         return MaterialPageRoute(
           builder: (_) => SupportInboxPage(openTicketId: ticketId),
+        );
+      case RouteNames.orderDetail:
+        // Rows pass the id as WooCommerce sent it, which is an int, but a
+        // deep link could carry a string.
+        final raw = settings.arguments;
+        final id = raw is int ? raw : int.tryParse('$raw') ?? 0;
+        return MaterialPageRoute(
+          builder:
+              (_) => BlocProvider(
+                create:
+                    (_) => OrderDetailCubit(sl<OrderRepository>(), id)..load(),
+                child: OrderDetailPage(orderId: id),
+              ),
         );
       case RouteNames.wooAllOrders:
         final orderId = settings.arguments as String?;
