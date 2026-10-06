@@ -38,7 +38,7 @@ class DailyPerformanceChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveGridColor = gridColor ?? AppColors.border.withOpacity(0.1);
+    final effectiveGridColor = gridColor ?? AppColors.border.withValues(alpha: 0.1);
     final effectiveAxisLabelColor = axisLabelColor ?? AppColors.textSecondary;
     final effectiveLineColor = lineColor ?? AppColors.primary;
     final effectiveDotColor = dotColor ?? AppColors.textPrimary;

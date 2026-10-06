@@ -233,12 +233,14 @@ class _SetupScreenState extends State<SetupScreen> {
       _showLoadingDialog(context, 'Loading credentials from cloud...');
 
       await _firestoreService.downloadCredentialsFromFirestore();
+      if (!context.mounted) return;
 
       Navigator.of(context).pop(); // Close loading dialog
 
       // Reload the form with downloaded credentials
       final storage = CredentialStorageService();
       final downloadedCreds = await storage.getCredentials();
+      if (!context.mounted) return;
 
       setState(() {
         creds.clear();
@@ -261,6 +263,7 @@ class _SetupScreenState extends State<SetupScreen> {
       // Rebuild form with new values
       _formKey.currentState?.reset();
     } catch (e) {
+      if (!context.mounted) return;
       Navigator.of(context).pop(); // Close loading dialog
       ToastUtils.showErrorToast(
         context,
@@ -297,6 +300,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
       // Then upload to Firestore
       await _firestoreService.uploadCredentialsToFirestore();
+      if (!context.mounted) return;
 
       Navigator.of(context).pop(); // Close loading dialog
 
@@ -311,6 +315,7 @@ class _SetupScreenState extends State<SetupScreen> {
         description: 'Credentials saved to cloud successfully!',
       );
     } catch (e) {
+      if (!context.mounted) return;
       Navigator.of(context).pop(); // Close loading dialog
       ToastUtils.showErrorToast(
         context,

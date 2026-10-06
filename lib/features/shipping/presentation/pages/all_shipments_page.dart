@@ -851,10 +851,6 @@ class _ShipmentDetailBottomSheet extends StatelessWidget {
     return '$hour:$minute $period';
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.month}/${date.day}/${date.year}';
-  }
-
   Widget _buildSectionTitleWithIcon(IconData icon, String title) {
     return Row(
       children: [

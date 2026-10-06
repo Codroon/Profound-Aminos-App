@@ -109,7 +109,7 @@ export const wcWebhook = functions.https.onRequest(async (req, res) => {
 
         if (event === "order.created") {
             title = "New Order!";
-            message = `New order #${orderId} by ${customerName} — ${total} ${currency}.`;
+            message = `New order #${orderId} by ${customerName} for ${total} ${currency}.`;
             channelId = "orders_channel";
             prefKey = "orders_create";
         } else if (event === "order.refunded" || status === "refunded") {

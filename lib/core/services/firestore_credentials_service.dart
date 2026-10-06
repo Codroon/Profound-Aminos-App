@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'crediential_storage_service.dart';
@@ -31,9 +32,9 @@ class FirestoreCredentialsService {
         'lastUpdated': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      print('[FirestoreCredentials] Credentials uploaded successfully');
+      debugPrint('[FirestoreCredentials] Credentials uploaded successfully');
     } catch (e) {
-      print('[FirestoreCredentials] Failed to upload credentials: $e');
+      debugPrint('[FirestoreCredentials] Failed to upload credentials: $e');
       rethrow;
     }
   }
@@ -55,9 +56,9 @@ class FirestoreCredentialsService {
       final credentials = Map<String, String>.from(data['credentials']);
       await _storageService.saveCredentials(credentials);
 
-      print('[FirestoreCredentials] Credentials downloaded and saved locally');
+      debugPrint('[FirestoreCredentials] Credentials downloaded and saved locally');
     } catch (e) {
-      print('[FirestoreCredentials] Failed to download credentials: $e');
+      debugPrint('[FirestoreCredentials] Failed to download credentials: $e');
       rethrow;
     }
   }
@@ -78,7 +79,7 @@ class FirestoreCredentialsService {
       final doc = await _userCredentialsDoc.get();
       return doc.exists && doc.data() != null;
     } catch (e) {
-      print('[FirestoreCredentials] Error checking Firestore credentials: $e');
+      debugPrint('[FirestoreCredentials] Error checking Firestore credentials: $e');
       return false;
     }
   }
@@ -96,7 +97,7 @@ class FirestoreCredentialsService {
         'credentialKeys': data?['credentials']?.keys?.toList() ?? [],
       };
     } catch (e) {
-      print('[FirestoreCredentials] Error getting credentials info: $e');
+      debugPrint('[FirestoreCredentials] Error getting credentials info: $e');
       return null;
     }
   }

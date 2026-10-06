@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -28,13 +29,13 @@ class ApiService {
       );
       // Status only. The body is a page of real orders, which has no business
       // in a device log.
-      print('[WooCommerce] Status: ${res.statusCode}');
+      debugPrint('[WooCommerce] Status: ${res.statusCode}');
       if (res.statusCode != 200) {
-        print('[WooCommerce] Credential issue: Key/Secret/URL may be invalid.');
+        debugPrint('[WooCommerce] Credential issue: Key/Secret/URL may be invalid.');
       }
       return res.statusCode == 200;
     } catch (e) {
-      print('[WooCommerce] Exception: ${e.toString()}');
+      debugPrint('[WooCommerce] Exception: ${e.toString()}');
       return false;
     }
   }
@@ -42,7 +43,7 @@ class ApiService {
   Future<bool> testWordPress() async {
     if ((creds['wpUser']?.isEmpty ?? true) ||
         (creds['wpPass']?.isEmpty ?? true)) {
-      print(
+      debugPrint(
         '[WordPress] Skipping test: Username or App Password not provided.',
       );
       return true;
@@ -55,15 +56,15 @@ class ApiService {
           'Authorization': _basicAuth(creds['wpUser']!, creds['wpPass']!),
         },
       );
-      print('[WordPress] Status: ${res.statusCode}');
+      debugPrint('[WordPress] Status: ${res.statusCode}');
       if (res.statusCode != 200) {
-        print(
+        debugPrint(
           '[WordPress] Credential issue: Username/App Password/URL may be invalid.',
         );
       }
       return res.statusCode == 200;
     } catch (e) {
-      print('[WordPress] Exception: ${e.toString()}');
+      debugPrint('[WordPress] Exception: ${e.toString()}');
       return false;
     }
   }

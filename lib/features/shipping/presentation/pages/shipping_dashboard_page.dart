@@ -294,9 +294,9 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.12),
+            color: AppColors.primary.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(20),
-            // border: Border.all(color: AppColors.primary.withOpacity(0.4)),
+            // border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -446,7 +446,7 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: AppReusableText(
@@ -649,7 +649,7 @@ class _ShipmentDetailBottomSheetState
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.textSecondary.withOpacity(0.3),
+              color: AppColors.textSecondary.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -825,7 +825,7 @@ class _ShipmentDetailBottomSheetState
                           decoration: BoxDecoration(
                             border: Border(
                               top: BorderSide(
-                                color: AppColors.textSecondary.withOpacity(0.1),
+                                color: AppColors.textSecondary.withValues(alpha: 0.1),
                               ),
                             ),
                           ),
@@ -947,10 +947,6 @@ class _ShipmentDetailBottomSheetState
       0,
       (sum, item) => sum + (item.price * item.quantity),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.month}/${date.day}/${date.year}';
   }
 
   String _formatDateTime(DateTime date) {

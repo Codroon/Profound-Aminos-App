@@ -11,13 +11,20 @@ class NetworkInfoImpl implements NetworkInfo {
   NetworkInfoImpl({Connectivity? connectivity})
     : connectivity = connectivity ?? Connectivity();
 
+  /// connectivity_plus reports every active interface as a list. The phone
+  /// is online when any of them is something other than none.
   @override
   Future<bool> get isConnected async {
-    final connectivityResult = await connectivity.checkConnectivity();
-    return connectivityResult != ConnectivityResult.none;
+    final results = await connectivity.checkConnectivity();
+    return results.any((r) => r != ConnectivityResult.none);
   }
 
   @override
   Stream<ConnectivityResult> get onConnectivityChanged =>
-      connectivity.onConnectivityChanged.map((results) => results.first);
+      connectivity.onConnectivityChanged.map(
+        (results) => results.firstWhere(
+          (r) => r != ConnectivityResult.none,
+          orElse: () => ConnectivityResult.none,
+        ),
+      );
 }

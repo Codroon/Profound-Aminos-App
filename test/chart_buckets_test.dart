@@ -78,7 +78,7 @@ void main() {
         DateTime(2026, 9, 3),
         DateTime(2026, 9, 9),
       );
-      final (revenue, _, __) = buildCustomRangeChart(
+      final (revenue, _, _) = buildCustomRangeChart(
         window: window,
         intervals: [
           {'at': DateTime(2026, 9, 1), 'rev': 10.0, 'ord': 0.0},
@@ -99,7 +99,7 @@ void main() {
         DateTime(2026, 9, 3),
         DateTime(2026, 9, 9),
       );
-      final (revenue, _, __) = buildCustomRangeChart(
+      final (revenue, _, _) = buildCustomRangeChart(
         window: window,
         intervals: [
           {'at': null, 'rev': 99.0, 'ord': 1.0},

@@ -78,7 +78,7 @@ class _HighlightContainerState extends State<HighlightContainer>
 
   @override
   Widget build(BuildContext context) {
-    final defaultColor = Theme.of(context).primaryColor.withOpacity(0.18);
+    final defaultColor = Theme.of(context).primaryColor.withValues(alpha: 0.18);
     final activeColor = widget.highlightColor ?? defaultColor;
 
     return AnimatedBuilder(
@@ -94,8 +94,8 @@ class _HighlightContainerState extends State<HighlightContainer>
                   child: IgnorePointer(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: activeColor.withOpacity(
-                          activeColor.opacity * _opacityAnimation.value,
+                        color: activeColor.withValues(alpha: 
+                          activeColor.a * _opacityAnimation.value,
                         ),
                         borderRadius: widget.borderRadius,
                       ),

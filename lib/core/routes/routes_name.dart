@@ -39,6 +39,4 @@ class RouteNames {
   // Other Routes
   static const String notifications = '/notifications';
   static const String leaderboard = '/leaderboard';
-  static const String bettingHistory = '/betting/history';
-  static const String bettingStats = '/betting/stats';
 }

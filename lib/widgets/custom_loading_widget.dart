@@ -86,9 +86,9 @@ class _SpinnerPainter extends CustomPainter {
       startAngle: 0.0,
       endAngle: 6.28319, // 2*pi
       colors: [
-        color.withOpacity(0.1),
-        color.withOpacity(0.3),
-        color.withOpacity(0.7),
+        color.withValues(alpha: 0.1),
+        color.withValues(alpha: 0.3),
+        color.withValues(alpha: 0.7),
         color,
       ],
       stops: const [0.0, 0.5, 0.85, 1.0],
@@ -112,7 +112,7 @@ class _SpinnerPainter extends CustomPainter {
     // Optional: subtle glow
     final glowPaint =
         Paint()
-          ..color = color.withOpacity(0.18)
+          ..color = color.withValues(alpha: 0.18)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth * 1.5;

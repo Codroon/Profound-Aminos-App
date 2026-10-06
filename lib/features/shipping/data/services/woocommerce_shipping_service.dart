@@ -62,6 +62,18 @@ class WooCommerceShippingService {
     return _credCache;
   }
 
+  /// Basic auth from the stored key and secret, the way the rest of the app
+  /// talks to WooCommerce. Sent as query parameters they would land in the
+  /// host's access logs on every request.
+  static Map<String, String> _headers(Map<String, String> credentials) {
+    final pair =
+        '${credentials['consumer_key']}:${credentials['consumer_secret']}';
+    return {
+      'Accept': 'application/json',
+      'Authorization': 'Basic ${base64Encode(utf8.encode(pair))}',
+    };
+  }
+
   /// Clear credential cache (call after credential update)
   static void clearCredentialCache() {
     _credCache = null;
@@ -89,8 +101,6 @@ class WooCommerceShippingService {
       }
 
       final queryParams = <String, String>{
-        'consumer_key': credentials['consumer_key']!,
-        'consumer_secret': credentials['consumer_secret']!,
         'per_page': perPage.toString(),
         'page': page.toString(),
         'orderby': 'date',
@@ -115,7 +125,7 @@ class WooCommerceShippingService {
       );
 
       final response = await _client
-          .get(uri, headers: {'Accept': 'application/json'})
+          .get(uri, headers: _headers(credentials))
           .timeout(_timeout);
 
       if (response.statusCode == 200) {
@@ -189,8 +199,6 @@ class WooCommerceShippingService {
       if (credentials == null) return 0;
 
       final queryParams = <String, String>{
-        'consumer_key': credentials['consumer_key']!,
-        'consumer_secret': credentials['consumer_secret']!,
         'status': status,
         'per_page': '1',
       };
@@ -204,7 +212,9 @@ class WooCommerceShippingService {
         '$baseUrl$_apiPath/orders',
       ).replace(queryParameters: queryParams);
 
-      final response = await _client.get(uri).timeout(_timeout);
+      final response = await _client
+          .get(uri, headers: _headers(credentials))
+          .timeout(_timeout);
       if (response.statusCode == 200) {
         final totalStr = response.headers['x-wp-total'];
         if (totalStr != null) return int.tryParse(totalStr) ?? 0;
@@ -319,7 +329,7 @@ class WooCommerceShippingService {
 
       AppLog.ok(
         'WooShipping',
-        'getShipmentStats computed — pending:$pending transit:$inTransit '
+        'getShipmentStats computed: pending:$pending transit:$inTransit '
             'delivered:$completedCount total:$total',
       );
 
@@ -334,18 +344,16 @@ class WooCommerceShippingService {
   static Future<ShipmentOrder?> fetchShipmentById(int orderId) async {
     try {
       final credentials = await _getCredentials();
-      if (credentials == null)
+      if (credentials == null) {
         throw Exception('WooCommerce credentials not found');
+      }
 
       final baseUrl = credentials['base_url']!;
-      final uri = Uri.parse('$baseUrl$_apiPath/orders/$orderId').replace(
-        queryParameters: {
-          'consumer_key': credentials['consumer_key']!,
-          'consumer_secret': credentials['consumer_secret']!,
-        },
-      );
+      final uri = Uri.parse('$baseUrl$_apiPath/orders/$orderId');
 
-      final response = await _client.get(uri).timeout(_timeout);
+      final response = await _client
+          .get(uri, headers: _headers(credentials))
+          .timeout(_timeout);
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
         return ShipmentOrder.fromWooCommerceJson(json);

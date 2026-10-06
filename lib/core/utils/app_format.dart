@@ -75,8 +75,8 @@ class AppFormat {
     final local = d.toLocal();
     final diff = DateTime.now().difference(local);
 
-    if (diff.isNegative)
-      return dateTime(local); // clock skew — don't say "-3m ago"
+    // Clock skew: don't say "-3m ago".
+    if (diff.isNegative) return dateTime(local);
     if (diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';

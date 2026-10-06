@@ -34,8 +34,9 @@ class WordpressService {
     await _loadCredentials();
 
     if (_baseUrl.isEmpty) throw Exception('WordPress URL not configured');
-    if (_wpUser.isEmpty || _wpPass.isEmpty)
+    if (_wpUser.isEmpty || _wpPass.isEmpty) {
       throw Exception('WordPress credentials not configured');
+    }
 
     final List<String> imageUrls = [];
 

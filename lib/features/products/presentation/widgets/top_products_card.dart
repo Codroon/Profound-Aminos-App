@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:woo_management_app/core/theme/app_colors.dart';
-import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_event.dart';
 import 'package:woo_management_app/features/products/data/models/top_product_model.dart';
 import 'package:woo_management_app/widgets/app_reusable_text.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';

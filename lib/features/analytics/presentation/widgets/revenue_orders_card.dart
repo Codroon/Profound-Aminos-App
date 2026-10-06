@@ -69,7 +69,7 @@ class _RevenueOrdersCardState extends State<RevenueOrdersCard> {
     // so a preset held across midnight still means what it says.
     final now = StoreTime.now();
     final tz = StoreTime.offsetSuffix;
-    final pad = (int v) => v.toString().padLeft(2, '0');
+    String pad(int v) => v.toString().padLeft(2, '0');
 
     final start = w.after ?? DateTime(now.year - 15, 1, 1);
     final end = w.before ?? now;

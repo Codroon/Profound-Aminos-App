@@ -57,7 +57,7 @@ class ProductCard extends StatelessWidget {
                 width: 78,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: (productIconColor ?? AppColors.secondary).withOpacity(
+                  color: (productIconColor ?? AppColors.secondary).withValues(alpha: 
                     0.15,
                   ),
                   borderRadius: BorderRadius.circular(15),

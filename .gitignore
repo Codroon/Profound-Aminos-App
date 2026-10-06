@@ -50,3 +50,11 @@ firebase_migration/
 # Local tooling / generated build config (not part of app source)
 CLAUDE.md
 ExportOptions.plist
+
+# Signing material, never committed
+android/key.properties
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

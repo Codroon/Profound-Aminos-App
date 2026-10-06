@@ -26,7 +26,7 @@ class CustomProgressBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(height / 2),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: backgroundColor.withOpacity(0.2),
+              backgroundColor: backgroundColor.withValues(alpha: 0.2),
               valueColor: AlwaysStoppedAnimation<Color>(color),
               minHeight: height, // Height of the progress bar
             ),

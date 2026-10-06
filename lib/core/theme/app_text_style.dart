@@ -41,7 +41,7 @@ class AppTextStyles {
   static TextStyle get secondaryTextStyle => TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,
-    color: AppColors.textPrimary.withOpacity(0.87),
+    color: AppColors.textPrimary.withValues(alpha: 0.87),
     height: 1.5,
   );
 
@@ -120,7 +120,7 @@ class AppTextStyles {
   static TextStyle get appBarTextStyle => TextStyle(
     fontSize: 22,
     fontWeight: FontWeight.w700,
-    color: AppColors.textPrimary.withOpacity(0.87),
+    color: AppColors.textPrimary.withValues(alpha: 0.87),
     height: 1.4,
   );
 

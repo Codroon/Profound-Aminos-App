@@ -176,9 +176,7 @@ class PushNotificationService {
       );
 
       if (token != null) {
-        debugPrint(
-          '[PushNotification] FCM Token: ${token.substring(0, 20)}...',
-        );
+        debugPrint('[PushNotification] FCM token received.');
         await _saveTokenToFirestore(token);
       }
     } catch (e) {
@@ -194,7 +192,7 @@ class PushNotificationService {
           .timeout(const Duration(seconds: 3));
 
       if (wooUrl == null || wooUrl.isEmpty) {
-        debugPrint('[PushNotification] No wooUrl found — skipping token save.');
+        debugPrint('[PushNotification] No wooUrl found, skipping token save.');
         return;
       }
 

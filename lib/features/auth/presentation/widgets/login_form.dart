@@ -145,7 +145,7 @@ class _LoginFormState extends State<LoginForm> {
                   // Blur background
                   BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                    child: Container(color: Colors.black.withOpacity(0.3)),
+                    child: Container(color: Colors.black.withValues(alpha: 0.3)),
                   ),
                   // Centered Dialog
                   Center(

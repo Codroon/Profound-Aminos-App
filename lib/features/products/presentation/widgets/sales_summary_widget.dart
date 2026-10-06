@@ -114,7 +114,7 @@ class SalesItemWidget extends StatelessWidget {
                 width: 61,
                 height: 61,
                 decoration: BoxDecoration(
-                  color: iconBackgroundColor.withOpacity(0.15),
+                  color: iconBackgroundColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child:

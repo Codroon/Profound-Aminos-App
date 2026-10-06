@@ -70,10 +70,8 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
   void _showTourOnce() {
     if (!mounted) return;
     final tour = sl<TourStore>();
-    debugPrint('[Tour] seen=${tour.seen}');
     if (tour.seen) return;
     Navigator.of(context).push(IntroTourPage.route(onDone: tour.markSeen));
-    debugPrint('[Tour] pushed');
   }
 
   @override
@@ -94,7 +92,7 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
           color: AppColors.cardDark,
           border: Border(
             top: BorderSide(
-              color: AppColors.border.withOpacity(0.1),
+              color: AppColors.border.withValues(alpha: 0.1),
               width: 0.5,
             ),
           ),
@@ -180,7 +178,7 @@ class _BottomNavScreenState extends State<BottomNavScreen> {
                 decoration: BoxDecoration(
                   color:
                       isSelected
-                          ? AppColors.primary.withOpacity(0.2)
+                          ? AppColors.primary.withValues(alpha: 0.2)
                           : Colors.transparent,
                   shape: BoxShape.circle,
                 ),

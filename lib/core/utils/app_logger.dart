@@ -9,9 +9,9 @@ import 'package:flutter/foundation.dart';
 /// when each request fires, how long it took, and whether it hit the network,
 /// the cache, or timed out.
 ///
-/// Every message is redacted before it is printed — see [_redact]. WooCommerce
-/// authenticates with the key and secret in the query string, so any logged URL
-/// or error carries live store credentials unless they are stripped.
+/// Every message is redacted before it is printed, see [_redact]. The app now
+/// sends the WooCommerce key and secret in the Authorization header, but a
+/// logged URL or error from any older path must never carry live credentials.
 class AppLog {
   AppLog._();
 

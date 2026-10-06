@@ -51,11 +51,6 @@ class _WeeklyBarChartState extends State<WeeklyBarChart>
             ? (maxValue * 1.2).ceilToDouble()
             : 10; // Add 20% padding and round up
 
-    // Debug information
-    print('[WeeklyBarChart] Received data: ${widget.data}');
-    print('[WeeklyBarChart] Using data: $actualData');
-    print('[WeeklyBarChart] Max value: $maxValue, Dynamic maxY: $dynamicMaxY');
-
     return Container(
       height: 317,
       padding: const EdgeInsets.all(20),
@@ -316,7 +311,7 @@ class _WeeklyBarChartState extends State<WeeklyBarChart>
 //             borderRadius: BorderRadius.circular(12),
 //             boxShadow: [
 //               BoxShadow(
-//                 color: _getBarColor(index).withOpacity(0.3),
+//                 color: _getBarColor(index).withValues(alpha: 0.3),
 //                 blurRadius: 8,
 //                 offset: const Offset(0, 4),
 //               ),
@@ -352,9 +347,9 @@ class _WeeklyBarChartState extends State<WeeklyBarChart>
 //       begin: Alignment.bottomCenter,
 //       end: Alignment.topCenter,
 //       colors: [
-//         barColor.withOpacity(0.8),
+//         barColor.withValues(alpha: 0.8),
 //         barColor,
-//         barColor.withOpacity(0.9),
+//         barColor.withValues(alpha: 0.9),
 //       ],
 //       stops: const [0.0, 0.5, 1.0],
 //     );

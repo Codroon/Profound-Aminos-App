@@ -26,7 +26,7 @@ class ToastUtils {
       ),
       toastAlignment: position,
       animationType:
-          position == MotionToastPosition.top
+          position.y < 0
               ? AnimationType.slideInFromTop
               : AnimationType.slideInFromBottom,
       height: 80,
@@ -49,7 +49,7 @@ class ToastUtils {
       description: Text(description),
       toastAlignment: position,
       animationType:
-          position == MotionToastPosition.top
+          position.y < 0
               ? AnimationType.slideInFromTop
               : AnimationType.slideInFromBottom,
       height: 80,
@@ -71,7 +71,7 @@ class ToastUtils {
       description: Text(description),
       toastAlignment: position,
       animationType:
-          position == MotionToastPosition.top
+          position.y < 0
               ? AnimationType.slideInFromTop
               : AnimationType.slideInFromBottom,
       height: 80,
@@ -95,7 +95,7 @@ class ToastUtils {
       description: Text(description),
       toastAlignment: position,
       animationType:
-          position == MotionToastPosition.top
+          position.y < 0
               ? AnimationType.slideInFromTop
               : AnimationType.slideInFromBottom,
       height: 80,
@@ -117,7 +117,7 @@ class ToastUtils {
       description: Text(description),
       toastAlignment: position,
       animationType:
-          position == MotionToastPosition.top
+          position.y < 0
               ? AnimationType.slideInFromTop
               : AnimationType.slideInFromBottom,
       height: 80,

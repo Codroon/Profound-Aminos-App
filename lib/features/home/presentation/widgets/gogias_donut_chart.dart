@@ -68,7 +68,7 @@ class OrderDonutChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        Divider(color: AppColors.border.withOpacity(0.1)),
+        Divider(color: AppColors.border.withValues(alpha: 0.1)),
         const SizedBox(height: 16),
         Wrap(
           spacing: 16,

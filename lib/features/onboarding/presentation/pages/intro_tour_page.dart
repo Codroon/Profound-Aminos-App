@@ -60,7 +60,6 @@ class _IntroTourPageState extends State<IntroTourPage> {
   void _finish() {
     if (_finished) return;
     _finished = true;
-    debugPrint('[Tour] finished on slide ${_page + 1}');
     widget.onDone();
     Navigator.of(context).pop();
   }

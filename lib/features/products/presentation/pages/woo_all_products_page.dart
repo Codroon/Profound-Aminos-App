@@ -155,7 +155,7 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                 ),
                 filled: _isSearching,
                 fillColor:
-                    _isSearching ? AppColors.primary.withOpacity(0.05) : null,
+                    _isSearching ? AppColors.primary.withValues(alpha: 0.05) : null,
               ),
               onChanged: (value) {
                 if (value.isEmpty && _searchQuery.isNotEmpty) {

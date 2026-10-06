@@ -25,7 +25,7 @@ class SalesOverviewCard extends StatelessWidget {
   final double salesAmountFontSize;
   final double percentageFontSize;
 
-  SalesOverviewCard({
+  const SalesOverviewCard({
     super.key,
     this.title = 'Total Sales',
     required this.salesAmount,
@@ -118,9 +118,9 @@ class SalesOverviewCard extends StatelessWidget {
                             gradient: LinearGradient(
                               colors: [
                                 (chartAreaColor ?? AppColors.chartRed)
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 (chartAreaColor ?? AppColors.chartRed)
-                                    .withOpacity(0.1),
+                                    .withValues(alpha: 0.1),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,

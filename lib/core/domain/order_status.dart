@@ -79,7 +79,7 @@ enum OrderStatus {
         return 'failed';
       case OrderStatus.unknown:
         throw StateError(
-          'OrderStatus.unknown cannot be written back — it represents a status '
+          'OrderStatus.unknown cannot be written back, it represents a status '
           'this app does not model (likely a plugin-defined one).',
         );
     }

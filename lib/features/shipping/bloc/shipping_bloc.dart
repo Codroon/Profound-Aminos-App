@@ -100,7 +100,7 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
 
       AppLog.ok(
         'Shipping',
-        'Refresh DONE in ${sw.elapsedMilliseconds}ms — '
+        'Refresh DONE in ${sw.elapsedMilliseconds}ms: '
             '${shipments.length} shipments, pending:${stats.pending} '
             'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}',
       );
@@ -157,7 +157,7 @@ class ShippingBloc extends Bloc<ShippingEvent, ShippingState> {
 
       AppLog.ok(
         'Shipping',
-        'Stats DONE in ${sw.elapsedMilliseconds}ms — pending:${stats.pending} '
+        'Stats DONE in ${sw.elapsedMilliseconds}ms: pending:${stats.pending} '
             'transit:${stats.inTransit} delivered:${stats.delivered} total:${stats.total}',
       );
     } catch (e) {

@@ -207,8 +207,9 @@ class _AddressSheetState extends State<AddressSheet> {
                 validator: (v) {
                   final s = (v ?? '').trim();
                   if (s.isEmpty) return 'Required';
-                  if (!s.contains('@') || !s.contains('.'))
+                  if (!s.contains('@') || !s.contains('.')) {
                     return 'Enter a valid email';
+                  }
                   return null;
                 },
                 onChanged:

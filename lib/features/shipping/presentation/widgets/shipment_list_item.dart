@@ -22,7 +22,7 @@ class ShipmentListItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardDark,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _getStatusColor().withOpacity(0.2)),
+          border: Border.all(color: _getStatusColor().withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
@@ -30,7 +30,7 @@ class ShipmentListItem extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: _getStatusColor().withOpacity(0.1),
+                color: _getStatusColor().withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(_getStatusIcon(), color: _getStatusColor(), size: 22),
@@ -82,7 +82,7 @@ class ShipmentListItem extends StatelessWidget {
                       AppReusableText(
                         text: _formatDate(shipment.dateCreated),
                         fontSize: 11,
-                        color: AppColors.textSecondary.withOpacity(0.7),
+                        color: AppColors.textSecondary.withValues(alpha: 0.7),
                       ),
                       if (shipment.hasTracking) ...[
                         const Gap(8),
@@ -101,7 +101,7 @@ class ShipmentListItem extends StatelessWidget {
             // Arrow
             Icon(
               Icons.arrow_forward_ios,
-              color: AppColors.textSecondary.withOpacity(0.5),
+              color: AppColors.textSecondary.withValues(alpha: 0.5),
               size: 16,
             ),
           ],
@@ -150,7 +150,7 @@ class ShipmentListItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: AppReusableText(

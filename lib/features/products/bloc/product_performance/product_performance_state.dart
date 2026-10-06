@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../data/models/top_product_model.dart';
-import 'product_performance_event.dart';
 import 'package:woo_management_app/core/domain/date_window.dart';
 
 /// Holds the independent state of both cards on the product-performance page:

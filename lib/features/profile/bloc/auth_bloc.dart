@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
@@ -37,10 +38,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await _storageService.saveCredentials(event.credentials);
       _invalidateCredentialCaches();
-      print('[AuthBloc] Credentials saved successfully.');
+      debugPrint('[AuthBloc] Credentials saved successfully.');
       emit(AuthSuccess());
     } catch (e) {
-      print('[AuthBloc] Failed to save credentials: ${e.toString()}');
+      debugPrint('[AuthBloc] Failed to save credentials: ${e.toString()}');
       emit(AuthFailure('Failed to save credentials.'));
     }
   }
@@ -54,17 +55,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final tester = ApiService(event.credentials);
       final wooOK = await tester.testWooCommerce();
       final wpOK = await tester.testWordPress();
-      print('[AuthBloc] WooCommerce OK: $wooOK, WordPress OK: $wpOK');
+      debugPrint('[AuthBloc] WooCommerce OK: $wooOK, WordPress OK: $wpOK');
       if (wooOK) {
         emit(AuthSuccess());
       } else {
         String failMsg = 'WooCommerce credentials are required and failed.\n';
         if (!wooOK) failMsg += 'WooCommerce failed.';
-        print('[AuthBloc] $failMsg');
+        debugPrint('[AuthBloc] $failMsg');
         emit(AuthFailure(failMsg));
       }
     } catch (e) {
-      print('[AuthBloc] Error testing credentials: ${e.toString()}');
+      debugPrint('[AuthBloc] Error testing credentials: ${e.toString()}');
       emit(AuthFailure('Error testing credentials.'));
     }
   }
@@ -85,10 +86,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             (e) => '${e.key}=${(e.value?.isEmpty ?? true) ? 'empty' : 'set'}',
           )
           .join(', ');
-      print('[AuthBloc] Credentials loaded: {$summary}');
+      debugPrint('[AuthBloc] Credentials loaded: {$summary}');
       emit(CredentialsLoaded(creds));
     } catch (e) {
-      print('[AuthBloc] Failed to load credentials: ${e.toString()}');
+      debugPrint('[AuthBloc] Failed to load credentials: ${e.toString()}');
       emit(AuthFailure('Failed to load credentials.'));
     }
   }
@@ -101,10 +102,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await _storageService.clearAll();
       _invalidateCredentialCaches();
-      print('[AuthBloc] Credentials cleared.');
+      debugPrint('[AuthBloc] Credentials cleared.');
       emit(AuthSuccess());
     } catch (e) {
-      print('[AuthBloc] Failed to clear credentials: ${e.toString()}');
+      debugPrint('[AuthBloc] Failed to clear credentials: ${e.toString()}');
       emit(AuthFailure('Failed to clear credentials.'));
     }
   }
