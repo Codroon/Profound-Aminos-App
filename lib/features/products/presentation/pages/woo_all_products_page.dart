@@ -155,7 +155,9 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                 ),
                 filled: _isSearching,
                 fillColor:
-                    _isSearching ? AppColors.primary.withValues(alpha: 0.05) : null,
+                    _isSearching
+                        ? AppColors.primary.withValues(alpha: 0.05)
+                        : null,
               ),
               onChanged: (value) {
                 if (value.isEmpty && _searchQuery.isNotEmpty) {
@@ -241,7 +243,10 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                                     });
                                     // Then trigger the actual deletion in the backend
                                     context.read<ProductBloc>().add(
-                                      DeleteProduct(product['id']),
+                                      DeleteProduct(
+                                        product['id'],
+                                        name: product['name']?.toString(),
+                                      ),
                                     );
                                   },
                                 );
@@ -327,7 +332,10 @@ class _WooAllProductsPageState extends State<WooAllProductsPage> {
                         });
                         // Then trigger the actual deletion in the backend
                         context.read<ProductBloc>().add(
-                          DeleteProduct(product['id']),
+                          DeleteProduct(
+                            product['id'],
+                            name: product['name']?.toString(),
+                          ),
                         );
                       },
                     );

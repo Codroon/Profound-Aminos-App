@@ -1,4 +1,7 @@
 import 'package:woo_management_app/core/services/woocommerce_service.dart';
+import 'package:woo_management_app/core/di/injection_container.dart';
+import 'package:woo_management_app/features/audit/data/audit_log.dart';
+import 'package:woo_management_app/features/audit/domain/audit_entry.dart';
 import 'package:woo_management_app/widgets/order_status_sheet.dart';
 import 'package:woo_management_app/widgets/status_pill.dart';
 import 'package:woo_management_app/core/domain/order_status.dart';
@@ -603,6 +606,15 @@ class _ShipmentDetailBottomSheetState
       final updated = await WooCommerceService().updateOrderStatus(id, picked);
       if (!mounted) return;
       final confirmed = OrderStatus.fromApi(updated['status']?.toString());
+      sl<AuditLog>().record(
+        AuditEvent.order(
+          action: 'status',
+          number: '$id',
+          customer: shipment.customerName,
+          summary: 'Marked order #$id as ${confirmed.label.toLowerCase()}',
+          details: {'from': previous.apiValue, 'to': confirmed.apiValue},
+        ),
+      );
       setState(() {
         _optimistic = confirmed;
         _saving = false;
@@ -825,7 +837,9 @@ class _ShipmentDetailBottomSheetState
                           decoration: BoxDecoration(
                             border: Border(
                               top: BorderSide(
-                                color: AppColors.textSecondary.withValues(alpha: 0.1),
+                                color: AppColors.textSecondary.withValues(
+                                  alpha: 0.1,
+                                ),
                               ),
                             ),
                           ),

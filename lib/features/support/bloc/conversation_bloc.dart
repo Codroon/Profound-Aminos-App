@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../audit/data/audit_log.dart';
+import '../../audit/domain/audit_entry.dart';
+
 import '../data/ticket_repository.dart';
 import '../domain/ticket.dart';
 import '../domain/ticket_status.dart';
@@ -77,13 +80,16 @@ class ConversationStatusChanged extends ConversationEvent {
 }
 
 class ConversationAssigneeChanged extends ConversationEvent {
-  const ConversationAssigneeChanged(this.assigneeId);
+  const ConversationAssigneeChanged(this.assigneeId, {this.assigneeName});
 
   /// Agent or team id; null unassigns.
   final String? assigneeId;
 
+  /// The name shown for [assigneeId], for the activity log.
+  final String? assigneeName;
+
   @override
-  List<Object?> get props => [assigneeId];
+  List<Object?> get props => [assigneeId, assigneeName];
 }
 
 class ConversationTagsChanged extends ConversationEvent {
@@ -242,7 +248,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     this._repository, {
     required String ticketId,
     this.onTicketChanged,
-  }) : super(ConversationState(ticketId: ticketId)) {
+    AuditLog? audit,
+  }) : _audit = audit ?? MemoryAuditLog(),
+       super(ConversationState(ticketId: ticketId)) {
     on<ConversationOpened>(_onOpened);
     on<ConversationRefreshed>(_onRefreshed);
     on<ConversationReplySent>(_onReplySent);
@@ -254,9 +262,28 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   }
 
   final SupportTicketRepository _repository;
+  final AuditLog _audit;
   final void Function(Ticket ticket)? onTicketChanged;
 
   int _outboxSeq = 0;
+
+  /// "ticket #123", or the id when Richpanel gave it no number.
+  String _name(Ticket t) =>
+      t.displayNumber.isEmpty ? 'ticket ${t.id}' : 'ticket ${t.displayNumber}';
+
+  AuditEvent _event(
+    Ticket t,
+    String action,
+    String summary, [
+    Map<String, Object?> details = const {},
+  ]) => AuditEvent.ticket(
+    action: action,
+    id: t.id,
+    display: _name(t),
+    customer: t.customerName,
+    summary: summary,
+    details: details,
+  );
 
   Future<void> _onOpened(
     ConversationOpened event,
@@ -354,6 +381,16 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         privateNote: message.privateNote,
       );
       _publish(ticket);
+      _audit.record(
+        _event(
+          ticket,
+          message.privateNote ? 'note' : 'reply',
+          message.privateNote
+              ? 'Added a private note on ${_name(ticket)}'
+              : 'Replied to ${ticket.customerName} on ${_name(ticket)}',
+          {'text': auditExcerpt(message.body), 'authorId': message.authorId},
+        ),
+      );
       emit(
         state.copyWith(
           ticket: ticket,
@@ -388,6 +425,21 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       optimistic: before.copyWith(status: event.status),
       request: () => _repository.setStatus(state.ticketId, event.status),
       revertTo: before,
+      audit:
+          (t) => _event(
+            t,
+            'status',
+            switch (event.status) {
+              TicketStatus.closed => 'Closed ${_name(t)}',
+              TicketStatus.snoozed => 'Snoozed ${_name(t)}',
+              TicketStatus.open =>
+                before.status.isClosed
+                    ? 'Reopened ${_name(t)}'
+                    : 'Opened ${_name(t)}',
+              _ => 'Changed ${_name(t)} to ${event.status.label}',
+            },
+            {'from': before.status.apiValue, 'to': event.status.apiValue},
+          ),
     );
   }
 
@@ -407,6 +459,15 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       optimistic: before.copyWith(assigneeId: event.assigneeId),
       request: () => _repository.assign(state.ticketId, event.assigneeId),
       revertTo: before,
+      audit:
+          (t) => _event(
+            t,
+            'assignee',
+            event.assigneeId == null
+                ? 'Unassigned ${_name(t)}'
+                : 'Assigned ${_name(t)} to ${event.assigneeName ?? 'someone'}',
+            {'from': before.assigneeId, 'to': event.assigneeId},
+          ),
     );
   }
 
@@ -440,6 +501,11 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         return latest;
       },
       revertTo: before,
+      audit:
+          (t) => _event(t, 'tags', 'Changed the tags on ${_name(t)}', {
+            'added': added,
+            'removed': removed,
+          }),
     );
   }
 
@@ -449,11 +515,13 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     required Ticket optimistic,
     required Future<Ticket> Function() request,
     required Ticket revertTo,
+    AuditEvent Function(Ticket ticket)? audit,
   }) async {
     emit(state.copyWith(ticket: optimistic, action: action));
     try {
       final ticket = await request();
       _publish(ticket);
+      if (audit != null) _audit.record(audit(ticket));
       emit(state.copyWith(ticket: ticket, action: ConversationAction.none));
     } catch (e) {
       final failure = await SupportFailure.from(e);

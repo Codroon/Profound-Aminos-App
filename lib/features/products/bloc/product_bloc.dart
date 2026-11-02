@@ -2,13 +2,18 @@ import 'dart:developer' as developer;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'product_event.dart';
 import 'product_state.dart';
+import '../../audit/data/audit_log.dart';
+import '../../audit/domain/audit_entry.dart';
 import '../repository/product_repository.dart';
 
 class ProductBloc extends Bloc<ProductEvent, ProductState> {
   final ProductRepository repository;
+  final AuditLog _audit;
   List<dynamic>? _cachedProducts;
 
-  ProductBloc({required this.repository}) : super(ProductInitial()) {
+  ProductBloc({required this.repository, AuditLog? audit})
+    : _audit = audit ?? MemoryAuditLog(),
+      super(ProductInitial()) {
     on<FetchProducts>(_onFetchProducts);
     on<CreateProduct>(_onCreateProduct);
     on<UpdateProduct>(_onUpdateProduct);
@@ -94,7 +99,17 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         name: 'ProductBloc',
       );
 
-      await repository.createProduct(productData);
+      final created = await repository.createProduct(productData);
+      final name = (productData['name'] ?? created['name'] ?? '').toString();
+      _audit.record(
+        AuditEvent.product(
+          action: 'created',
+          id: created['id']?.toString(),
+          name: name,
+          summary: 'Created product $name',
+          details: {'fields': productData.keys.toList()},
+        ),
+      );
       emit(ProductOperationSuccess('Product created successfully.'));
       add(const FetchProducts());
     } catch (e, stackTrace) {
@@ -163,7 +178,20 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         ];
       }
 
-      await repository.updateProduct(event.id, productData);
+      final updated = await repository.updateProduct(event.id, productData);
+      final name = (productData['name'] ?? updated['name'] ?? '').toString();
+      _audit.record(
+        AuditEvent.product(
+          action: 'updated',
+          id: '${event.id}',
+          name: name,
+          summary:
+              name.isEmpty
+                  ? 'Edited product #${event.id}'
+                  : 'Edited product $name',
+          details: {'fields': productData.keys.toList()},
+        ),
+      );
       emit(ProductOperationSuccess('Product updated successfully.'));
       add(const FetchProducts());
     } catch (e, stackTrace) {
@@ -179,6 +207,18 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     emit(ProductLoading());
     try {
       await repository.deleteProduct(event.id);
+      final name = event.name ?? '';
+      _audit.record(
+        AuditEvent.product(
+          action: 'deleted',
+          id: '${event.id}',
+          name: name,
+          summary:
+              name.isEmpty
+                  ? 'Deleted product #${event.id}'
+                  : 'Deleted product $name',
+        ),
+      );
       emit(ProductOperationSuccess('Product deleted successfully.'));
       add(const FetchProducts());
     } catch (e, stackTrace) {

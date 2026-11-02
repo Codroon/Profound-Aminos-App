@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../audit/data/audit_log.dart';
+import '../../../audit/domain/audit_entry.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../widgets/app_toast.dart';
 import '../../data/store_notice_repository.dart';
@@ -101,6 +103,22 @@ class _StoreNoticeSheetState extends State<StoreNoticeSheet> {
         StoreNotice(enabled: _enabled, text: text),
       );
       if (!mounted) return;
+      final was = _loaded;
+      sl<AuditLog>().record(
+        AuditEvent(
+          action: 'store.notice',
+          targetType: AuditTargetType.store,
+          targetId: 'notice',
+          label: 'Store notice',
+          summary:
+              was != null && was.enabled != saved.enabled
+                  ? (saved.enabled
+                      ? 'Turned the store notice on'
+                      : 'Turned the store notice off')
+                  : 'Changed the store notice',
+          details: {'enabled': saved.enabled, 'text': auditExcerpt(saved.text)},
+        ),
+      );
       HapticFeedback.mediumImpact();
       Navigator.of(context).pop();
       AppToast.success(

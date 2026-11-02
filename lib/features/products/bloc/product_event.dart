@@ -63,7 +63,10 @@ class UpdateProduct extends ProductEvent {
 
 class DeleteProduct extends ProductEvent {
   final int id;
-  const DeleteProduct(this.id);
+
+  /// For the activity log; the store no longer has the product to ask.
+  final String? name;
+  const DeleteProduct(this.id, {this.name});
   @override
-  List<Object?> get props => [id];
+  List<Object?> get props => [id, name];
 }

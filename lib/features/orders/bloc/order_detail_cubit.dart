@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/utils/app_format.dart';
+import '../../audit/data/audit_log.dart';
+import '../../audit/domain/audit_entry.dart';
+
 import '../../../core/domain/order_status.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../store/data/woo_api_client.dart';
@@ -88,11 +92,28 @@ class OrderDetailState extends Equatable {
 /// answer and shows the order as the store now has it. Money and stock are
 /// not things to guess at, and a failed guess would have to be unwound.
 class OrderDetailCubit extends Cubit<OrderDetailState> {
-  OrderDetailCubit(this._repository, this.orderId)
-    : super(const OrderDetailState());
+  OrderDetailCubit(this._repository, this.orderId, {AuditLog? audit})
+    : _audit = audit ?? MemoryAuditLog(),
+      super(const OrderDetailState());
 
   final OrderRepository _repository;
+  final AuditLog _audit;
   final int orderId;
+
+  String get _number => state.order?.number ?? '$orderId';
+  String get _customer => state.order?.billing.fullName ?? '';
+
+  AuditEvent _event(
+    String action,
+    String summary, [
+    Map<String, Object?> details = const {},
+  ]) => AuditEvent.order(
+    action: action,
+    number: _number,
+    customer: _customer,
+    summary: summary,
+    details: details,
+  );
 
   List<TrackingProvider>? _providers;
   int _seq = 0;
@@ -165,6 +186,12 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     () => _repository.updateStatus(orderId, status),
     then: (order) => state.copyWith(order: order),
     reloadNotes: true,
+    audit:
+        (order) => _event(
+          'status',
+          'Marked order #$_number as ${order.status.label.toLowerCase()}',
+          {'from': state.order?.status.apiValue, 'to': order.status.apiValue},
+        ),
   );
 
   Future<String?> saveAddresses({
@@ -177,6 +204,18 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
       shipping: shipping,
     ),
     then: (order) => state.copyWith(order: order),
+    audit: (_) {
+      final which =
+          billing != null && shipping != null
+              ? 'billing and shipping addresses'
+              : billing != null
+              ? 'billing address'
+              : 'shipping address';
+      return _event('address', 'Changed the $which on order #$_number', {
+        if (billing != null) 'billing': billing.lines.join(', '),
+        if (shipping != null) 'shipping': shipping.lines.join(', '),
+      });
+    },
   );
 
   Future<String?> saveLines(
@@ -186,6 +225,18 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     () => _repository.updateLines(orderId, changes, additions: additions),
     then: (order) => state.copyWith(order: order),
     reloadNotes: true,
+    audit: (_) {
+      final names = {for (final l in state.order?.lines ?? []) l.id: l.name};
+      return _event('items', 'Changed the items on order #$_number', {
+        'changed': [
+          for (final c in changes)
+            {'line': names[c.lineId] ?? c.lineId, 'quantity': c.quantity},
+        ],
+        'added': [
+          for (final a in additions) {'name': a.name, 'quantity': a.quantity},
+        ],
+      });
+    },
   );
 
   Future<List<ProductHit>> searchProducts(String query) =>
@@ -197,6 +248,14 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   Future<String?> addNote(String text, {required bool toCustomer}) => _write(
     () => _repository.addNote(orderId, text, toCustomer: toCustomer),
     then: (note) => state.copyWith(notes: [note, ...state.notes]),
+    audit:
+        (_) => _event(
+          'note',
+          toCustomer
+              ? 'Emailed a note to the customer on order #$_number'
+              : 'Added a staff note on order #$_number',
+          {'note': auditExcerpt(text), 'toCustomer': toCustomer},
+        ),
   );
 
   Future<String?> deleteNote(OrderNote note) => _write(
@@ -208,6 +267,10 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
               if (n.id != note.id) n,
           ],
         ),
+    audit:
+        (_) => _event('note_deleted', 'Deleted a note on order #$_number', {
+          'note': auditExcerpt(note.text),
+        }),
   );
 
   Future<String?> addTracking(NewTracking tracking) => _write(
@@ -216,6 +279,20 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     // Marking as completed changes the status; notes record it.
     reloadOrder: tracking.markCompleted,
     reloadNotes: true,
+    audit: (_) {
+      final carrier = tracking.customProvider ?? tracking.providerSlug ?? '';
+      return _event(
+        'tracking',
+        'Added ${carrier.isEmpty ? '' : '$carrier '}tracking '
+            '${tracking.number} to order #$_number'
+            '${tracking.markCompleted ? ' and marked it completed' : ''}',
+        {
+          'number': tracking.number,
+          'carrier': carrier,
+          'markedCompleted': tracking.markCompleted,
+        },
+      );
+    },
   );
 
   Future<String?> deleteTracking(ShipmentTracking tracking) => _write(
@@ -227,15 +304,33 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
               if (t.id != tracking.id) t,
           ],
         ),
+    audit:
+        (_) => _event(
+          'tracking_removed',
+          'Removed tracking ${tracking.number} from order #$_number',
+          {'number': tracking.number, 'carrier': tracking.provider},
+        ),
   );
 
-  Future<String?> refund(RefundRequest request) => _write(
-    () => _repository.refund(orderId, request),
-    then: (refund) => state.copyWith(refunds: [...state.refunds, refund]),
-    // Totals, refunded amount and possibly the status all move.
-    reloadOrder: true,
-    reloadNotes: true,
-  );
+  Future<String?> refund(RefundRequest request) =>
+      _write(
+        () => _repository.refund(orderId, request),
+        then: (refund) => state.copyWith(refunds: [...state.refunds, refund]),
+        // Totals, refunded amount and possibly the status all move.
+        reloadOrder: true,
+        reloadNotes: true,
+        audit:
+            (_) => _event(
+              'refund',
+              'Refunded ${AppFormat.money(request.amount)} on order #$_number',
+              {
+                'amount': request.amount,
+                'reason': auditExcerpt(request.reason),
+                'throughGateway': request.throughGateway,
+                'restocked': request.restock,
+              },
+            ),
+      );
 
   /// Runs one write with the busy flag held, applies [then] to its result,
   /// and optionally re-reads the order and notes afterwards. Returns a
@@ -243,6 +338,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   Future<String?> _write<T>(
     Future<T> Function() call, {
     required OrderDetailState Function(T result) then,
+    AuditEvent Function(T result)? audit,
     bool reloadOrder = false,
     bool reloadNotes = false,
   }) async {
@@ -250,7 +346,10 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     emit(state.copyWith(busy: true));
     try {
       final result = await call();
+      // Built before the state moves on, so "from" values are the old ones.
+      final entry = audit?.call(result);
       emit(then(result));
+      if (entry != null) _audit.record(entry);
       if (reloadOrder) {
         try {
           final order = await _repository.fetch(orderId);

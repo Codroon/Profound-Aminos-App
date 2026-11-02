@@ -21,6 +21,7 @@ import 'package:woo_management_app/features/notifications/repository/notificatio
 import 'package:woo_management_app/features/onboarding/data/tour_store.dart';
 import 'package:woo_management_app/features/store/data/store_notice_repository.dart';
 import 'package:woo_management_app/features/orders/data/order_repository.dart';
+import 'package:woo_management_app/features/audit/data/audit_log.dart';
 import 'package:woo_management_app/features/store/data/woo_api_client.dart';
 
 final sl = GetIt.instance;
@@ -42,6 +43,8 @@ Future<void> init() async {
 
   // Services
   sl.registerLazySingleton<WordpressService>(() => WordpressService());
+  // Who changed what, from every write in the app.
+  sl.registerLazySingleton<AuditLog>(() => FirestoreAuditLog());
   sl.registerLazySingleton<NotificationRepository>(
     () => NotificationRepository(),
   );
@@ -113,7 +116,7 @@ Future<void> init() async {
 
   // BLoCs
   sl.registerFactory(() => AnalyticsBloc(repository: sl()));
-  sl.registerFactory(() => ProductBloc(repository: sl()));
+  sl.registerFactory(() => ProductBloc(repository: sl(), audit: sl()));
   sl.registerFactory(() => ProductPerformanceBloc(repository: sl()));
   // The dashboard's shipping overview, provided once by the app shell. The
   // Shipping tab builds its own instance on purpose (see bottom_nav_page): the

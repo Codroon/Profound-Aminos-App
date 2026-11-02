@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:woo_management_app/core/di/injection_container.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/features/support/presentation/pages/support_inbox_page.dart';
+import 'package:woo_management_app/features/audit/data/audit_log.dart';
 import 'package:woo_management_app/features/orders/bloc/order_detail_cubit.dart';
 import 'package:woo_management_app/features/orders/data/order_repository.dart';
 import 'package:woo_management_app/features/orders/presentation/pages/order_detail_page.dart';
@@ -80,7 +81,11 @@ class AppRouter {
           builder:
               (_) => BlocProvider(
                 create:
-                    (_) => OrderDetailCubit(sl<OrderRepository>(), id)..load(),
+                    (_) => OrderDetailCubit(
+                      sl<OrderRepository>(),
+                      id,
+                      audit: sl<AuditLog>(),
+                    )..load(),
                 child: OrderDetailPage(orderId: id),
               ),
         );

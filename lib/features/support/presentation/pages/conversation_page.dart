@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../audit/data/audit_log.dart';
 import '../../../../core/error/failure_kind.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../widgets/auto_refresh.dart';
@@ -69,6 +70,7 @@ class _ConversationPageState extends State<ConversationPage> {
       sl<SupportTicketRepository>(),
       ticketId: widget.ticketId,
       onTicketChanged: widget.onTicketChanged,
+      audit: sl<AuditLog>(),
     )..add(ConversationOpened(widget.ticketId, initial: widget.initial));
     _directoryReady = _loadDirectory();
   }
@@ -126,7 +128,14 @@ class _ConversationPageState extends State<ConversationPage> {
       teams: _teams,
       currentId: ticket.assigneeId,
     );
-    if (pick != null) _bloc.add(ConversationAssigneeChanged(pick.id));
+    if (pick != null) {
+      _bloc.add(
+        ConversationAssigneeChanged(
+          pick.id,
+          assigneeName: pick.id == null ? null : _names[pick.id],
+        ),
+      );
+    }
   }
 
   Future<void> _editTags(Ticket ticket) async {

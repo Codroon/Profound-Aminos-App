@@ -9,6 +9,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../audit/data/audit_log.dart';
+import '../../../audit/domain/audit_entry.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_format.dart';
 import '../../../../widgets/app_toast.dart';
@@ -439,6 +441,24 @@ class _CreateProductPageState extends State<CreateProductPage> {
       save: (changes) => _extras.updateVariation(id, v.id, changes),
     );
     if (updated == null || !mounted) return;
+    final productName = _name.text.trim();
+    sl<AuditLog>().record(
+      AuditEvent.product(
+        action: 'variation',
+        id: '$id',
+        name: productName,
+        summary:
+            'Edited option ${updated.label} of '
+            '${productName.isEmpty ? 'product #$id' : productName}',
+        details: {
+          'option': updated.label,
+          'regularPrice': updated.regularPrice,
+          'salePrice': updated.salePrice,
+          'stock':
+              updated.manageStock ? updated.stockQuantity : updated.stockStatus,
+        },
+      ),
+    );
     setState(() {
       _variations = [
         for (final x in _variations) x.id == updated.id ? updated : x,

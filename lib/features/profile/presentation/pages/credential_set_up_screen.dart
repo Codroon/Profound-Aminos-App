@@ -9,6 +9,9 @@ import '../../bloc/auth_event.dart';
 import '../../bloc/auth_state.dart';
 import '../../../home/presentation/pages/bottom_nav_page.dart';
 import '../../../../core/services/firestore_credentials_service.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../audit/data/audit_log.dart';
+import '../../../audit/domain/audit_entry.dart';
 import '../../../../core/services/crediential_storage_service.dart';
 import '../../../../core/services/woocommerce_service.dart';
 import '../../../../core/utils/store_time.dart';
@@ -300,6 +303,21 @@ class _SetupScreenState extends State<SetupScreen> {
 
       // Then upload to Firestore
       await _firestoreService.uploadCredentialsToFirestore();
+      // Which keys were set, never their values.
+      sl<AuditLog>().record(
+        AuditEvent(
+          action: 'account.credentials',
+          targetType: AuditTargetType.account,
+          label: 'API credentials',
+          summary: 'Changed the API credentials',
+          details: {
+            'set': [
+              for (final e in creds.entries)
+                if (e.value.trim().isNotEmpty) e.key,
+            ],
+          },
+        ),
+      );
       if (!context.mounted) return;
 
       Navigator.of(context).pop(); // Close loading dialog

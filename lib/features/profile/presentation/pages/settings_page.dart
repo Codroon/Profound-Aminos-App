@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../../core/auth/staff_identity.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/services/crediential_storage_service.dart';
 import '../../../../core/theme/app_colors.dart' show ThemeManager;
@@ -12,6 +13,7 @@ import '../../../../widgets/app_toast.dart';
 import '../../../../widgets/confirm_sheet.dart';
 import '../../../analytics/bloc/analytics_bloc.dart';
 import '../../../analytics/bloc/analytics_state.dart';
+import '../../../audit/presentation/pages/activity_page.dart';
 import '../../../auth/presentation/pages/admin_login_screen.dart';
 import '../../../onboarding/presentation/pages/intro_tour_page.dart';
 import '../../../store/presentation/widgets/store_notice_sheet.dart';
@@ -182,7 +184,11 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             const SizedBox(height: 16),
-            BrandHeader(email: email, storeHost: _storeHost),
+            BrandHeader(
+              name: StaffIdentity.current().name,
+              email: email,
+              storeHost: _storeHost,
+            ),
             const SizedBox(height: 24),
             SettingsGroup(
               title: 'Connected services',
@@ -232,6 +238,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: 'Store notice',
                   subtitle: 'A banner across the top of the shop',
                   onTap: () => StoreNoticeSheet.show(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            SettingsGroup(
+              title: 'Team',
+              children: [
+                SettingsTile(
+                  icon: Icons.history_rounded,
+                  title: 'Activity',
+                  subtitle: 'Who changed what, and when',
+                  onTap:
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ActivityPage(),
+                        ),
+                      ),
                 ),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../../../../core/auth/staff_identity.dart';
 import '../../../../../core/domain/order_status.dart';
 import '../../../../../core/theme/app_tokens.dart';
 import '../../../../../core/utils/app_format.dart';
@@ -29,6 +30,20 @@ const double _metaSize = 13;
 /// ahead of the store that's a wrong day sitting above today's figures.
 class DashboardHeader extends StatefulWidget {
   const DashboardHeader({super.key});
+
+  /// "Good morning, Megan": the person's own clock, since the greeting is
+  /// about their day, while the line beneath it names the store's.
+  static String greeting(String name, int hour) {
+    final part =
+        hour < 5
+            ? 'Good evening'
+            : hour < 12
+            ? 'Good morning'
+            : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    return name.isEmpty ? part : '$part, $name';
+  }
 
   @override
   State<DashboardHeader> createState() => _DashboardHeaderState();
@@ -68,7 +83,10 @@ class _DashboardHeaderState extends State<DashboardHeader> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Dashboard',
+          DashboardHeader.greeting(
+            StaffIdentity.current().name,
+            deviceNow.hour,
+          ),
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,

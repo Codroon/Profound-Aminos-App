@@ -1,3 +1,6 @@
+import 'package:woo_management_app/core/di/injection_container.dart';
+import 'package:woo_management_app/features/audit/data/audit_log.dart';
+import 'package:woo_management_app/features/audit/domain/audit_entry.dart';
 import 'package:woo_management_app/core/domain/order_status.dart';
 import 'package:woo_management_app/widgets/order_status_sheet.dart';
 import 'package:flutter/material.dart';
@@ -382,6 +385,17 @@ class _OrderItemState extends State<_OrderItem> {
       // Trust what the store echoed back rather than what we sent — a plugin can
       // refuse or coerce a transition and reports it this way, not as an error.
       final confirmed = OrderStatus.fromApi(updated['status']?.toString());
+      sl<AuditLog>().record(
+        AuditEvent.order(
+          action: 'status',
+          number: order['number']?.toString() ?? '$id',
+          customer: OrderRow.customerName(order),
+          summary:
+              'Marked order #${order['number'] ?? id} as '
+              '${confirmed.label.toLowerCase()}',
+          details: {'from': previous.apiValue, 'to': confirmed.apiValue},
+        ),
+      );
       setState(() {
         _optimistic = confirmed;
         _saving = false;
