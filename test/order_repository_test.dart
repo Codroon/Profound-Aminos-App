@@ -29,17 +29,31 @@ class FakeStore {
   });
 }
 
-WooOrderRepository repoFor(FakeStore store) => WooOrderRepository(
-  WooApiClient(
-    credentials:
-        () async => (
-          baseUrl: 'https://shop.example.com',
-          key: 'ck',
-          secret: 'cs',
-        ),
-    client: store.client,
-  ),
-);
+WooOrderRepository repoFor(FakeStore store, {bool withSite = false}) =>
+    WooOrderRepository(
+      WooApiClient(
+        credentials:
+            () async => (
+              baseUrl: 'https://shop.example.com',
+              key: 'ck',
+              secret: 'cs',
+            ),
+        client: store.client,
+      ),
+      site:
+          withSite
+              ? WooApiClient(
+                namespace: '/wp-json/pa/v1',
+                credentials:
+                    () async => (
+                      baseUrl: 'https://shop.example.com',
+                      key: 'admin',
+                      secret: 'app pass',
+                    ),
+                client: store.client,
+              )
+              : null,
+    );
 
 /// A trimmed but faithful `GET /orders/{id}` body.
 Map<String, dynamic> orderJson({String status = 'processing'}) => {
@@ -368,6 +382,118 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('addresses through the site endpoint', () {
+    const shipping = OrderAddress(
+      firstName: 'kenneth',
+      lastName: 'beck',
+      address1: '3136 1st Avenue South',
+      address2: 'Unit 7',
+      city: 'minneapolis',
+      state: 'MN',
+      postcode: '55408',
+      country: 'US',
+    );
+
+    test(
+      'posts to pa/v1 with who saved it, then reads the order back',
+      () async {
+        final store = FakeStore({
+          'POST /wp-json/pa/v1/pluginhive/order/287261/address': {
+            'ok': true,
+            'pluginhive': {'found': true, 'hasLabel': false, 'updated': true},
+          },
+          'GET /wp-json/wc/v3/orders/287261': orderJson(),
+        });
+        final repo = repoFor(store, withSite: true);
+        final result = await repo.updateAddresses(
+          287261,
+          shipping: shipping,
+          actor: 'Megan',
+        );
+        expect(result.sync.outcome, AddressSyncOutcome.updated);
+        expect(result.order.number, '287261');
+        final post = store.requests.first;
+        expect(post.method, 'POST');
+        expect(post.headers['authorization'], startsWith('Basic '));
+        final body = jsonDecode(post.body) as Map;
+        expect(body['shipping']['address_2'], 'Unit 7');
+        expect(body['note'], 'Megan, from the app');
+        expect(body.containsKey('billing'), isFalse);
+        expect(store.requests.map((r) => r.method), ['POST', 'GET']);
+      },
+    );
+
+    test('reads the other answers PluginHive can give', () {
+      expect(
+        AddressSync.fromJson({'found': false, 'updated': false}).outcome,
+        AddressSyncOutcome.notInPluginHive,
+      );
+      expect(
+        AddressSync.fromJson({
+          'found': true,
+          'hasLabel': true,
+          'labelInTheWay': true,
+          'updated': false,
+        }).outcome,
+        AddressSyncOutcome.labelInTheWay,
+      );
+      final failed = AddressSync.fromJson({
+        'found': true,
+        'updated': false,
+        'error': 'shipping: PluginHive HTTP 500',
+      });
+      expect(failed.outcome, AddressSyncOutcome.failed);
+      expect(failed.error, 'shipping: PluginHive HTTP 500');
+      expect(
+        AddressSync.fromJson(null).outcome,
+        AddressSyncOutcome.unavailable,
+      );
+    });
+
+    test('a site without the snippet falls back to the plain save', () async {
+      final store = FakeStore({
+        'PUT /wp-json/wc/v3/orders/287261': orderJson(),
+      });
+      final repo = repoFor(store, withSite: true);
+      final result = await repo.updateAddresses(287261, shipping: shipping);
+      expect(result.sync.outcome, AddressSyncOutcome.unavailable);
+      expect(store.requests.map((r) => r.method), ['POST', 'PUT']);
+      expect(store.requests.last.url.path, '/wp-json/wc/v3/orders/287261');
+    });
+
+    test('a snippet error is not hidden behind the fallback', () async {
+      final store = FakeStore(
+        {
+          'POST /wp-json/pa/v1/pluginhive/order/287261/address': {
+            'code': 'internal',
+            'message': 'boom',
+          },
+          'PUT /wp-json/wc/v3/orders/287261': orderJson(),
+        },
+        statusCodes: {
+          'POST /wp-json/pa/v1/pluginhive/order/287261/address': 500,
+        },
+      );
+      final repo = repoFor(store, withSite: true);
+      await expectLater(
+        repo.updateAddresses(287261, shipping: shipping),
+        throwsA(isA<WooApiException>()),
+      );
+      expect(store.requests.map((r) => r.method), ['POST']);
+    });
+
+    test('without a site client the plain save is used', () async {
+      final store = FakeStore({
+        'PUT /wp-json/wc/v3/orders/287261': orderJson(),
+      });
+      final result = await repoFor(
+        store,
+      ).updateAddresses(287261, shipping: shipping);
+      expect(result.sync.outcome, AddressSyncOutcome.unavailable);
+      expect(store.requests.single.method, 'PUT');
     });
   });
 }

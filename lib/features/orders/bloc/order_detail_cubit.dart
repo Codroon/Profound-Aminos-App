@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/auth/staff_identity.dart';
 import '../../../core/utils/app_format.dart';
 import '../../audit/data/audit_log.dart';
 import '../../audit/domain/audit_entry.dart';
@@ -194,6 +195,9 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
         ),
   );
 
+  /// PluginHive's part of the last address save, for the screen's message.
+  AddressSync? lastAddressSync;
+
   Future<String?> saveAddresses({
     OrderAddress? billing,
     OrderAddress? shipping,
@@ -202,9 +206,13 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
       orderId,
       billing: billing,
       shipping: shipping,
+      actor: StaffIdentity.current().name,
     ),
-    then: (order) => state.copyWith(order: order),
-    audit: (_) {
+    then: (result) {
+      lastAddressSync = result.sync;
+      return state.copyWith(order: result.order);
+    },
+    audit: (result) {
       final which =
           billing != null && shipping != null
               ? 'billing and shipping addresses'
@@ -214,6 +222,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
       return _event('address', 'Changed the $which on order #$_number', {
         if (billing != null) 'billing': billing.lines.join(', '),
         if (shipping != null) 'shipping': shipping.lines.join(', '),
+        'pluginhive': result.sync.outcome.name,
+        if (result.sync.error != null) 'pluginhiveError': result.sync.error,
       });
     },
   );

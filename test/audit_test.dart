@@ -75,11 +75,15 @@ class _OrderRepo implements OrderRepository {
   }
 
   @override
-  Future<OrderDetail> updateAddresses(
+  Future<AddressSaveResult> updateAddresses(
     int id, {
     OrderAddress? billing,
     OrderAddress? shipping,
-  }) async => _order();
+    String actor = '',
+  }) async => AddressSaveResult(
+    _order(),
+    const AddressSync(AddressSyncOutcome.labelInTheWay),
+  );
 
   @override
   Future<OrderRefund> refund(int id, RefundRequest request) async =>
@@ -269,6 +273,8 @@ void main() {
       expect(e.summary, 'Changed the shipping address on order #311800');
       expect(e.details['shipping'], contains('Apt 4'));
       expect(e.details.containsKey('billing'), isFalse);
+      expect(e.details['pluginhive'], 'labelInTheWay');
+      expect(cubit.lastAddressSync?.outcome, AddressSyncOutcome.labelInTheWay);
       await cubit.close();
     });
 

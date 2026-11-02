@@ -76,13 +76,39 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       billing: billing,
     );
     if (edited == null || !mounted) return;
-    _report(
-      await _cubit.saveAddresses(
-        billing: billing ? edited : null,
-        shipping: billing ? null : edited,
-      ),
-      billing ? 'Billing address saved.' : 'Shipping address saved.',
+    final error = await _cubit.saveAddresses(
+      billing: billing ? edited : null,
+      shipping: billing ? null : edited,
     );
+    if (!mounted) return;
+    if (error != null) {
+      AppToast.error(context, error);
+      return;
+    }
+    final which = billing ? 'Billing' : 'Shipping';
+    final sync = _cubit.lastAddressSync;
+    switch (sync?.outcome) {
+      case AddressSyncOutcome.updated:
+        AppToast.success(
+          context,
+          '$which address saved. PluginHive updated too.',
+        );
+      case AddressSyncOutcome.labelInTheWay:
+        AppToast.info(
+          context,
+          'Saved in WooCommerce. A label already exists in PluginHive, so '
+          'void it there and create it again.',
+        );
+      case AddressSyncOutcome.failed:
+        AppToast.info(
+          context,
+          'Saved in WooCommerce, but PluginHive refused: ${sync!.error}',
+        );
+      case AddressSyncOutcome.notInPluginHive:
+      case AddressSyncOutcome.unavailable:
+      case null:
+        AppToast.success(context, '$which address saved.');
+    }
   }
 
   Future<void> _editItems() async {

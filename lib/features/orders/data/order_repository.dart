@@ -1,4 +1,5 @@
 import '../../../core/domain/order_status.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../store/data/woo_api_client.dart';
 import '../domain/order_detail.dart';
 
@@ -15,10 +16,16 @@ abstract class OrderRepository {
   Future<List<TrackingProvider>> trackingProviders(int id);
 
   Future<OrderDetail> updateStatus(int id, OrderStatus status);
-  Future<OrderDetail> updateAddresses(
+
+  /// Saves one or both addresses. Goes through the site's own endpoint,
+  /// which also updates PluginHive, when that endpoint is installed;
+  /// otherwise the plain WooCommerce save. [actor] is who is saving, for
+  /// the order note the site writes.
+  Future<AddressSaveResult> updateAddresses(
     int id, {
     OrderAddress? billing,
     OrderAddress? shipping,
+    String actor = '',
   });
   Future<OrderDetail> updateLines(
     int id,
@@ -37,7 +44,11 @@ abstract class OrderRepository {
 }
 
 class WooOrderRepository implements OrderRepository {
-  WooOrderRepository(this._api);
+  WooOrderRepository(this._api, {WooApiClient? site}) : _site = site;
+
+  /// The site's `/wp-json/pa/v1` namespace with the application password,
+  /// where the address endpoint lives. Null when the app has no such client.
+  final WooApiClient? _site;
 
   final WooApiClient _api;
 
@@ -111,19 +122,51 @@ class WooOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<OrderDetail> updateAddresses(
+  Future<AddressSaveResult> updateAddresses(
     int id, {
     OrderAddress? billing,
     OrderAddress? shipping,
+    String actor = '',
   }) async {
-    final res = await _api.put(
-      '/orders/$id',
-      body: {
-        if (billing != null) 'billing': billing.toJson(),
-        if (shipping != null) 'shipping': shipping.toJson(includeEmail: false),
-      },
+    final body = {
+      if (billing != null) 'billing': billing.toJson(),
+      if (shipping != null) 'shipping': shipping.toJson(includeEmail: false),
+    };
+    final site = _site;
+    if (site != null) {
+      try {
+        final res = await site.post(
+          '/pluginhive/order/$id/address',
+          body: {
+            ...body,
+            'note': actor.isEmpty ? 'the app' : '$actor, from the app',
+          },
+        );
+        final sync = AddressSync.fromJson(res.map['pluginhive']);
+        // The endpoint answers with a summary; the screen wants the whole
+        // order as WooCommerce now has it.
+        return AddressSaveResult(await fetch(id), sync);
+      } on WooApiException catch (e) {
+        // Not installed on the site, or the application password is missing
+        // or wrong: save the ordinary way and say PluginHive was left out.
+        // Anything else (network, a 500 from the snippet) is a real failure
+        // and the person needs to see it, because WooCommerce may or may
+        // not have saved by then.
+        final skippable = const {
+          WooApiErrorKind.notFound,
+          WooApiErrorKind.noCredentials,
+          WooApiErrorKind.unauthorized,
+          WooApiErrorKind.forbidden,
+        };
+        if (!skippable.contains(e.kind)) rethrow;
+        AppLog.error('Order', 'address endpoint skipped: $e');
+      }
+    }
+    final res = await _api.put('/orders/$id', body: body);
+    return AddressSaveResult(
+      OrderDetail.fromJson(res.map),
+      const AddressSync.unavailable(),
     );
-    return OrderDetail.fromJson(res.map);
   }
 
   /// A quantity of zero removes the line and [additions] become new lines,

@@ -785,3 +785,73 @@ class VariationHit extends Equatable {
   @override
   List<Object?> get props => [id, label, price, inStock];
 }
+
+/// What happened in PluginHive when an address was saved.
+///
+/// The site's `pa/v1` endpoint saves the address in WooCommerce and then,
+/// when PluginHive already holds the order, pushes the same address there.
+/// This is its answer about that second half.
+enum AddressSyncOutcome {
+  /// PluginHive took the new address.
+  updated,
+
+  /// PluginHive does not have the order yet (it only ingests at processing).
+  notInPluginHive,
+
+  /// A label already exists, so the address on it cannot change here. The
+  /// label has to be voided and recreated in PluginHive.
+  labelInTheWay,
+
+  /// WooCommerce saved it but PluginHive refused. [AddressSync.error] says why.
+  failed,
+
+  /// The endpoint is not on the site (or the app password is missing), so
+  /// the plain WooCommerce save was used and PluginHive was not involved.
+  unavailable,
+}
+
+class AddressSync extends Equatable {
+  const AddressSync(this.outcome, {this.error});
+
+  const AddressSync.unavailable() : this(AddressSyncOutcome.unavailable);
+
+  final AddressSyncOutcome outcome;
+  final String? error;
+
+  /// From the `pluginhive` block of the endpoint's response.
+  factory AddressSync.fromJson(Object? raw) {
+    if (raw is! Map) return const AddressSync.unavailable();
+    final error = raw['error']?.toString();
+    if (error != null && error.isNotEmpty) {
+      return AddressSync(AddressSyncOutcome.failed, error: error);
+    }
+    if (raw['found'] == false) {
+      return const AddressSync(AddressSyncOutcome.notInPluginHive);
+    }
+    if (raw['labelInTheWay'] == true) {
+      return const AddressSync(AddressSyncOutcome.labelInTheWay);
+    }
+    if (raw['updated'] == true) {
+      return const AddressSync(AddressSyncOutcome.updated);
+    }
+    return const AddressSync(
+      AddressSyncOutcome.failed,
+      error: 'PluginHive gave no answer',
+    );
+  }
+
+  @override
+  List<Object?> get props => [outcome, error];
+}
+
+/// An address save: the order as WooCommerce now has it, plus what
+/// PluginHive did with it.
+class AddressSaveResult extends Equatable {
+  const AddressSaveResult(this.order, this.sync);
+
+  final OrderDetail order;
+  final AddressSync sync;
+
+  @override
+  List<Object?> get props => [order, sync];
+}

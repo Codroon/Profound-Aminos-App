@@ -104,14 +104,18 @@ class FakeOrders implements OrderRepository {
   }
 
   @override
-  Future<OrderDetail> updateAddresses(
+  Future<AddressSaveResult> updateAddresses(
     int id, {
     OrderAddress? billing,
     OrderAddress? shipping,
+    String actor = '',
   }) async {
     calls.add('addresses');
     _maybeFail();
-    return current = order(shipping: shipping);
+    return AddressSaveResult(
+      current = order(shipping: shipping),
+      const AddressSync(AddressSyncOutcome.updated),
+    );
   }
 
   @override

@@ -88,25 +88,29 @@ Future<void> init() async {
       },
     ),
   );
+  // WordPress core and the site's own `pa/v1` endpoints sit behind the
+  // application password rather than the WooCommerce keys.
+  WooApiClient siteClient(String namespace) => WooApiClient(
+    namespace: namespace,
+    credentials: () async {
+      final c = await sl<CredentialStorageService>().getCredentials();
+      return (
+        baseUrl: c['wooUrl'] ?? '',
+        key: c['wpUser'] ?? '',
+        secret: c['wpPass'] ?? '',
+      );
+    },
+  );
   sl.registerLazySingleton<OrderRepository>(
-    () => WooOrderRepository(sl<WooApiClient>()),
+    () => WooOrderRepository(
+      sl<WooApiClient>(),
+      site: siteClient('/wp-json/pa/v1'),
+    ),
   );
   // The store notice lives in WordPress core settings, behind the
   // application password rather than the WooCommerce keys.
   sl.registerLazySingleton<StoreNoticeRepository>(
-    () => WpStoreNoticeRepository(
-      WooApiClient(
-        namespace: '/wp-json/wp/v2',
-        credentials: () async {
-          final c = await sl<CredentialStorageService>().getCredentials();
-          return (
-            baseUrl: c['wooUrl'] ?? '',
-            key: c['wpUser'] ?? '',
-            secret: c['wpPass'] ?? '',
-          );
-        },
-      ),
-    ),
+    () => WpStoreNoticeRepository(siteClient('/wp-json/wp/v2')),
   );
   // One overview for the dashboard card and the Support tab's header, so the
   // two never show different numbers and one fetch serves both.
