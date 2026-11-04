@@ -1,104 +1,85 @@
-import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+
+import '../auth/staff_identity.dart';
 import 'crediential_storage_service.dart';
+import 'store_credentials.dart';
 
+/// Something the person holding the phone can act on.
+class CredentialsCloudException implements Exception {
+  const CredentialsCloudException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Moves the store credentials between this phone and the shared Firestore
+/// document that every phone signs in with.
 class FirestoreCredentialsService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final CredentialStorageService _storageService = CredentialStorageService();
+  FirestoreCredentialsService({
+    FirebaseFirestore? firestore,
+    CredentialStorageService? storage,
+  }) : _firestore = firestore,
+       _storage = storage ?? CredentialStorageService();
 
-  /// Get current user's credentials document reference
-  DocumentReference get _userCredentialsDoc {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw Exception('User not authenticated');
-    return _firestore.collection('user_credentials').doc(user.uid);
-  }
+  final FirebaseFirestore? _firestore;
+  final CredentialStorageService _storage;
 
-  /// Upload current local credentials to Firestore
+  DocumentReference<Map<String, dynamic>> get _doc =>
+      (_firestore ?? FirebaseFirestore.instance)
+          .collection(StoreCredentials.collection)
+          .doc(StoreCredentials.docId);
+
+  /// Writes the fields that have a value on this phone to the shared
+  /// document and notes who did it. Empty fields leave the shared ones alone.
   Future<void> uploadCredentialsToFirestore() async {
+    final fields = StoreCredentials.toDocument(await _storage.getCredentials());
+    if (fields.isEmpty) {
+      throw const CredentialsCloudException(
+        'Nothing to save. Every field is empty.',
+      );
+    }
+    final who = StaffIdentity.current();
     try {
-      final credentials = await _storageService.getCredentials();
-
-      // Filter out null values and convert to Map<String, String>
-      final cleanCredentials = <String, String>{};
-      credentials.forEach((key, value) {
-        if (value != null && value.isNotEmpty) {
-          cleanCredentials[key] = value;
-        }
-      });
-
-      await _userCredentialsDoc.set({
-        'credentials': cleanCredentials,
+      await _doc.set({
+        ...fields,
         'lastUpdated': FieldValue.serverTimestamp(),
+        'updatedBy': who.name,
+        'updatedByUid': who.uid,
       }, SetOptions(merge: true));
-
-      debugPrint('[FirestoreCredentials] Credentials uploaded successfully');
-    } catch (e) {
-      debugPrint('[FirestoreCredentials] Failed to upload credentials: $e');
-      rethrow;
+    } on FirebaseException catch (e) {
+      throw CredentialsCloudException(_describe(e, saving: true));
     }
   }
 
-  /// Download credentials from Firestore and save locally
+  /// Replaces what this phone holds with the shared document.
   Future<void> downloadCredentialsFromFirestore() async {
+    final Map<String, dynamic>? data;
     try {
-      final doc = await _userCredentialsDoc.get();
-
-      if (!doc.exists) {
-        throw Exception('No credentials found in Firestore');
-      }
-
-      final data = doc.data() as Map<String, dynamic>?;
-      if (data == null || data['credentials'] == null) {
-        throw Exception('Invalid credentials data in Firestore');
-      }
-
-      final credentials = Map<String, String>.from(data['credentials']);
-      await _storageService.saveCredentials(credentials);
-
-      debugPrint('[FirestoreCredentials] Credentials downloaded and saved locally');
-    } catch (e) {
-      debugPrint('[FirestoreCredentials] Failed to download credentials: $e');
-      rethrow;
+      data = (await _doc.get()).data();
+    } on FirebaseException catch (e) {
+      throw CredentialsCloudException(_describe(e, saving: false));
     }
-  }
-
-  /// Sync credentials (upload local to Firestore)
-  Future<void> syncCredentialsToCloud() async {
-    await uploadCredentialsToFirestore();
-  }
-
-  /// Sync credentials (download from Firestore to local)
-  Future<void> syncCredentialsFromCloud() async {
-    await downloadCredentialsFromFirestore();
-  }
-
-  /// Check if credentials exist in Firestore
-  Future<bool> hasCredentialsInFirestore() async {
-    try {
-      final doc = await _userCredentialsDoc.get();
-      return doc.exists && doc.data() != null;
-    } catch (e) {
-      debugPrint('[FirestoreCredentials] Error checking Firestore credentials: $e');
-      return false;
+    if (data == null) {
+      throw const CredentialsCloudException(
+        'The store credentials are not set up in Firebase yet.',
+      );
     }
+    await _storage.saveCredentials(StoreCredentials.toStorage(data));
   }
 
-  /// Get credentials info from Firestore (without downloading)
-  Future<Map<String, dynamic>?> getCredentialsInfo() async {
-    try {
-      final doc = await _userCredentialsDoc.get();
-      if (!doc.exists) return null;
-
-      final data = doc.data() as Map<String, dynamic>?;
-      return {
-        'hasCredentials': data?['credentials'] != null,
-        'lastUpdated': data?['lastUpdated'],
-        'credentialKeys': data?['credentials']?.keys?.toList() ?? [],
-      };
-    } catch (e) {
-      debugPrint('[FirestoreCredentials] Error getting credentials info: $e');
-      return null;
+  static String _describe(FirebaseException e, {required bool saving}) {
+    switch (e.code) {
+      case 'permission-denied':
+        return saving
+            ? 'Firebase refused the change. Sign in again, or ask the '
+                'developer to check the Firestore rules.'
+            : 'Firebase refused to share the credentials. Sign in again.';
+      case 'unavailable':
+        return 'Could not reach Firebase. Check the connection.';
+      default:
+        return 'Firebase answered with an error (${e.code}).';
     }
   }
 }

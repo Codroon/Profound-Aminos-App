@@ -6,15 +6,20 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Shared admin credentials, read after login. Managed manually/in console.
+    // The store credentials every phone signs in with. Read at sign-in and by
+    // Settings > Load from Cloud; Settings > Save to Cloud updates it (the app
+    // merges, so empty fields never blank shared ones). Created in the console.
     match /credentials/{docId} {
       allow read: if isSignedIn();
-      allow write: if false;
+      allow update: if isSignedIn();
+      allow create, delete: if false;
     }
 
-    // Per-user saved integration credentials.
+    // Old per-user credential backups. Nothing reads or writes them since the
+    // app moved to the shared document above; kept readable for cleanup only.
     match /user_credentials/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     // Registered device push tokens + per-device preferences.

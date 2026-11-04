@@ -9,6 +9,7 @@ import '../../bloc/auth_event.dart';
 import '../../bloc/auth_state.dart';
 import '../../../home/presentation/pages/bottom_nav_page.dart';
 import '../../../../core/services/firestore_credentials_service.dart';
+import '../../../../widgets/confirm_sheet.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../audit/data/audit_log.dart';
 import '../../../audit/domain/audit_entry.dart';
@@ -159,11 +160,20 @@ class _SetupScreenState extends State<SetupScreen> {
 
                         // Firestore Options
                         Text(
-                          'Cloud Backup Options',
+                          'Shared credentials',
                           style: TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Every phone signs in with the same copy. Load from '
+                          'Cloud fetches it; Save to Cloud changes it for everyone.',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
                           ),
                         ),
                         SizedBox(height: 10),
@@ -236,6 +246,11 @@ class _SetupScreenState extends State<SetupScreen> {
       _showLoadingDialog(context, 'Loading credentials from cloud...');
 
       await _firestoreService.downloadCredentialsFromFirestore();
+      // Nothing may keep using the old values.
+      WooCommerceService.clearCredentialCache();
+      WooCommerceShippingService.clearCredentialCache();
+      WooCommerceShippingService.clearStatsCache();
+      StoreTime.reset();
       if (!context.mounted) return;
 
       Navigator.of(context).pop(); // Close loading dialog
@@ -260,7 +275,7 @@ class _SetupScreenState extends State<SetupScreen> {
       ToastUtils.showSuccessToast(
         context,
         title: 'Success',
-        description: 'Credentials loaded from cloud successfully!',
+        description: 'This phone now has the shared credentials.',
       );
 
       // Rebuild form with new values
@@ -270,8 +285,11 @@ class _SetupScreenState extends State<SetupScreen> {
       Navigator.of(context).pop(); // Close loading dialog
       ToastUtils.showErrorToast(
         context,
-        title: 'Download Failed',
-        description: 'Failed to load credentials from cloud: ${e.toString()}',
+        title: 'Not loaded',
+        description:
+            e is CredentialsCloudException
+                ? e.message
+                : 'Could not load the credentials. Try again.',
       );
     }
   }
@@ -287,6 +305,17 @@ class _SetupScreenState extends State<SetupScreen> {
     }
 
     _formKey.currentState!.save();
+
+    final sure = await ConfirmSheet.show(
+      context,
+      title: 'Save for every phone?',
+      message:
+          'The filled in fields replace the shared credentials that every '
+          'phone signs in with. Empty fields are left as they are.',
+      confirmLabel: 'Save',
+      icon: Icons.cloud_upload_outlined,
+    );
+    if (!sure || !context.mounted) return;
 
     try {
       _showLoadingDialog(context, 'Saving credentials to cloud...');
@@ -330,15 +359,19 @@ class _SetupScreenState extends State<SetupScreen> {
       ToastUtils.showSuccessToast(
         context,
         title: 'Success',
-        description: 'Credentials saved to cloud successfully!',
+        description:
+            'Saved. Other phones get them at their next sign-in or Load from Cloud.',
       );
     } catch (e) {
       if (!context.mounted) return;
       Navigator.of(context).pop(); // Close loading dialog
       ToastUtils.showErrorToast(
         context,
-        title: 'Upload Failed',
-        description: 'Failed to save credentials to cloud: ${e.toString()}',
+        title: 'Not saved',
+        description:
+            e is CredentialsCloudException
+                ? e.message
+                : 'Could not save the credentials. Try again.',
       );
     }
   }

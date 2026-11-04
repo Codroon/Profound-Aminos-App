@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:woo_management_app/core/services/crediential_storage_service.dart';
+import 'package:woo_management_app/core/services/store_credentials.dart';
 import 'package:woo_management_app/core/services/push_notification_service.dart';
 import 'package:woo_management_app/core/theme/app_tokens.dart';
 import 'package:woo_management_app/features/home/presentation/pages/bottom_nav_page.dart';
@@ -54,28 +55,18 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
       final doc =
           await FirebaseFirestore.instance
-              .collection('credentials')
-              .doc('c4GnCMfHHkJioZ7fcLBQ')
+              .collection(StoreCredentials.collection)
+              .doc(StoreCredentials.docId)
               .get();
       if (!doc.exists) throw const _NoCredentials();
       final data = doc.data()!;
-      // Field names only. This used to log the entire document — every store
+      // Field names only. This used to log the entire document, every store
       // credential in plain text, on every sign-in.
       log(
         '[AdminLogin] Credentials doc fields: ${data.keys.join(', ')}',
         name: 'AdminLogin',
       );
-      final creds = {
-        'wooKey': (data['wooKey'] ?? '').toString(),
-        'wooSecret': (data['wooSecret'] ?? '').toString(),
-        'wooUrl': (data['wooUrl'] ?? '').toString(),
-        'wpUser': (data['wordPressUserName'] ?? '').toString(),
-        'wpPass': (data['wpAppPassword'] ?? '').toString(),
-        'wordPressUserName': (data['wordPressUserName'] ?? '').toString(),
-        // Richpanel needs only a key: no per-tenant subdomain and no
-        // username, so the base URLs live in code as constants.
-        'richpanelKey': (data['richpanelKey'] ?? '').toString(),
-      };
+      final creds = StoreCredentials.toStorage(data);
       // Which credentials are present, never their values.
       log(
         '[AdminLogin] Credentials to store: ${creds.entries.map((e) => '${e.key}=${e.value.isEmpty ? 'empty' : 'set'}').join(', ')}',
