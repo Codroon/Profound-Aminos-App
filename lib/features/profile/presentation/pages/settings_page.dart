@@ -27,6 +27,7 @@ import '../widgets/brand_header.dart';
 import '../widgets/connected_services.dart';
 import '../widgets/settings_tiles.dart';
 import 'credential_set_up_screen.dart';
+import 'richpanel_key_page.dart';
 import 'notification_settings_page.dart';
 
 /// The Settings tab.
@@ -105,10 +106,17 @@ class _SettingsPageState extends State<SettingsPage> {
     return 'Not chosen yet. Pick who replies from this phone';
   }
 
-  void _openCredentials() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SetupScreen()));
+  void _openCredentials() => _open(const SetupScreen());
+
+  void _openStoreCredentials() =>
+      _open(const SetupScreen(section: CredentialSection.store));
+
+  void _openRichpanel() => _open(const RichpanelKeyPage());
+
+  void _open(Widget page) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page))
+        .then((_) => _loadFacts());
   }
 
   Future<void> _chooseReplyAs() async {
@@ -204,7 +212,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       name: 'WooCommerce',
                       health: health,
                       detail: _storeHost ?? 'Orders, products and revenue',
-                      onTap: _openCredentials,
+                      onTap: _openStoreCredentials,
                     );
                   },
                 ),
@@ -223,7 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       name: 'Richpanel',
                       health: health,
                       detail: 'Support inbox and replies',
-                      onTap: _openCredentials,
+                      onTap: _openRichpanel,
                     );
                   },
                 ),

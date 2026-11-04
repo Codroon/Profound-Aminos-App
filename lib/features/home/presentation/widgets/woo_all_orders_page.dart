@@ -167,7 +167,17 @@ class _WooAllOrdersPageState extends State<WooAllOrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SharedAppbar(title: 'All Orders'),
+      appBar: SharedAppbar(
+        title: 'All Orders',
+        actions: [
+          IconButton(
+            tooltip: 'Find an order',
+            icon: const Icon(Icons.search_rounded),
+            onPressed:
+                () => Navigator.pushNamed(context, RouteNames.orderSearch),
+          ),
+        ],
+      ),
       body: AutoRefresh(
         tag: 'Orders',
         onRefresh: _refreshInPlace,

@@ -21,6 +21,7 @@ import '../widgets/initials_avatar.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/reply_as_sheet.dart';
 import '../widgets/reply_composer.dart';
+import '../widgets/customer_orders_strip.dart';
 import '../widgets/tag_picker_sheet.dart';
 import '../widgets/ticket_status_pill.dart';
 import '../widgets/ticket_status_sheet.dart';
@@ -284,6 +285,11 @@ class _ConversationPageState extends State<ConversationPage> {
                           onStatus: () => _changeStatus(ticket),
                           onAssignee: () => _changeAssignee(ticket),
                           onTags: () => _editTags(ticket),
+                        ),
+                      if (ticket != null)
+                        CustomerOrdersStrip(
+                          email: ticket.customer.email,
+                          customerName: ticket.customerName,
                         ),
                       Expanded(child: _thread(state)),
                       if (ticket != null)

@@ -147,14 +147,23 @@ class _ShippingDashboardPageState extends State<ShippingDashboardPage> {
                 ),
                 const Spacer(),
                 if (_isUpdating)
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: AppColors.primary,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
+                IconButton(
+                  tooltip: 'Find an order',
+                  icon: Icon(Icons.search_rounded, color: AppColors.textPrimary),
+                  onPressed:
+                      () => Navigator.pushNamed(context, RouteNames.orderSearch),
+                ),
               ],
             ),
             const Gap(24),

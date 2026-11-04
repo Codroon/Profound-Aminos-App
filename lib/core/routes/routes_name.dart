@@ -13,6 +13,7 @@ class RouteNames {
   static const String ordersDetails = '/orders-details';
   static const String supportInbox = '/support';
   static const String orderDetail = '/order';
+  static const String orderSearch = '/orders/search';
   static const String profile = '/profile';
 
   // Product Routes

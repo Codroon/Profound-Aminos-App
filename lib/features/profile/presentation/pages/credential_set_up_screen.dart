@@ -19,8 +19,15 @@ import '../../../../core/utils/store_time.dart';
 import '../../../shipping/data/services/woocommerce_shipping_service.dart';
 import '../../../../core/services/push_notification_service.dart';
 
+/// Which credentials a screen shows. The store keys and the Richpanel key
+/// are rotated by different people, so each has its own entry in Settings;
+/// the full form stays under API credentials.
+enum CredentialSection { all, store }
+
 class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key});
+  const SetupScreen({super.key, this.section = CredentialSection.all});
+
+  final CredentialSection section;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -132,7 +139,12 @@ class _SetupScreenState extends State<SetupScreen> {
           }
         },
         child: Scaffold(
-          appBar: SharedAppbar(title: 'Setup Credentials'),
+          appBar: SharedAppbar(
+            title:
+                widget.section == CredentialSection.store
+                    ? 'WooCommerce'
+                    : 'API credentials',
+          ),
           body: Padding(
             padding: const EdgeInsets.all(16),
             child: Form(
@@ -151,11 +163,12 @@ class _SetupScreenState extends State<SetupScreen> {
                         _buildField('WooCommerce URL', 'wooUrl'),
                         _buildField('WordPress Username', 'wpUser'),
                         _buildField('WordPress App Password', 'wpPass'),
-                        _buildField(
-                          'Richpanel API Key',
-                          'richpanelKey',
-                          obscure: true,
-                        ),
+                        if (widget.section == CredentialSection.all)
+                          _buildField(
+                            'Richpanel API Key',
+                            'richpanelKey',
+                            obscure: true,
+                          ),
                         SizedBox(height: 30),
 
                         // Firestore Options

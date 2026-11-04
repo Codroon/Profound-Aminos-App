@@ -7,6 +7,7 @@ import 'package:woo_management_app/features/audit/data/audit_log.dart';
 import 'package:woo_management_app/features/orders/bloc/order_detail_cubit.dart';
 import 'package:woo_management_app/features/orders/data/order_repository.dart';
 import 'package:woo_management_app/features/orders/presentation/pages/order_detail_page.dart';
+import 'package:woo_management_app/features/orders/presentation/pages/order_search_page.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_all_products_page.dart';
 import 'package:woo_management_app/features/products/bloc/product_performance/product_performance_bloc.dart';
 import 'package:woo_management_app/features/products/presentation/pages/woo_product_performance_page.dart';
@@ -87,6 +88,15 @@ class AppRouter {
                       audit: sl<AuditLog>(),
                     )..load(),
                 child: OrderDetailPage(orderId: id),
+              ),
+        );
+      case RouteNames.orderSearch:
+        // An optional query to search at once, such as a customer email.
+        final query = settings.arguments;
+        return MaterialPageRoute(
+          builder:
+              (_) => OrderSearchPage(
+                initialQuery: query is String ? query : null,
               ),
         );
       case RouteNames.wooAllOrders:

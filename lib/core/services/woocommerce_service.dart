@@ -211,6 +211,33 @@ class WooCommerceService {
     }
   }
 
+  /// Orders matching [query]: an order number, a customer's name, their
+  /// email, or a product on the order. WooCommerce searches all of those
+  /// with one parameter, newest first.
+  Future<List<dynamic>> searchOrders(String query, {int perPage = 20}) async {
+    final q = query.trim();
+    if (q.isEmpty) return const [];
+    await _loadCredentials();
+    try {
+      final response = await _traced(
+        'searchOrders',
+        () => _dio.get(
+          '$_baseUrl/wp-json/wc/v3/orders',
+          queryParameters: _urlParams({
+            'search': q,
+            'per_page': perPage,
+            'orderby': 'date',
+            'order': 'desc',
+          }),
+          options: Options(headers: _basicAuthHeader()),
+        ),
+      );
+      return response.data as List<dynamic>;
+    } catch (e) {
+      throw ErrorHandler.handleError(e);
+    }
+  }
+
   Future<List<dynamic>> getOrdersByDateRange({
     required String after,
     required String before,
