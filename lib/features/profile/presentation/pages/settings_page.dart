@@ -28,6 +28,7 @@ import '../widgets/connected_services.dart';
 import '../widgets/settings_tiles.dart';
 import 'credential_set_up_screen.dart';
 import 'richpanel_key_page.dart';
+import '../../../support/presentation/pages/macros_page.dart';
 import 'notification_settings_page.dart';
 
 /// The Settings tab.
@@ -253,6 +254,12 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingsGroup(
               title: 'Team',
               children: [
+                SettingsTile(
+                  icon: Icons.bolt_outlined,
+                  title: 'Macros',
+                  subtitle: 'Saved replies for the support reply box',
+                  onTap: () => _open(const MacrosPage()),
+                ),
                 SettingsTile(
                   icon: Icons.history_rounded,
                   title: 'Activity',

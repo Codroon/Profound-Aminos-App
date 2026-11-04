@@ -22,6 +22,9 @@ import '../widgets/message_bubble.dart';
 import '../widgets/reply_as_sheet.dart';
 import '../widgets/reply_composer.dart';
 import '../widgets/customer_orders_strip.dart';
+import '../../../../core/auth/staff_identity.dart';
+import '../../data/macro_repository.dart';
+import '../../domain/macro.dart';
 import '../widgets/tag_picker_sheet.dart';
 import '../widgets/ticket_status_pill.dart';
 import '../widgets/ticket_status_sheet.dart';
@@ -300,6 +303,16 @@ class _ConversationPageState extends State<ConversationPage> {
                           replyAsName: _replyAsName,
                           onSend: _send,
                           onChangeIdentity: _chooseIdentity,
+                          macros: sl<MacroRepository>(),
+                          macroContext: MacroContext(
+                            firstName:
+                                ticket.customer.name?.split(' ').first ?? '',
+                            fullName:
+                                ticket.customer.name ?? ticket.customerName,
+                            agentName:
+                                _replyAsName ?? StaffIdentity.current().name,
+                            ticketNumber: ticket.number?.toString() ?? '',
+                          ),
                         ),
                     ],
                   ),

@@ -38,6 +38,12 @@ service cloud.firestore {
 
     // Who changed what from the app. Anyone signed in can read it and add
     // entries under their own uid; nothing is ever edited or removed.
+    // The team's saved replies. Anyone signed in may add, edit or delete;
+    // the app records who did what in audit_log.
+    match /macros/{macroId} {
+      allow read, write: if isSignedIn();
+    }
+
     match /audit_log/{entryId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;

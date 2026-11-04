@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../data/macro_repository.dart';
+import '../../domain/macro.dart';
+import 'macro_picker_sheet.dart';
 
 /// Where replies and private notes are written.
 ///
@@ -15,9 +18,17 @@ class ReplyComposer extends StatefulWidget {
     required this.replyAsName,
     required this.onSend,
     required this.onChangeIdentity,
+    this.macros,
+    this.macroContext = const MacroContext(),
   });
 
   final String customerName;
+
+  /// Saved replies for the Macros button; the button is hidden without it.
+  final MacroRepository? macros;
+
+  /// What a macro's placeholders are filled with on this conversation.
+  final MacroContext macroContext;
 
   /// The chosen agent's name, or null when nobody has been picked yet.
   final String? replyAsName;
@@ -48,6 +59,28 @@ class ReplyComposerState extends State<ReplyComposer> {
     _controller.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Drops a saved reply in at the cursor, or replaces the selection.
+  Future<void> _pickMacro() async {
+    final repo = widget.macros;
+    if (repo == null) return;
+    final text = await MacroPickerSheet.show(
+      context,
+      repository: repo,
+      fill: widget.macroContext,
+    );
+    if (text == null || !mounted) return;
+    final current = _controller.text;
+    final sel = _controller.selection;
+    final start = sel.isValid ? sel.start : current.length;
+    final end = sel.isValid ? sel.end : current.length;
+    final next = current.replaceRange(start, end, text);
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: start + text.length),
+    );
+    _focus.requestFocus();
   }
 
   void _send() {
@@ -86,6 +119,18 @@ class ReplyComposerState extends State<ReplyComposer> {
                   onChanged: (v) => setState(() => _note = v),
                 ),
                 const Spacer(),
+                if (widget.macros != null)
+                  IconButton(
+                    tooltip: 'Macros',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    icon: Icon(Icons.bolt_rounded, size: 20, color: t.primary),
+                    onPressed: _pickMacro,
+                  ),
                 InkWell(
                   onTap: widget.onChangeIdentity,
                   borderRadius: BorderRadius.circular(8),
