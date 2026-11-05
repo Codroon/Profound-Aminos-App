@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../data/macro_repository.dart';
 import '../../domain/macro.dart';
+import '../../domain/directory.dart';
+import '../../domain/mention.dart';
+import 'mention_picker_sheet.dart';
 import 'macro_picker_sheet.dart';
 
 /// Where replies and private notes are written.
@@ -20,7 +23,11 @@ class ReplyComposer extends StatefulWidget {
     required this.onChangeIdentity,
     this.macros,
     this.macroContext = const MacroContext(),
+    this.agents = const [],
   });
+
+  /// Teammates who can be tagged in a private note.
+  final List<Agent> agents;
 
   final String customerName;
 
@@ -44,6 +51,10 @@ class ReplyComposerState extends State<ReplyComposer> {
   final FocusNode _focus = FocusNode();
   bool _note = false;
   bool _hasText = false;
+
+  /// Teammates tagged in the note being written, by id. Applied only when
+  /// the note is sent; a token the person deleted again is simply skipped.
+  final Map<String, MentionTarget> _mentions = {};
 
   @override
   void initState() {
@@ -83,11 +94,40 @@ class ReplyComposerState extends State<ReplyComposer> {
     _focus.requestFocus();
   }
 
+  /// Tags a teammate: drops "@Name " at the cursor and remembers who it is.
+  Future<void> _mention() async {
+    final target = await MentionPickerSheet.show(
+      context,
+      agents: widget.agents,
+    );
+    if (target == null || !mounted) return;
+    _mentions[target.id] = target;
+    final text = _controller.text;
+    final sel = _controller.selection;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    final needsSpace = start > 0 && text[start - 1].trim().isNotEmpty;
+    final insert = '${needsSpace ? ' ' : ''}${target.token} ';
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, insert),
+      selection: TextSelection.collapsed(offset: start + insert.length),
+    );
+    _focus.requestFocus();
+  }
+
   void _send() {
-    final body = _controller.text.trim();
-    if (body.isEmpty) return;
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
     HapticFeedback.lightImpact();
+    final tagged = [
+      for (final m in _mentions.values)
+        if (MentionMarkup.stillMentioned(text, m)) m,
+    ];
+    // A public reply never carries mention markup: the customer would see it.
+    final body =
+        _note && tagged.isNotEmpty ? MentionMarkup.noteHtml(text, tagged) : text;
     widget.onSend(body, _note);
+    _mentions.clear();
     _controller.clear();
     // Keep the keyboard: a second message usually follows the first.
     _focus.requestFocus();
@@ -119,6 +159,22 @@ class ReplyComposerState extends State<ReplyComposer> {
                   onChanged: (v) => setState(() => _note = v),
                 ),
                 const Spacer(),
+                if (_note && widget.agents.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Tag a teammate',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    icon: Icon(
+                      Icons.alternate_email_rounded,
+                      size: 20,
+                      color: noteFg,
+                    ),
+                    onPressed: _mention,
+                  ),
                 if (widget.macros != null)
                   IconButton(
                     tooltip: 'Macros',

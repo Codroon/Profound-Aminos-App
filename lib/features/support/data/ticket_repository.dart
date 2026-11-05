@@ -70,6 +70,8 @@ class RichpanelTicketRepository implements SupportTicketRepository {
       // Undocumented but honoured: without it the list runs oldest-first,
       // which for this account means page one is the 2025 import.
       'order': 'desc',
+      // Without this the comments array silently omits every private note.
+      'include_private_notes': 'true',
       if (status != null && status.canBeSet) 'status': status.apiValue,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     };
@@ -87,7 +89,8 @@ class RichpanelTicketRepository implements SupportTicketRepository {
     // their own endpoint.
     final number = int.tryParse(id.trim());
     final path = number != null ? '/tickets/number/$number' : _ticketPath(id);
-    final json = await _api.get(path);
+    // Without this the comments array silently omits every private note.
+    final json = await _api.get(path, query: {'include_private_notes': 'true'});
     final raw = readMap(json['ticket']);
     final ticket = raw == null ? null : Ticket.tryParse(raw);
     if (ticket == null) {

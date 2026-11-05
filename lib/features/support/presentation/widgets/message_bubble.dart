@@ -226,7 +226,8 @@ class OutboxBubble extends StatelessWidget {
       children: [
         if (message.privateNote) _NoteLabel(color: style.meta),
         Text(
-          message.body,
+          // A note with mentions is sent as markup; show it as words.
+          htmlToPlainText(message.body),
           style: TextStyle(
             fontSize: 14.5,
             height: 1.38,

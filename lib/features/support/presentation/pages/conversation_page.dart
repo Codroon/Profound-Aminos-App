@@ -303,6 +303,7 @@ class _ConversationPageState extends State<ConversationPage> {
                           replyAsName: _replyAsName,
                           onSend: _send,
                           onChangeIdentity: _chooseIdentity,
+                          agents: _agents,
                           macros: sl<MacroRepository>(),
                           macroContext: MacroContext(
                             firstName:

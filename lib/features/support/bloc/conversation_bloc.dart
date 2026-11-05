@@ -5,6 +5,8 @@ import '../../audit/data/audit_log.dart';
 import '../../audit/domain/audit_entry.dart';
 
 import '../data/ticket_repository.dart';
+import '../../../core/utils/html_text.dart';
+import '../domain/mention.dart';
 import '../domain/ticket.dart';
 import '../domain/ticket_status.dart';
 import 'support_failure.dart';
@@ -388,7 +390,14 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           message.privateNote
               ? 'Added a private note on ${_name(ticket)}'
               : 'Replied to ${ticket.customerName} on ${_name(ticket)}',
-          {'text': auditExcerpt(message.body), 'authorId': message.authorId},
+          {
+            'text': auditExcerpt(htmlToPlainText(message.body)),
+            'authorId': message.authorId,
+            if (message.privateNote)
+              'mentions': [
+                for (final m in MentionMarkup.parse(message.body)) m.name,
+              ],
+          },
         ),
       );
       emit(
