@@ -26,8 +26,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   static const String _keyGorgiasCreate = 'pref_gorgias_create';
   static const String _keyGorgiasUpdate = 'pref_gorgias_update';
   static const String _keyGorgiasMessage = 'pref_gorgias_message';
+  static const String _keyAll = PushNotificationService.allNotificationsKey;
 
   // Local switch states
+  bool _allOn = true;
   bool _ordersCreate = true;
   bool _ordersUpdate = true;
   bool _ordersRefund = true;
@@ -52,6 +54,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       setState(() {
+        _allOn = prefs.getBool(_keyAll) ?? true;
         _ordersCreate = prefs.getBool(_keyOrdersCreate) ?? true;
         _ordersUpdate = prefs.getBool(_keyOrdersUpdate) ?? true;
         _ordersRefund = prefs.getBool(_keyOrdersRefund) ?? true;
@@ -123,6 +126,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                                 : const Color(0xFF6B7280),
                       ),
                     ),
+                    const Gap(16),
+                    _buildMasterCard(isDark),
                     const Gap(24),
 
                     // 1. Orders Notifications Section
@@ -323,6 +328,69 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     );
   }
 
+  /// One switch for everything. Off silences every push on this phone and
+  /// greys the per-event switches out without forgetting them; on brings
+  /// back exactly what was on before.
+  Widget _buildMasterCard(bool isDark) {
+    final fg = isDark ? const Color(0xFFEAF0FF) : const Color(0xFF1F2937);
+    final muted = isDark ? const Color(0xFF98A0B8) : const Color(0xFF6B7280);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: isDark ? 0.45 : 0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _allOn
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            color: AppColors.primary,
+          ),
+          const Gap(12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'All notifications',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+                const Gap(4),
+                Text(
+                  _allOn
+                      ? 'On. Choose below which ones reach this phone.'
+                      : 'Paused on this phone. Your choices below are kept.',
+                  style: AppTextStyles.caption.copyWith(color: muted),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _allOn,
+            onChanged: (val) {
+              setState(() => _allOn = val);
+              _updatePreference(_keyAll, val);
+            },
+            activeThumbColor: AppColors.primary,
+            activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+            inactiveThumbColor:
+                isDark ? const Color(0xFF98A0B8) : const Color(0xFF9CA3AF),
+            inactiveTrackColor:
+                isDark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSwitchItem({
     required String title,
     required String subtitle,
@@ -334,46 +402,50 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color:
-                        isDark
-                            ? const Color(0xFFEAF0FF)
-                            : const Color(0xFF1F2937),
+      child: Opacity(
+        opacity: _allOn ? 1 : 0.45,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color:
+                          isDark
+                              ? const Color(0xFFEAF0FF)
+                              : const Color(0xFF1F2937),
+                    ),
                   ),
-                ),
-                const Gap(4),
-                Text(
-                  subtitle,
-                  style: AppTextStyles.caption.copyWith(
-                    color:
-                        isDark
-                            ? const Color(0xFF98A0B8)
-                            : const Color(0xFF6B7280),
+                  const Gap(4),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.caption.copyWith(
+                      color:
+                          isDark
+                              ? const Color(0xFF98A0B8)
+                              : const Color(0xFF6B7280),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: AppColors.primary,
-            activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
-            inactiveThumbColor:
-                isDark ? const Color(0xFF98A0B8) : const Color(0xFF9CA3AF),
-            inactiveTrackColor:
-                isDark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB),
-          ),
-        ],
+            Switch(
+              value: value,
+              // Greyed out while everything is paused; the value is kept.
+              onChanged: _allOn ? onChanged : null,
+              activeThumbColor: AppColors.primary,
+              activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+              inactiveThumbColor:
+                  isDark ? const Color(0xFF98A0B8) : const Color(0xFF9CA3AF),
+              inactiveTrackColor:
+                  isDark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB),
+            ),
+          ],
+        ),
       ),
     );
   }

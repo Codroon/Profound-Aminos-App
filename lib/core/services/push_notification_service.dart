@@ -38,6 +38,10 @@ class PushNotificationService {
 
   bool _isInitialized = false;
 
+  /// The master switch in Settings, Notifications. Off silences every push on
+  /// this phone without touching the per-event choices.
+  static const String allNotificationsKey = 'pref_all_notifications';
+
   static const AndroidNotificationChannel _ordersChannel =
       AndroidNotificationChannel(
         'orders_channel',
@@ -200,16 +204,22 @@ class PushNotificationService {
 
       // Read local preferences to sync with backend
       final prefs = await SharedPreferences.getInstance();
+      // The master switch. Off means every key below is written as off, so
+      // the function skips this phone entirely; the per-event choices stay
+      // in local preferences for when it is turned back on.
+      final allOn = prefs.getBool(allNotificationsKey) ?? true;
+      bool on(String key) => allOn && (prefs.getBool(key) ?? true);
       final preferences = {
-        'orders_create': prefs.getBool('pref_orders_create') ?? true,
-        'orders_update': prefs.getBool('pref_orders_update') ?? true,
-        'orders_refund': prefs.getBool('pref_orders_refund') ?? true,
-        'shipment_create': prefs.getBool('pref_shipment_create') ?? true,
-        'shipment_update': prefs.getBool('pref_shipment_update') ?? true,
-        'shipment_delivered': prefs.getBool('pref_shipment_delivered') ?? true,
-        'gorgias_create': prefs.getBool('pref_gorgias_create') ?? true,
-        'gorgias_update': prefs.getBool('pref_gorgias_update') ?? true,
-        'gorgias_message': prefs.getBool('pref_gorgias_message') ?? true,
+        'all': allOn,
+        'orders_create': on('pref_orders_create'),
+        'orders_update': on('pref_orders_update'),
+        'orders_refund': on('pref_orders_refund'),
+        'shipment_create': on('pref_shipment_create'),
+        'shipment_update': on('pref_shipment_update'),
+        'shipment_delivered': on('pref_shipment_delivered'),
+        'gorgias_create': on('pref_gorgias_create'),
+        'gorgias_update': on('pref_gorgias_update'),
+        'gorgias_message': on('pref_gorgias_message'),
       };
 
       await FirebaseFirestore.instance

@@ -196,8 +196,11 @@ export const wcWebhook = functions.https.onRequest({ secrets: [wcWebhookSecret] 
 
         res.status(200).send("OK");
     } catch (error) {
+        // WooCommerce disables a webhook after five non-2xx answers in a row.
+        // A push that could not be sent is our problem, not the store's, so
+        // log it and still answer OK; the order itself was received fine.
         console.error("WooCommerce Webhook error:", error);
-        res.status(500).send("Internal Server Error");
+        res.status(200).send("OK");
     }
 });
 

@@ -14,6 +14,9 @@ class NotificationPreferenceService {
   static const String _keyGorgiasUpdate = 'pref_gorgias_update';
   static const String _keyGorgiasMessage = 'pref_gorgias_message';
 
+  /// The master switch; see PushNotificationService.allNotificationsKey.
+  static const String _keyAll = 'pref_all_notifications';
+
   /// Check if a push notification is enabled by user settings based on combined type, title, and body matching.
   static Future<bool> isNotificationEnabled({
     required String type,
@@ -22,6 +25,7 @@ class NotificationPreferenceService {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(_keyAll) ?? true)) return false;
 
       final lowerType = type.toLowerCase().trim();
       final lowerTitle = title.toLowerCase().trim();
