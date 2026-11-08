@@ -1,6 +1,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { defineSecret } from "firebase-functions/params";
+import { createHmac, timingSafeEqual } from "crypto";
 import { describeRichpanelEvent, looseBody } from "./richpanel_event.js";
 
 admin.initializeApp();
@@ -75,10 +76,46 @@ async function sendToAdmins(payload: { title: string, body: string, data: any, p
     await Promise.all(notifications);
 }
 
-export const wcWebhook = functions.https.onRequest(async (req, res) => {
+// 1. WooCommerce webhook
+//
+// Two webhooks on the store call this, topics order.created and order.updated
+// (WooCommerce > Settings > Advanced > Webhooks). WooCommerce signs each call
+// with the webhook's Secret field: x-wc-webhook-signature is the base64
+// HMAC-SHA256 of the raw body. When WC_WEBHOOK_SECRET is set, only signed
+// calls get through; until it is, calls are accepted and a warning is logged,
+// so creating the webhooks before the deploy still works.
+const wcWebhookSecret = defineSecret("WC_WEBHOOK_SECRET");
+
+function wcSignatureValid(req: functions.https.Request, secret: string): boolean {
+    const given = (req.headers["x-wc-webhook-signature"] || "").toString();
+    const raw = req.rawBody ?? Buffer.from("");
+    const expected = createHmac("sha256", secret).update(raw).digest("base64");
+    return given.length === expected.length &&
+        timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
+export const wcWebhook = functions.https.onRequest({ secrets: [wcWebhookSecret] }, async (req, res) => {
     try {
+        const secret = wcWebhookSecret.value();
+        if (secret) {
+            if (!wcSignatureValid(req, secret)) {
+                console.warn("wcWebhook: rejected a call with a missing or wrong signature");
+                res.status(401).send("Unauthorized");
+                return;
+            }
+        } else {
+            console.warn("wcWebhook: WC_WEBHOOK_SECRET is not set, accepting unsigned calls");
+        }
+
         const event = req.headers["x-wc-webhook-topic"]?.toString() || "order.updated";
         const body = req.body;
+        // WooCommerce pings a new or re-enabled webhook with a body that has
+        // no order in it. Answer OK and send nothing.
+        if (!body || typeof body !== "object" || body.id === undefined) {
+            console.log("wcWebhook: ignored a call without an order (ping)");
+            res.status(200).send("OK");
+            return;
+        }
         const orderId = body.id || "N/A";
         const firstName = body.billing?.first_name || "";
         const lastName = body.billing?.last_name || "";
