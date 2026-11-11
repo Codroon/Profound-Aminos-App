@@ -25,7 +25,9 @@ Anything without the right `key` is rejected with `401`.
 
    The deploy output prints the function's URL. It looks like
    `https://richpanelwebhook-xxxxxxxx-uc.a.run.app`. Copy it exactly; that is
-   the `…` in the tables below. (It is also shown in Firebase → Functions.)
+   the `…` in the tables below. (It is also shown in Firebase → Functions. The
+   older `https://us-central1-profound-aminos-866c8.cloudfunctions.net/richpanelWebhook`
+   address reaches the same function.)
 
 ## Creating the targets (Richpanel admin)
 
@@ -48,11 +50,38 @@ Optional extras, if the team wants them:
 
 For each target:
 
-- **Method:** `POST`, body as JSON.
-- **Variables:** tick at least *Ticket ID*, *Customer name*, *Subject*,
-  *Ticket messages* and *Status*. Anything else is ignored.
+- **HTTP Method:** `POST`.
+- **Request content type:** `JSON Template`.
+- **Body:** the template below, the same for all three. The event is already
+  in the URL, so the body only has to say which ticket it is about.
 - **Headers:** none needed (the key is in the URL). If Richpanel offers a
   custom header instead of query parameters, `x-webhook-key: SECRET` also works.
+
+### The body template
+
+```json
+{
+  "ticket_id": "{{ticket.id}}",
+  "ticket_no": "{{ticket.conversationNo}}",
+  "customer_name": "{{ticket.customer.name}}",
+  "customer_email": "{{ticket.customer.email}}",
+  "subject": "{{ticket.subject}}",
+  "status": "{{ticket.status}}",
+  "message": "{{ticket.lastMessage}}"
+}
+```
+
+The left-hand names are what the function reads; keep them. The right-hand
+`{{…}}` names are Richpanel's variables, and Richpanel's editor has a "See
+full list of variables" link next to the body with the exact spellings. If one
+of the names above is not in that list, swap in the right one. The function
+needs at least one of `ticket_id` (the conversation's UUID) or `ticket_no` (its
+number); everything else only improves the wording.
+
+A variable Richpanel does not know arrives as the literal text, for example
+`{{ticket.id}}`. The function treats that as missing, so a wrong name never
+reaches a phone as a ticket id; it only costs the detail that field would have
+added.
 
 Richpanel expects a `200` back quickly; the function answers before fan-out
 finishes, so it always will.
@@ -66,13 +95,22 @@ finishes, so it always will.
 | closed    | "Ticket closed: #7757, Harold"                | Support · Updates             |
 | assigned / status / other | "Ticket assigned / status changed…" | Support · Updates          |
 
-Tapping a notification opens the Support tab with that conversation on top.
-The identifier Richpanel sends as *Ticket ID* may be the conversation's UUID
-or its number; the app accepts either.
+Tapping a notification opens that conversation, with the inbox underneath it.
+The identifier Richpanel sends may be the conversation's UUID or its number;
+the app accepts either. Without one, the tap opens the inbox.
 
 ## Checking it works
 
-1. Send a message to support from a personal address.
-2. Within a few seconds a "New ticket" push should arrive on every admin phone.
-3. Firebase → Functions → Logs shows each call; a `401` there means the `key`
-   in the target URL doesn't match the secret.
+1. Send a message to support from a personal address, or reply to a test
+   ticket.
+2. Within a few seconds a push should arrive on every admin phone.
+3. Firebase → Functions → Logs shows each call as one line, for example:
+
+   ```
+   richpanelWebhook: accepted event=message fields=[ticket_id:ok,ticket_no:ok,customer_name:ok,subject:empty,message:unfilled] ticket=10536
+   ```
+
+   `ok` means the variable carried a value, `empty` that Richpanel sent
+   nothing for it, and `unfilled` that Richpanel did not recognise the
+   variable name in the template. Only names are logged, never values.
+   A `401` means the `key` in the target URL doesn't match the secret.

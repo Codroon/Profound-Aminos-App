@@ -380,7 +380,9 @@ class PushNotificationService {
 
     final type = data['type']?.toString() ?? '';
     final channelId = data['channelId']?.toString() ?? '';
-    final ticketId = (data['ticket_id'] ?? data['ticket_no'] ?? '').toString();
+    final ticketId = [data['ticket_id'], data['ticket_no']]
+        .map((v) => (v ?? '').toString().trim())
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
     final orderId = int.tryParse(
       (data['order_id'] ?? data['shipment_id'] ?? '').toString(),
     );

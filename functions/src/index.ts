@@ -2,7 +2,7 @@ import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { defineSecret } from "firebase-functions/params";
 import { createHmac, timingSafeEqual } from "crypto";
-import { describeRichpanelEvent, looseBody } from "./richpanel_event.js";
+import { describeRichpanelEvent, fieldReport, looseBody } from "./richpanel_event.js";
 
 admin.initializeApp();
 
@@ -319,7 +319,7 @@ export const richpanelWebhook = functions.https.onRequest(
             // sends nothing without logging a customer's message.
             console.log(
                 `richpanelWebhook: accepted event=${req.query.event ?? "-"} ` +
-                `fields=[${Object.keys(body).join(",")}] ticket=${n.ticketNo || (n.ticketId ? "id" : "none")}`,
+                `fields=[${fieldReport(body)}] ticket=${n.ticketNo || (n.ticketId ? "id" : "none")}`,
             );
 
             // Answer before the fan-out: Richpanel wants its 200 quickly, and
@@ -332,7 +332,10 @@ export const richpanelWebhook = functions.https.onRequest(
                 prefKey: n.prefKey,
                 data: {
                     type: n.type,
-                    ticket_id: n.ticketId,
+                    // Older builds open whatever ticket_id says and stop at
+                    // an empty one, so the number stands in when that is all
+                    // the target sent. The app accepts either.
+                    ticket_id: n.ticketId || n.ticketNo,
                     ticket_no: n.ticketNo,
                     status: n.status,
                     channelId: "support_channel",

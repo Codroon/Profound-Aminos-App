@@ -77,9 +77,34 @@ export function looseBody(parsed: unknown, raw?: string): Record<string, unknown
 function pick(body: Record<string, unknown>, keys: string[]): unknown {
     for (const k of keys) {
         const v = body[k];
-        if (v !== undefined && v !== null && v !== "") return v;
+        if (v !== undefined && v !== null && v !== "" && !unfilled(v)) return v;
     }
     return undefined;
+}
+
+/**
+ * True for a template variable Richpanel left as typed, like "{{ticket.id}}":
+ * the target named a variable Richpanel does not know. Such a value is
+ * treated as missing rather than shown to anyone as a ticket id.
+ */
+function unfilled(value: unknown): boolean {
+    return typeof value === "string" && /\{\{[^}]*\}\}/.test(value);
+}
+
+/**
+ * What the target sent, for the log: each key with whether it carried a
+ * value, was empty, or still held an unfilled {{variable}}. Names only,
+ * never values, so a customer's message is never written to a log.
+ */
+export function fieldReport(body: Record<string, unknown>): string {
+    return Object.entries(body)
+        .map(([k, v]) => {
+            const state = unfilled(v) ? "unfilled"
+                : (v === undefined || v === null || v === "") ? "empty"
+                : "ok";
+            return `${k}:${state}`;
+        })
+        .join(",");
 }
 
 export function describeRichpanelEvent(
