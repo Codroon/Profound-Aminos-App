@@ -56,9 +56,9 @@ class FirestoreMentionNotifier implements MentionNotifier {
     if (!who.isSignedIn) return;
     final me = (who.email ?? '').trim().toLowerCase();
     for (final m in mentions) {
+      // Tagging yourself is allowed: it is a reminder, and it is the
+      // one way to try this out with a single phone.
       final email = (m.email ?? '').trim().toLowerCase();
-      // Tagging yourself is a reminder, not news.
-      if (email.isNotEmpty && email == me) continue;
       try {
         await _col.add({
           'toEmail': email,
