@@ -26,6 +26,7 @@ dependencies:
   bloc: ^9.0.0
   # Persistent storage for simple data
   shared_preferences: ^2.5.3
+  path_provider: ^2.1.5
   # App name and version for the About sheet
   package_info_plus: ^8.3.0
   get_it:

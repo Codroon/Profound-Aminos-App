@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:woo_management_app/core/theme/app_tokens.dart';
 
 import '../../domain/macro.dart';
@@ -39,16 +40,25 @@ class _MacroImportSheetState extends State<MacroImportSheet> {
     _loadFileIfAny();
   }
 
-  /// A macros.json placed in the app's own cache folder stands in for the
-  /// paste. The clipboard cannot always carry the export (the Android
-  /// emulator's shared clipboard drops anything this large), and a file can
-  /// be put there with adb on a debug build.
+  /// A macros.json placed in the app's own cache or files folder stands in
+  /// for the paste. The clipboard cannot always carry the export (the
+  /// Android emulator's shared clipboard drops anything this large), and a
+  /// file can be put there with adb on a debug build.
   Future<void> _loadFileIfAny() async {
     try {
-      final file = File(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}macros.json',
-      );
-      if (!await file.exists()) return;
+      File? file;
+      for (final dir in [
+        await getTemporaryDirectory(),
+        await getApplicationSupportDirectory(),
+        Directory.systemTemp,
+      ]) {
+        final candidate = File('${dir.path}${Platform.pathSeparator}macros.json');
+        if (await candidate.exists()) {
+          file = candidate;
+          break;
+        }
+      }
+      if (file == null) return;
       final found = MacroImport.parse(await file.readAsString());
       if (!mounted) return;
       setState(() {
