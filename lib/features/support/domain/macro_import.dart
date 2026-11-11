@@ -44,6 +44,7 @@ class MacroImport {
   /// Containers a macro's body may hide in, such as a list of actions
   /// where one action is the reply.
   static const List<String> _nestedKeys = [
+    'replies',
     'actions',
     'action',
     'data',
@@ -55,18 +56,30 @@ class MacroImport {
 
   static const int _maxDepth = 8;
 
-  /// The macros found in [text], in the order they appear, without
-  /// duplicates (same title, any case). Empty when nothing parses.
+  /// The macros found in [text], in the order they appear. Richpanel
+  /// allows two macros with one name; here titles are unique, so the second
+  /// becomes "Name (2)". An exact repeat (same title, same text) is dropped.
+  /// Empty when nothing parses.
   static List<Macro> parse(String text) {
     final decoded = _decode(text);
     if (decoded == null) return const [];
     final found = <Macro>[];
     _collect(decoded, found, 0);
-    final seen = <String>{};
-    return [
-      for (final m in found)
-        if (seen.add(m.title.toLowerCase())) m,
-    ];
+    final byTitle = <String, Macro>{};
+    final out = <Macro>[];
+    for (final m in found) {
+      final first = byTitle[m.title.toLowerCase()];
+      if (first != null && first.body == m.body) continue;
+      var title = m.title;
+      var n = 2;
+      while (byTitle.containsKey(title.toLowerCase())) {
+        title = '${m.title} (${n++})';
+      }
+      final macro = title == m.title ? m : Macro(id: '', title: title, body: m.body);
+      byTitle[title.toLowerCase()] = macro;
+      out.add(macro);
+    }
+    return out;
   }
 
   /// JSON from the pasted text, tolerating text around it (a label, a

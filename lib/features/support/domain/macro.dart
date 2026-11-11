@@ -64,24 +64,26 @@ class MacroText {
 
   static final RegExp _placeholder = RegExp(r'\{\{\s*([^{}]+?)\s*\}\}');
 
+  /// Richpanel's own spelling, "%First Name%". Letters and spaces only, so
+  /// "20% off today, and 20% tomorrow" is never taken for one.
+  static final RegExp _percent = RegExp(r'%([A-Za-z][A-Za-z ]{0,30}?)%');
+
   static String fill(String body, MacroContext ctx) {
-    return body.replaceAllMapped(_placeholder, (m) {
-      final key = m.group(1)!.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-      final value = _valueFor(key, ctx);
-      return value ?? m.group(0)!;
-    });
+    String sub(Match m) => _valueFor(_key(m.group(1)!), ctx) ?? m.group(0)!;
+    return body
+        .replaceAllMapped(_placeholder, sub)
+        .replaceAllMapped(_percent, sub);
   }
 
   /// The placeholders in [body] that [fill] would leave untouched.
   static List<String> unresolved(String body, MacroContext ctx) => [
-    for (final m in _placeholder.allMatches(body))
-      if (_valueFor(
-            m.group(1)!.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
-            ctx,
-          ) ==
-          null)
-        m.group(0)!,
+    for (final re in [_placeholder, _percent])
+      for (final m in re.allMatches(body))
+        if (_valueFor(_key(m.group(1)!), ctx) == null) m.group(0)!,
   ];
+
+  static String _key(String raw) =>
+      raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
   static String? _valueFor(String key, MacroContext ctx) {
     if (key.contains('agent') || key.contains('operator')) {

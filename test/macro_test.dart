@@ -22,6 +22,15 @@ void main() {
       expect(MacroText.fill('{{operator_name}}', ctx), 'Kenny Lee');
     });
 
+    test('fills Richpanel\'s %First Name% spelling and leaves percentages', () {
+      expect(MacroText.fill('Hello %First Name%,', ctx), 'Hello Megan,');
+      expect(MacroText.fill('Dear %Customer Name%', ctx), 'Dear Megan Brown');
+      const sale = '20% off today, and 20% tomorrow';
+      expect(MacroText.fill(sale, ctx), sale);
+      expect(MacroText.unresolved(sale, ctx), isEmpty);
+      expect(MacroText.unresolved('Use %Coupon Code%', ctx), ['%Coupon Code%']);
+    });
+
     test('leaves a placeholder it cannot place, and reports it', () {
       const body = 'Use code {{coupon_code}} at checkout, {{first_name}}.';
       expect(MacroText.fill(body, ctx), 'Use code {{coupon_code}} at checkout, Megan.');

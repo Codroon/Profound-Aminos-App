@@ -42,13 +42,33 @@ void main() {
       expect(macros.single.body, anyOf('Your refund is on its way.', 'refund'));
     });
 
-    test('tolerates text around the JSON and drops duplicate titles', () {
+    test('reads the shape Richpanel\'s web app sends', () {
+      // One macro as the tenant/macros response carries it, trimmed to the
+      // fields that matter: the reply lives in replies[0].value as HTML.
       const text = '''
-      response: [{"title": "Hello", "body": "Hi"}, {"title": "hello", "body": "Again"}]
+      {"macros": [
+        {"subject": "", "endStatus": "OPEN", "name": "Delayed Order", "tab": "reply",
+         "replies": [{"tab": "reply", "id": "r1",
+                      "value": "<p>Hello %First Name%,</p><p>Sorry for the wait.</p>"}],
+         "actions": [{"type": "ADD_REPLY_TEXT", "payload": {}}], "id": "m1"},
+        {"name": "Send photo", "replies": [], "actions": [
+           {"type": "ADD_REPLY_TEXT", "payload": {"value": "<p>Please send a photo.</p>"}}]}
+      ], "access": null, "token": null}''';
+      final macros = MacroImport.parse(text);
+      expect(macros.map((m) => m.title), ['Delayed Order', 'Send photo']);
+      expect(macros.first.body, 'Hello %First Name%,\nSorry for the wait.');
+      expect(macros.last.body, 'Please send a photo.');
+    });
+
+    test('tolerates text around the JSON and keeps same-named macros apart', () {
+      const text = '''
+      response: [{"title": "Hello", "body": "Hi"}, {"title": "hello", "body": "Again"},
+                 {"title": "Hello", "body": "Hi"}]
       ''';
       final macros = MacroImport.parse(text);
-      expect(macros, hasLength(1));
-      expect(macros.single.body, 'Hi');
+      // The second keeps its own casing; only the suffix is added.
+      expect(macros.map((m) => m.title), ['Hello', 'hello (2)']);
+      expect(macros.map((m) => m.body), ['Hi', 'Again']);
     });
 
     test('returns nothing for text that is not an export', () {
