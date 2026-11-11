@@ -16,6 +16,7 @@ import 'package:woo_management_app/features/support/data/reply_identity_store.da
 import 'package:woo_management_app/features/support/data/richpanel_api_client.dart';
 import 'package:woo_management_app/features/support/data/richpanel_repository.dart';
 import 'package:woo_management_app/features/support/data/macro_repository.dart';
+import 'package:woo_management_app/features/support/data/mention_notifier.dart';
 import 'package:woo_management_app/features/support/data/ticket_repository.dart';
 import 'package:woo_management_app/features/notifications/bloc/notifications_bloc.dart';
 import 'package:woo_management_app/features/notifications/repository/notification_repository.dart';
@@ -73,6 +74,7 @@ Future<void> init() async {
     () => RichpanelTicketRepository(sl<RichpanelApiClient>()),
   );
   sl.registerLazySingleton<MacroRepository>(() => FirestoreMacroRepository());
+  sl.registerLazySingleton<MentionNotifier>(() => FirestoreMentionNotifier());
   sl.registerLazySingleton<ReplyIdentityStore>(() => ReplyIdentityStore(sl()));
   sl.registerLazySingleton<TourStore>(() => TourStore(sl()));
 

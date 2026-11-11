@@ -1,12 +1,64 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { defineSecret } from "firebase-functions/params";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { createHmac, timingSafeEqual } from "crypto";
 import { describeRichpanelEvent, fieldReport, looseBody } from "./richpanel_event.js";
 
 admin.initializeApp();
 
-async function sendToAdmins(payload: { title: string, body: string, data: any, prefKey?: string }) {
+type PushPayload = { title: string, body: string, data: any, prefKey?: string };
+
+/**
+ * One push to one registered phone, honouring its preferences. A token the
+ * messaging service no longer knows is removed. Resolves true when a push
+ * went out.
+ */
+async function pushToDevice(doc: admin.firestore.QueryDocumentSnapshot, payload: PushPayload): Promise<boolean> {
+    const token = doc.data().token;
+    const preferences = doc.data().preferences || {};
+
+    if (payload.prefKey && preferences[payload.prefKey] === false) {
+        console.log(`Push disabled by user preference '${payload.prefKey}' for token: ${token}`);
+        return false;
+    }
+    if (!token) return false;
+
+    try {
+        await admin.messaging().send({
+            token: token,
+            notification: {
+                title: payload.title,
+                body: payload.body,
+            },
+            data: {
+                ...payload.data,
+                click_action: "FLUTTER_NOTIFICATION_CLICK",
+            },
+            android: {
+                priority: "high",
+                notification: {
+                    channelId: payload.data.channelId || "orders_channel",
+                }
+            }
+        });
+        return true;
+    } catch (err: any) {
+        console.error(`Error sending push to token: ${token}`, err);
+        // Clean up/delete the token if it is no longer registered/valid
+        if (
+            err.code === "messaging/registration-token-not-registered" ||
+            err.code === "messaging/invalid-argument" ||
+            (err.message && err.message.includes("registration token is not registered"))
+        ) {
+            await doc.ref.delete();
+            console.log(`Deleted stale/unregistered token from DB: ${token}`);
+        }
+        return false;
+    }
+}
+
+async function sendToAdmins(payload: PushPayload) {
     const db = admin.firestore();
     try {
         const RETENTION_DAYS = 365; 
@@ -30,50 +82,7 @@ async function sendToAdmins(payload: { title: string, body: string, data: any, p
     const devicesRef = db.collection("admin_devices");
     const snapshot = await devicesRef.get();
 
-    const notifications = snapshot.docs.map(async doc => {
-        const token = doc.data().token;
-        const preferences = doc.data().preferences || {};
-
-        if (payload.prefKey && preferences[payload.prefKey] === false) {
-            console.log(`Push disabled by user preference '${payload.prefKey}' for token: ${token}`);
-            return;
-        }
-
-        if (token) {
-            try {
-                await admin.messaging().send({
-                    token: token,
-                    notification: {
-                        title: payload.title,
-                        body: payload.body,
-                    },
-                    data: {
-                        ...payload.data,
-                        click_action: "FLUTTER_NOTIFICATION_CLICK",
-                    },
-                    android: {
-                        priority: "high",
-                        notification: {
-                            channelId: payload.data.channelId || "orders_channel",
-                        }
-                    }
-                });
-            } catch (err: any) {
-                console.error(`Error sending push to token: ${token}`, err);
-                // Clean up/delete the token if it is no longer registered/valid
-                if (
-                    err.code === "messaging/registration-token-not-registered" ||
-                    err.code === "messaging/invalid-argument" ||
-                    (err.message && err.message.includes("registration token is not registered"))
-                ) {
-                    await doc.ref.delete();
-                    console.log(`Deleted stale/unregistered token from DB: ${token}`);
-                }
-            }
-        }
-    });
-
-    await Promise.all(notifications);
+    await Promise.all(snapshot.docs.map((doc) => pushToDevice(doc, payload)));
 }
 
 // What was last announced for an order. WooCommerce fires order.updated on
@@ -348,7 +357,52 @@ export const richpanelWebhook = functions.https.onRequest(
     },
 );
 
-// 3. Shipping API Webhook (Standalone fallback)
+// 3. A teammate tagged in a private note
+//
+// Richpanel's own "you were mentioned" alert only fires for notes written in
+// its web app; a note posted through the API shows the mention but tells
+// nobody. So the app writes one row per tagged person to `mentions`, and
+// this sends that person's phones a push that opens the conversation. Phones
+// are matched by the email the person signs into the app with, which has to
+// be their Richpanel address too. Only the phone's master switch is
+// honoured: a mention is addressed to one person, not a category.
+export const onMentionCreated = onDocumentCreated("mentions/{mentionId}", async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const d = snap.data();
+    const toEmail = String(d.toEmail || "").trim().toLowerCase();
+    const ticketNo = String(d.ticketNo || "");
+    const ticketId = String(d.ticketId || "") || ticketNo;
+    const label = ticketNo ? `#${ticketNo}` : "a ticket";
+    const excerpt = String(d.excerpt || "").trim();
+    const payload: PushPayload = {
+        title: `${d.fromName || "A teammate"} mentioned you`,
+        body: excerpt ? `${label}: ${excerpt}` : `On ${label}`,
+        prefKey: "all",
+        data: {
+            type: "ticket_mention",
+            ticket_id: ticketId,
+            ticket_no: ticketNo,
+            channelId: "support_channel",
+        },
+    };
+
+    if (!toEmail) {
+        console.log(`onMentionCreated: ${label}: the tagged agent has no email in Richpanel; nothing to send`);
+        await snap.ref.set({ sentTo: 0, phones: 0, handledAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        return;
+    }
+    const devices = await admin.firestore().collection("admin_devices").where("email", "==", toEmail).get();
+    let sent = 0;
+    for (const doc of devices.docs) {
+        if (await pushToDevice(doc, payload)) sent++;
+    }
+    // Counts only: who was tagged is in the audit log, not in this log.
+    console.log(`onMentionCreated: ${label}: ${devices.size} phone(s) registered to the tagged person, ${sent} push(es) sent`);
+    await snap.ref.set({ sentTo: sent, phones: devices.size, handledAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+});
+
+// 4. Shipping API Webhook (Standalone fallback)
 export const shippingWebhook = functions.https.onRequest(async (req, res) => {
     try {
         const body = req.body;

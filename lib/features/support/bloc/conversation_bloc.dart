@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../audit/data/audit_log.dart';
 import '../../audit/domain/audit_entry.dart';
 
+import '../data/mention_notifier.dart';
 import '../data/ticket_repository.dart';
 import '../../../core/utils/html_text.dart';
 import '../domain/mention.dart';
@@ -251,7 +254,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     required String ticketId,
     this.onTicketChanged,
     AuditLog? audit,
+    MentionNotifier? mentions,
   }) : _audit = audit ?? MemoryAuditLog(),
+       _mentions = mentions ?? const NoopMentionNotifier(),
        super(ConversationState(ticketId: ticketId)) {
     on<ConversationOpened>(_onOpened);
     on<ConversationRefreshed>(_onRefreshed);
@@ -265,6 +270,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
 
   final SupportTicketRepository _repository;
   final AuditLog _audit;
+  final MentionNotifier _mentions;
   final void Function(Ticket ticket)? onTicketChanged;
 
   int _outboxSeq = 0;
@@ -383,6 +389,20 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         privateNote: message.privateNote,
       );
       _publish(ticket);
+      if (message.privateNote) {
+        final mentions = MentionMarkup.parse(message.body);
+        if (mentions.isNotEmpty) {
+          // The note is in Richpanel; the tagged teammates hear about it
+          // through the app's own push. It never fails the send.
+          unawaited(
+            _mentions.notify(
+              ticket: ticket,
+              mentions: mentions,
+              excerpt: auditExcerpt(htmlToPlainText(message.body)),
+            ),
+          );
+        }
+      }
       _audit.record(
         _event(
           ticket,

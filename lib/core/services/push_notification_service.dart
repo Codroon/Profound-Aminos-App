@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:woo_management_app/core/auth/staff_identity.dart';
 import 'package:woo_management_app/core/routes/app_routes.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
 import 'package:woo_management_app/core/widgets/in_app_notification_banner.dart';
@@ -222,12 +223,18 @@ class PushNotificationService {
         'gorgias_message': on('pref_gorgias_message'),
       };
 
+      // Who holds this phone, so a push meant for one person (a mention
+      // in a note) can find it. Lower case, matched against the email on
+      // the Richpanel agent.
+      final who = StaffIdentity.current();
       await FirebaseFirestore.instance
           .collection('admin_devices')
           .doc(deviceId)
           .set({
             'token': token,
             'platform': Platform.operatingSystem,
+            'email': (who.email ?? '').trim().toLowerCase(),
+            'uid': who.uid,
             'wooUrl': wooUrl,
             'updatedAt': FieldValue.serverTimestamp(),
             'preferences': preferences,

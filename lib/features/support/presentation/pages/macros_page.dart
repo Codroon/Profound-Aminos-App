@@ -11,6 +11,7 @@ import 'package:woo_management_app/widgets/status_view.dart';
 import '../../data/macro_repository.dart';
 import '../../domain/macro.dart';
 import '../widgets/macro_edit_sheet.dart';
+import '../widgets/macro_import_sheet.dart';
 
 /// The team's saved replies: add, edit, delete. What's here is what the
 /// composer's macro picker offers on every phone.
@@ -84,11 +85,77 @@ class _MacrosPageState extends State<MacrosPage> {
     }
   }
 
+  /// Richpanel's macros, pasted from its web app. Same title: updated;
+  /// new title: added; nothing here is ever deleted by an import.
+  Future<void> _import() async {
+    final imported = await MacroImportSheet.show(context);
+    if (imported == null || imported.isEmpty || !mounted) return;
+    var added = 0;
+    var updated = 0;
+    var failed = 0;
+    try {
+      final existing = await _repo.watch().first;
+      final byTitle = {for (final m in existing) m.title.toLowerCase(): m};
+      for (final m in imported) {
+        final old = byTitle[m.title.toLowerCase()];
+        try {
+          if (old == null) {
+            await _repo.save(m);
+            added++;
+          } else if (old.body.trim() != m.body.trim()) {
+            await _repo.save(old.copyWith(body: m.body));
+            updated++;
+          }
+        } catch (e) {
+          logMacroError(e);
+          failed++;
+        }
+      }
+    } catch (e) {
+      logMacroError(e);
+      if (!mounted) return;
+      AppToast.error(context, 'Could not import the macros. Try again.');
+      return;
+    }
+    if (added + updated > 0) {
+      _audit.record(
+        AuditEvent(
+          action: 'support.macro',
+          targetType: AuditTargetType.other,
+          targetId: 'import',
+          label: 'Macros',
+          summary:
+              'Imported macros from Richpanel: $added added, $updated updated',
+        ),
+      );
+    }
+    if (!mounted) return;
+    if (failed > 0) {
+      AppToast.error(
+        context,
+        'Imported $added, updated $updated, but $failed could not be saved.',
+      );
+    } else if (added + updated == 0) {
+      AppToast.info(context, 'Nothing new. All ${imported.length} are already here.');
+    } else {
+      AppToast.success(context, 'Imported: $added added, $updated updated.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Scaffold(
-      appBar: const SharedAppbar(title: 'Macros'),
+      appBar: SharedAppbar(
+        title: 'Macros',
+        actions: [
+          IconButton(
+            tooltip: 'Import from Richpanel',
+            icon: const Icon(Icons.download_rounded),
+            onPressed: _import,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         backgroundColor: t.primary,

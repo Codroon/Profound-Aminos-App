@@ -12,6 +12,7 @@ import '../../../../widgets/status_view.dart';
 import '../../bloc/conversation_bloc.dart';
 import '../../data/reply_identity_store.dart';
 import '../../data/richpanel_repository.dart';
+import '../../data/mention_notifier.dart';
 import '../../data/ticket_repository.dart';
 import '../../domain/directory.dart';
 import '../../domain/ticket.dart';
@@ -75,6 +76,7 @@ class _ConversationPageState extends State<ConversationPage> {
       ticketId: widget.ticketId,
       onTicketChanged: widget.onTicketChanged,
       audit: sl<AuditLog>(),
+      mentions: sl<MentionNotifier>(),
     )..add(ConversationOpened(widget.ticketId, initial: widget.initial));
     _directoryReady = _loadDirectory();
   }
