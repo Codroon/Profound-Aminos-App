@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:woo_management_app/core/theme/app_tokens.dart';
 
@@ -26,10 +28,42 @@ class _MacroImportSheetState extends State<MacroImportSheet> {
   final TextEditingController _text = TextEditingController();
   List<Macro> _found = const [];
 
+  /// What a macros.json in the app's own folder held, if there was one.
+  List<Macro>? _fromFile;
+  String? _fileNote;
+
   @override
   void initState() {
     super.initState();
     _text.addListener(_parse);
+    _loadFileIfAny();
+  }
+
+  /// A macros.json placed in the app's own cache folder stands in for the
+  /// paste. The clipboard cannot always carry the export (the Android
+  /// emulator's shared clipboard drops anything this large), and a file can
+  /// be put there with adb on a debug build.
+  Future<void> _loadFileIfAny() async {
+    try {
+      final file = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}macros.json',
+      );
+      if (!await file.exists()) return;
+      final found = MacroImport.parse(await file.readAsString());
+      if (!mounted) return;
+      setState(() {
+        _fromFile = found;
+        if (_text.text.trim().isEmpty) _found = found;
+        _fileNote =
+            found.isEmpty
+                ? 'A macros.json was found in the app folder but holds no '
+                    'macros.'
+                : 'Loaded from the macros.json in the app folder. Paste '
+                    'below to use something else instead.';
+      });
+    } catch (_) {
+      // No file, or unreadable: the paste box is the normal way in.
+    }
   }
 
   @override
@@ -39,7 +73,11 @@ class _MacroImportSheetState extends State<MacroImportSheet> {
   }
 
   void _parse() {
-    final found = MacroImport.parse(_text.text);
+    final text = _text.text;
+    final found =
+        text.trim().isEmpty && _fromFile != null
+            ? _fromFile!
+            : MacroImport.parse(text);
     if (found.length != _found.length || !mounted) {
       setState(() => _found = found);
     } else {
@@ -84,6 +122,17 @@ class _MacroImportSheetState extends State<MacroImportSheet> {
               height: 1.4,
             ),
           ),
+          if (_fileNote != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _fileNote!,
+              style: TextStyle(
+                color: t.primary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _text,
