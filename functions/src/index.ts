@@ -76,6 +76,113 @@ async function sendToAdmins(payload: { title: string, body: string, data: any, p
     await Promise.all(notifications);
 }
 
+// What was last announced for an order. WooCommerce fires order.updated on
+// every save, and a pending order at checkout is saved many times a minute by
+// the payment plugins, so without this one order produced eight identical
+// pushes. The state lives in Firestore so every instance of the function
+// sees the same history.
+type OrderState = { status: string; tracking: string; refunds: number };
+type OrderChange = { previous: OrderState | null; current: OrderState };
+
+// Statuses nobody needs a push about: a checkout still in progress, a failed
+// payment attempt, a draft, or a trashed order.
+const QUIET_STATUSES = new Set(["", "pending", "checkout-draft", "auto-draft", "failed", "trash"]);
+
+async function rememberOrderState(orderId: string, current: OrderState): Promise<OrderChange> {
+    const ref = admin.firestore().collection("order_push_state").doc(orderId);
+    return admin.firestore().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const d = snap.data();
+        const previous: OrderState | null = snap.exists && d
+            ? { status: String(d.status ?? ""), tracking: String(d.tracking ?? ""), refunds: Number(d.refunds ?? 0) }
+            : null;
+        tx.set(ref, { ...current, at: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        return { previous, current };
+    });
+}
+
+type OrderPush = { title: string; message: string; prefKey: string; channelId: string; type: string };
+
+/** The one push a change deserves, or null when there is nothing new to say. */
+function describeOrderChange(
+    change: OrderChange,
+    o: { orderId: string; customerName: string; total: string; currency: string; carrier: string; fresh: boolean },
+): OrderPush | null {
+    const prev = change.previous;
+    const { status, tracking, refunds } = change.current;
+    const statusChanged = !prev || prev.status !== status;
+    const trackingChanged = tracking !== "" && (prev?.tracking || "") !== tracking;
+    const refundsAdded = refunds > (prev?.refunds || 0);
+    const orders = "orders_channel";
+    const shipping = "shipping_channel";
+
+    if (refundsAdded || (statusChanged && status === "refunded")) {
+        return {
+            title: "Order refunded",
+            message: status === "refunded"
+                ? `Order #${o.orderId} fully refunded.`
+                : `Order #${o.orderId} partly refunded.`,
+            prefKey: "orders_refund", channelId: orders, type: "order.refunded",
+        };
+    }
+    if (trackingChanged) {
+        const first = !(prev?.tracking);
+        return first
+            ? {
+                title: "Shipment created",
+                message: `Order #${o.orderId} shipped${o.carrier ? ` with ${o.carrier}` : ""}.`,
+                prefKey: "shipment_create", channelId: shipping, type: "shipment",
+            }
+            : {
+                title: "Tracking updated",
+                message: `Tracking changed on order #${o.orderId}.`,
+                prefKey: "shipment_update", channelId: shipping, type: "shipment",
+            };
+    }
+    if (!statusChanged) return null; // the same state saved again
+    if (QUIET_STATUSES.has(status)) return null; // checkout in progress, or a dead order
+
+    const wasLive = prev !== null && !QUIET_STATUSES.has(prev.status);
+    if (!wasLive && (status === "processing" || status === "on-hold")) {
+        // First sighting of an order that was already weeks old is an edit,
+        // not a new order; just remember it.
+        if (!prev && !o.fresh) return null;
+        return {
+            title: "New order",
+            message: status === "on-hold"
+                ? `Order #${o.orderId} placed by ${o.customerName} for ${o.total} ${o.currency}, awaiting payment.`
+                : `New order #${o.orderId} by ${o.customerName} for ${o.total} ${o.currency}.`,
+            prefKey: "orders_create", channelId: orders, type: "order.created",
+        };
+    }
+    if (prev?.status === "on-hold" && status === "processing") {
+        return {
+            title: "Payment received",
+            message: `Order #${o.orderId} is paid and ready to ship.`,
+            prefKey: "orders_update", channelId: orders, type: "order.updated",
+        };
+    }
+    if (status === "completed") {
+        return {
+            title: "Shipment delivered",
+            message: `Order #${o.orderId} delivered to the customer.`,
+            prefKey: "shipment_delivered", channelId: shipping, type: "shipment",
+        };
+    }
+    if (status === "cancelled") {
+        return {
+            title: "Order cancelled",
+            message: `Order #${o.orderId} cancelled.`,
+            prefKey: "orders_refund", channelId: orders, type: "order.updated",
+        };
+    }
+    return {
+        title: "Order updated",
+        message: `Order #${o.orderId} is now ${status.replace(/-/g, " ")}.`,
+        prefKey: "orders_update", channelId: orders, type: "order.updated",
+    };
+}
+
 // 1. WooCommerce webhook
 //
 // Two webhooks on the store call this, topics order.created and order.updated
@@ -116,82 +223,58 @@ export const wcWebhook = functions.https.onRequest({ secrets: [wcWebhookSecret] 
             res.status(200).send("OK");
             return;
         }
-        const orderId = body.id || "N/A";
+        const orderId = String(body.id);
         const firstName = body.billing?.first_name || "";
         const lastName = body.billing?.last_name || "";
         const customerName = `${firstName} ${lastName}`.trim() || "Customer";
         const total = body.total || "0.00";
         const currency = body.currency || "USD";
-        const status = body.status || "updated";
-        let title = "Order Update";
-        let message = `Order #${orderId} updated.`;
-        let channelId = "orders_channel";
-        let hasTracking = false;
+        const status = String(body.status || "");
+        const refunds = Array.isArray(body.refunds) ? body.refunds.length : 0;
+        const createdMs = Date.parse(`${body.date_created_gmt || ""}Z`);
+        const fresh = Number.isNaN(createdMs) || Date.now() - createdMs < 60 * 60 * 1000;
+
         let trackingNumber = "";
         let trackingProvider = "";
-        if (body.meta_data && Array.isArray(body.meta_data)) {
+        const trackingKeys: string[] = [];
+        if (Array.isArray(body.meta_data)) {
             for (const meta of body.meta_data) {
-                if (meta.key === "_wc_shipment_tracking_items") {
-                    const trackingItems = meta.value;
-                    if (Array.isArray(trackingItems) && trackingItems.length > 0) {
-                        hasTracking = true;
-                        trackingNumber = trackingItems[0].tracking_number || "";
-                        trackingProvider = trackingItems[0].tracking_provider || "";
+                if (meta.key === "_wc_shipment_tracking_items" && Array.isArray(meta.value)) {
+                    for (const item of meta.value) {
+                        trackingKeys.push(`${item.tracking_provider || ""}:${item.tracking_number || ""}`);
+                    }
+                    if (meta.value.length > 0) {
+                        trackingNumber = meta.value[0].tracking_number || "";
+                        trackingProvider = meta.value[0].tracking_provider || "";
                     }
                 }
             }
         }
+        const tracking = trackingKeys.sort().join("|");
 
-        let prefKey = "orders_update";
-
-        if (event === "order.created") {
-            title = "New Order!";
-            message = `New order #${orderId} by ${customerName} for ${total} ${currency}.`;
-            channelId = "orders_channel";
-            prefKey = "orders_create";
-        } else if (event === "order.refunded" || status === "refunded") {
-            title = "Order Refunded";
-            message = `Order #${orderId} refunded.`;
-            channelId = "orders_channel";
-            prefKey = "orders_refund";
-        } else if (event === "order.updated") {
-            if (status === "completed") {
-                // If order status is completed, the shipment is Delivered!
-                title = "Shipment Delivered";
-                message = `Order #${orderId} delivered to the customer.`;
-                channelId = "shipping_channel";
-                prefKey = "shipment_delivered";
-            } else if (status === "cancelled") {
-                title = "Order Cancelled";
-                message = `Order #${orderId} cancelled.`;
-                channelId = "orders_channel";
-                prefKey = "orders_refund";
-            } else if (hasTracking) {
-                // If the order is updated and tracking is attached, we treat it as Shipment Created / Transit
-                title = "Shipment Created";
-                message = `Shipment created for Order #${orderId}.`;
-                channelId = "shipping_channel";
-                prefKey = "shipment_create";
-            } else {
-                title = "Order Updated";
-                message = `Order #${orderId} status updated to ${status}.`;
-                channelId = "orders_channel";
-                prefKey = "orders_update";
-            }
+        const change = await rememberOrderState(orderId, { status, tracking, refunds });
+        const push = describeOrderChange(change, {
+            orderId, customerName, total, currency, carrier: trackingProvider, fresh,
+        });
+        if (!push) {
+            console.log(`wcWebhook: order #${orderId} ${event} status=${status}: nothing new to announce`);
+            res.status(200).send("OK");
+            return;
         }
+        console.log(`wcWebhook: order #${orderId} ${event}: ${push.title}`);
 
         await sendToAdmins({
-            title: title,
-            body: message,
-            prefKey: prefKey,
+            title: push.title,
+            body: push.message,
+            prefKey: push.prefKey,
             data: {
-                type: channelId === "shipping_channel" ? "shipment" : event,
-                order_id: orderId.toString(),
+                type: push.type,
+                order_id: orderId,
                 status: status,
                 tracking_number: trackingNumber,
                 carrier: trackingProvider,
-                channelId: channelId
-            }
+                channelId: push.channelId,
+            },
         });
 
         res.status(200).send("OK");
