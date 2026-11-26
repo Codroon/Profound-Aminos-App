@@ -580,7 +580,9 @@ class WooCommerceService {
     await _loadCredentials();
     try {
       final Map<String, dynamic> params = {
-        'order_by': orderBy,
+        // The analytics routes take `orderby`. The old `order_by` was ignored
+        // by the store, so "top 5 by revenue" came back as 5 by date.
+        'orderby': orderBy,
         'order': order,
         'page': page,
         'per_page': perPage,
