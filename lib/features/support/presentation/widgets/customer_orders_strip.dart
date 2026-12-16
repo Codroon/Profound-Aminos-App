@@ -1,86 +1,78 @@
 import 'package:flutter/material.dart';
+import 'package:woo_management_app/core/di/injection_container.dart';
 import 'package:woo_management_app/core/domain/order_status.dart';
 import 'package:woo_management_app/core/routes/routes_name.dart';
-import 'package:woo_management_app/core/services/woocommerce_service.dart';
 import 'package:woo_management_app/core/theme/app_tokens.dart';
 import 'package:woo_management_app/core/utils/app_format.dart';
-import 'package:woo_management_app/features/orders/presentation/widgets/order_row.dart';
+import 'package:woo_management_app/features/store/data/woo_api_client.dart';
 import 'package:woo_management_app/widgets/status_pill.dart';
 
-import 'support_sheet.dart';
+import '../../data/customer_order_history.dart';
+import '../../domain/order_history.dart';
+import 'customer_orders_sheet.dart';
 
-/// The customer's recent orders, one line under the conversation header, so
-/// "my order from last week" is a tap away instead of a scroll through the
-/// whole order list. Looked up by the email on the ticket.
+/// The customer's orders, one line under the conversation header, looked up
+/// by the email on the ticket.
+///
+/// The line leads with the newest order that went through, not the newest
+/// attempt: a customer who tried a card three times this week and paid last
+/// week is asking about last week's order. Failed attempts since then are
+/// counted next to it. Tapping opens the whole history.
 class CustomerOrdersStrip extends StatefulWidget {
   const CustomerOrdersStrip({
     super.key,
     required this.email,
     required this.customerName,
-    this.service,
+    this.source,
   });
 
   final String? email;
   final String customerName;
 
-  /// Injectable for tests; the real service otherwise.
-  final WooCommerceService? service;
-
-  static const int limit = 5;
+  /// Injectable for tests; WooCommerce otherwise.
+  final CustomerOrdersSource? source;
 
   @override
   State<CustomerOrdersStrip> createState() => _CustomerOrdersStripState();
 }
 
 class _CustomerOrdersStripState extends State<CustomerOrdersStrip> {
-  late final WooCommerceService _service =
-      widget.service ?? WooCommerceService();
-
-  List<Map>? _orders;
-  bool _loading = false;
-  bool _failed = false;
+  CustomerOrderHistory? _history;
 
   String get _email => (widget.email ?? '').trim();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _start();
   }
 
   @override
   void didUpdateWidget(CustomerOrdersStrip old) {
     super.didUpdateWidget(old);
-    if ((old.email ?? '').trim() != _email) _load();
+    if ((old.email ?? '').trim() != _email) _start();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _history?.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    _history?.dispose();
+    _history = null;
     if (_email.isEmpty) return;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    try {
-      final found = await _service.searchOrders(
-        _email,
-        perPage: CustomerOrdersStrip.limit,
-      );
-      if (!mounted) return;
-      setState(() {
-        _orders = [for (final o in found) if (o is Map) o];
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _failed = true;
-        _loading = false;
-      });
-    }
+    final history = CustomerOrderHistory(
+      email: _email,
+      source: widget.source ?? WooCustomerOrdersSource(sl<WooApiClient>()),
+    );
+    _history = history;
+    history.loadMore();
   }
 
-  void _openSearch() =>
-      Navigator.pushNamed(context, RouteNames.orderSearch, arguments: _email);
+  void _openSearch(String query) =>
+      Navigator.pushNamed(context, RouteNames.orderSearch, arguments: query);
 
   void _openOrder(Map order) => Navigator.pushNamed(
     context,
@@ -88,80 +80,73 @@ class _CustomerOrdersStripState extends State<CustomerOrdersStrip> {
     arguments: order['id'],
   );
 
-  void _showAll() {
-    final orders = _orders ?? const [];
-    SupportSheet.show(
+  void _showAll(CustomerOrderHistory history) {
+    CustomerOrdersSheet.show(
       context,
-      child: SupportSheet(
-        title: 'Orders from ${widget.customerName}',
-        subtitle: _email,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final o in orders)
-              OrderRow(
-                order: o,
-                onTap: () {
-                  Navigator.pop(context);
-                  _openOrder(o);
-                },
-              ),
-            const SizedBox(height: 4),
-            TextButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                _openSearch();
-              },
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Search all orders'),
-            ),
-          ],
-        ),
-      ),
+      history: history,
+      customerName: widget.customerName,
+      onOpenOrder: (o) {
+        Navigator.pop(context);
+        _openOrder(o);
+      },
+      onSearch: () {
+        Navigator.pop(context);
+        _openSearch(_email);
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_email.isEmpty) return const SizedBox.shrink();
+    final history = _history;
+    if (history == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: history,
+      builder: (context, _) => _strip(context, history),
+    );
+  }
+
+  Widget _strip(BuildContext context, CustomerOrderHistory h) {
     final t = context.tokens;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final orders = h.orders;
 
     final Widget body;
     final VoidCallback? onTap;
-    if (_loading) {
-      body = _Line(
+    if (orders.isEmpty && (h.loading || !h.started)) {
+      body = const _Line(
         icon: Icons.shopping_bag_outlined,
         text: 'Looking up orders',
         muted: true,
       );
       onTap = null;
-    } else if (_failed) {
-      body = _Line(
+    } else if (orders.isEmpty && h.failed) {
+      body = const _Line(
         icon: Icons.shopping_bag_outlined,
         text: 'Could not load orders. Tap to retry.',
         muted: true,
       );
-      onTap = _load;
-    } else if (_orders == null || _orders!.isEmpty) {
+      onTap = h.refresh;
+    } else if (orders.isEmpty) {
       body = _Line(
         icon: Icons.shopping_bag_outlined,
         text: 'No orders under this email. Search by name',
         muted: true,
         trailing: Icon(Icons.chevron_right_rounded, color: t.textSecondary),
       );
-      onTap = () => Navigator.pushNamed(
-        context,
-        RouteNames.orderSearch,
-        arguments: widget.customerName,
-      );
+      onTap = () => _openSearch(widget.customerName);
     } else {
-      final latest = _orders!.first;
-      final more = _orders!.length - 1;
+      final lead = OrderHistory.headline(orders)!;
+      final order = lead.order;
+      final count = h.count;
       final created =
-          DateTime.tryParse('${latest['date_created_gmt'] ?? ''}Z') ??
-          DateTime.tryParse('${latest['date_created'] ?? ''}');
-      final status = OrderStatus.fromApi(latest['status']?.toString());
+          DateTime.tryParse('${order['date_created_gmt'] ?? ''}Z') ??
+          OrderHistory.placedAt(order);
+      final status = OrderStatus.fromApi(order['status']?.toString());
+      final danger = StatusPill.colorsFor(
+        StatusTone.danger,
+        Theme.of(context).brightness,
+      );
       body = Row(
         children: [
           Icon(Icons.shopping_bag_outlined, size: 18, color: t.primary),
@@ -171,15 +156,25 @@ class _CustomerOrdersStripState extends State<CustomerOrdersStrip> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '#${latest['number'] ?? latest['id']}',
+                    text: '#${order['number'] ?? order['id']}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   TextSpan(
                     text:
-                        '  ${AppFormat.moneyFromString(latest['total']?.toString())}'
-                        '${created == null ? '' : ' · ${AppFormat.relativeCompact(created)}'}'
-                        '${more > 0 ? ' · +$more more' : ''}',
+                        '  ${AppFormat.moneyFromString(order['total']?.toString())}'
+                        '${created == null ? '' : ' · ${AppFormat.relativeCompact(created)}'}',
                   ),
+                  if (lead.failedAfter > 0) ...[
+                    const TextSpan(text: ' · '),
+                    TextSpan(
+                      text: '${lead.failedAfter} failed since',
+                      style: TextStyle(
+                        color: danger.fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  if (count > 1) TextSpan(text: ' · $count orders'),
                 ],
               ),
               maxLines: 1,
@@ -192,7 +187,10 @@ class _CustomerOrdersStripState extends State<CustomerOrdersStrip> {
           Icon(Icons.chevron_right_rounded, color: t.textSecondary),
         ],
       );
-      onTap = more > 0 ? _showAll : () => _openOrder(latest);
+      onTap =
+          count > 1 || lead.failedAfter > 0
+              ? () => _showAll(h)
+              : () => _openOrder(order);
     }
 
     return Material(
