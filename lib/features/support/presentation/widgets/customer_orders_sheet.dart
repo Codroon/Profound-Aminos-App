@@ -84,17 +84,15 @@ class _CustomerOrdersSheetState extends State<CustomerOrdersSheet> {
 
         final items = <Widget>[
           _Summary(summary: summary, history: h),
-          if (summary.failedOrCancelled > 0)
-            _FilterRow(
-              hide: _hideFailed,
-              hiddenCount: summary.failedOrCancelled,
-              shown: shown.length,
-              total: all.length,
-              onChanged: (v) {
-                HapticFeedback.selectionClick();
-                setState(() => _hideFailed = v);
-              },
-            ),
+          _Toolbar(
+            hide: _hideFailed,
+            failedCount: summary.failedOrCancelled,
+            onHideChanged: (v) {
+              HapticFeedback.selectionClick();
+              setState(() => _hideFailed = v);
+            },
+            onSearch: widget.onSearch,
+          ),
           for (final g in groups) ...[
             _MonthHeader(label: g.label, count: g.orders.length),
             for (final o in g.orders)
@@ -107,7 +105,6 @@ class _CustomerOrdersSheetState extends State<CustomerOrdersSheet> {
           _Footer(
             history: h,
             hidingAll: _hideFailed && shown.isEmpty && all.isNotEmpty,
-            onSearch: widget.onSearch,
           ),
         ];
 
@@ -220,51 +217,167 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _FilterRow extends StatelessWidget {
-  const _FilterRow({
+/// The two things to do with the list, side by side under the summary: set
+/// failed and cancelled attempts aside, or search every order in the store.
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
     required this.hide,
-    required this.hiddenCount,
-    required this.shown,
-    required this.total,
-    required this.onChanged,
+    required this.failedCount,
+    required this.onHideChanged,
+    required this.onSearch,
   });
 
   final bool hide;
-  final int hiddenCount;
-  final int shown;
-  final int total;
-  final ValueChanged<bool> onChanged;
+  final int failedCount;
+  final ValueChanged<bool> onHideChanged;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        children: [
-          // Flexible so a large text setting shortens the label instead of
-          // pushing the row off screen.
-          Flexible(
-            child: FilterChip(
-              label: Text(
-                'Hide failed and cancelled ($hiddenCount)',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      padding: const EdgeInsets.only(bottom: 4),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Narrow phones get the short label so both fit on one line.
+          final searchLabel =
+              box.maxWidth < 360 ? 'Search all' : 'Search all orders';
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (failedCount == 0) const Spacer(),
+              if (failedCount > 0)
+                Flexible(
+                  child: _Pill(
+                    icon:
+                        hide
+                            ? Icons.visibility_off_rounded
+                            : Icons.filter_list_rounded,
+                    label:
+                        hide
+                            ? 'Failed & cancelled hidden'
+                            : 'Hide failed & cancelled',
+                    count: failedCount,
+                    active: hide,
+                    semanticsLabel:
+                        hide
+                            ? 'Show the $failedCount failed and cancelled orders'
+                            : 'Hide the $failedCount failed and cancelled orders',
+                    onTap: () => onHideChanged(!hide),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              _Pill(
+                icon: Icons.search_rounded,
+                label: searchLabel,
+                color: t.primary,
+                semanticsLabel: 'Search all orders',
+                onTap: onSearch,
               ),
-              selected: hide,
-              onSelected: onChanged,
-              showCheckmark: true,
-              visualDensity: VisualDensity.compact,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A slim rounded control, the same height for the toggle and the search so
+/// the two read as one toolbar.
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.semanticsLabel,
+    this.count,
+    this.active = false,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String semanticsLabel;
+  final int? count;
+  final bool active;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = active ? t.primary : (color ?? t.textSecondary);
+    final shape = StadiumBorder(
+      side: BorderSide(
+        color:
+            active
+                ? t.primary.withValues(alpha: 0.55)
+                : t.border.withValues(alpha: dark ? 0.7 : 0.9),
+      ),
+    );
+    return Semantics(
+      button: true,
+      toggled: count == null ? null : active,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Material(
+        color:
+            active
+                ? t.primary.withValues(alpha: dark ? 0.18 : 0.10)
+                : Colors.transparent,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: fg),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                ),
+                if (count != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 20),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: fg.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$count',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (hide) ...[
-            const SizedBox(width: 8),
-            Text(
-              'Showing $shown of $total',
-              style: TextStyle(fontSize: 12, color: t.textSecondary),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -406,15 +519,10 @@ class _HistoryRow extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({
-    required this.history,
-    required this.hidingAll,
-    required this.onSearch,
-  });
+  const _Footer({required this.history, required this.hidingAll});
 
   final CustomerOrderHistory history;
   final bool hidingAll;
-  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -475,18 +583,8 @@ class _Footer extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Column(
-        children: [
-          status,
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: onSearch,
-            icon: const Icon(Icons.search_rounded, size: 18),
-            label: const Text('Search all orders'),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: status,
     );
   }
 }

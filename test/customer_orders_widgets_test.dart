@@ -123,20 +123,27 @@ void main() {
         expect(find.textContaining('December 2026'), findsOneWidget);
         expect(find.textContaining('Affirm'), findsWidgets);
 
-        // The oldest order and the search button are reachable now.
+        // Both controls sit together at the top.
+        expect(find.text('Hide failed & cancelled'), findsOneWidget);
+        expect(find.textContaining('Search all'), findsOneWidget);
+
+        // The oldest order is reachable, at the end of a list that scrolls.
         final list = find.descendant(
           of: find.byType(CustomerOrdersSheet),
           matching: find.byType(Scrollable),
         );
         await tester.scrollUntilVisible(find.textContaining('#342107'), 500, scrollable: list.first);
-        await tester.scrollUntilVisible(find.text('Search all orders'), 300, scrollable: list.first);
-        expect(find.text('That is every order billed to this email.'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('That is every order billed to this email.'),
+          300,
+          scrollable: list.first,
+        );
 
         // Set the failed and cancelled attempts aside.
-        await tester.scrollUntilVisible(find.byType(FilterChip), -500, scrollable: list.first);
-        await tester.tap(find.byType(FilterChip));
+        await tester.scrollUntilVisible(find.text('Hide failed & cancelled'), -500, scrollable: list.first);
+        await tester.tap(find.text('Hide failed & cancelled'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Showing'), findsOneWidget);
+        expect(find.text('Failed & cancelled hidden'), findsOneWidget);
         expect(find.textContaining('#342166'), findsNothing);
 
         // An order opens on its own screen.
@@ -154,6 +161,28 @@ void main() {
       });
     }
   }
+
+  testWidgets('search all opens the order search with the email filled in', (tester) async {
+    pushed.clear();
+    await tester.pumpWidget(
+      host(
+        CustomerOrdersStrip(
+          email: 'valerieann0605@gmail.com',
+          customerName: 'valerieann0605',
+          source: Source(history()),
+        ),
+        dark: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(CustomerOrdersStrip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Search all'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomerOrdersSheet), findsNothing);
+    expect(pushed.single.name, '/orders/search');
+    expect(pushed.single.arguments, 'valerieann0605@gmail.com');
+  });
 
   testWidgets('a customer with one order goes straight to it', (tester) async {
     pushed.clear();
