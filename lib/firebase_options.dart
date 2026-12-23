@@ -59,10 +59,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDWOKonJx2DF7Tj19XkDLQZGBe2AwVYVKs',
-    appId: '1:825599803661:ios:95b143104c96eff7fcb044',
+    appId: '1:825599803661:ios:201da9062aa69623fcb044',
     messagingSenderId: '825599803661',
     projectId: 'profound-aminos-866c8',
     storageBucket: 'profound-aminos-866c8.firebasestorage.app',
-    iosBundleId: 'com.example.wooManagementApp',
+    iosBundleId: 'com.profoundaminos.nslapp',
   );
 }
